@@ -375,9 +375,15 @@ function inlineToMarkdown(html, where) {
 	// `\n` here would be indistinguishable from the wrapping.
 	// Screen-reader-only text ("(opens in new tab)") describes the rendered link,
 	// not the content, so it has no place in a note.
+	// Route prose links internally with `href={resolve('x')}`: the literal is the
+	// path, written root-relative like the internal links in the data records.
 	const BR = '\u0000';
 	let text = String(html)
 		.replace(/<span\s+class="sr-only"\s*>[\s\S]*?<\/span\s*>/g, '')
+		.replace(
+			/\bhref=\{\s*resolve\(\s*'([^']*)'[^}]*\}/g,
+			(_, path) => `href="/${path.replace(/^\//, '')}"`
+		)
 		.replace(/<br\s*\/?>/g, BR)
 		.replace(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a\s*>/g, (_, href, label) => {
 			const clean = label.replace(/\s+/g, ' ').trim();

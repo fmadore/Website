@@ -46,6 +46,10 @@ export const islamsPeripheries: ResearchProject = {
 			label: 'Reinhard Eisener Collection',
 			href: 'https://www.zmo.de/en/library/special-collection-1/translate-to-english-reinhard-eisener-bestand',
 			external: true
+		},
+		{
+			label: 'Kalamu',
+			href: '/digital-humanities/kalamu'
 		}
 	],
 	seoDescription:

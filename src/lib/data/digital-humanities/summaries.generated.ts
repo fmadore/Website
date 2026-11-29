@@ -336,11 +336,6 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 				"type": "code"
 			},
 			{
-				"url": "https://github.com/fmadore/AI-NER-Validator",
-				"label": "AI-NER-Validator",
-				"type": "code"
-			},
-			{
 				"url": "https://doi.org/10.5281/zenodo.21804210",
 				"label": "Software DOI (Zenodo)",
 				"type": "code"

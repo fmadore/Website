@@ -23,7 +23,7 @@ export const iwacAiPipelines: DigitalHumanitiesProject = {
 
 		<h2>Careful by design</h2>
 		<p>The pipelines write to the live archive, so each one is built to be cautious. It can first report what it would change, saves a copy of every record before editing it, and asks for confirmation before a bulk update. Every AI-generated text and link also records the model that produced it, using a small <a href="https://github.com/fmadore/iwac-vocabulary" target="_blank" rel="noopener noreferrer">vocabulary</a> built for the purpose, so readers can always tell machine work from human cataloguing.</p>
-		<p>A companion web app, <a href="https://github.com/fmadore/AI-NER-Validator" target="_blank" rel="noopener noreferrer">AI-NER-Validator</a>, keeps human judgement at the centre of entity extraction. Researchers review each article with the extracted names highlighted, accept or reject each one, add what the model missed and export a clean list.</p>
+		<p><a href="/digital-humanities/kalamu">Kalamu</a>, the desktop app built from these pipelines, keeps human judgement at the centre. Every result opens beside its source, the places where models disagree are highlighted, and a researcher's corrections are kept apart from the AI's text, which is never overwritten.</p>
 
 		<h2>Limitations</h2>
 		<p>These tools are research aids, not substitutes for scholarly judgement. The models are black boxes, and the same text run twice may not give the same answer. Trained mostly on Western data, they can misread African contexts and names. Their mistakes are also harder to spot: where old OCR produced visible gibberish, an AI error reads as fluent prose. Using them well takes expertise and close knowledge of the sources.</p>
@@ -36,7 +36,6 @@ export const iwacAiPipelines: DigitalHumanitiesProject = {
 			label: 'iwac-ai-pipelines',
 			type: 'code'
 		},
-		{ url: 'https://github.com/fmadore/AI-NER-Validator', label: 'AI-NER-Validator', type: 'code' },
 		{ url: 'https://doi.org/10.5281/zenodo.21804210', label: 'Software DOI (Zenodo)', type: 'code' }
 	],
 	skills: [

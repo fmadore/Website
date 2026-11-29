@@ -2,6 +2,7 @@
 	import ResearchProjectLayout from '#lib/components/research/ResearchProjectLayout.svelte';
 	import { researchProject } from '#lib/data/research/index.ts';
 	import RelevantGrants from '#lib/components/panels/RelevantGrants.svelte';
+	import { resolve } from '$app/paths';
 </script>
 
 <ResearchProjectLayout {...researchProject('islams-peripheries-dh-ai-west-africa-central-asia')}>
@@ -48,15 +49,10 @@
 			<strong>Open, local, reviewable.</strong> What the project builds is pipelines: code that
 			calls existing LLMs to run OCR, handwriting recognition, and entity extraction. They are
 			designed for open-source models small enough to run locally, without costly infrastructure.
-			Domain experts keep the final say through
-			<a
-				href="https://github.com/fmadore/AI-NER-Validator"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				human-in-the-loop validation<span class="sr-only">&nbsp;(opens in new tab)</span>
-			</a>, and all code, data, and publications are to be released open access under FAIR
-			principles.
+			Domain experts keep the final say through human-in-the-loop validation in
+			<a href={resolve('digital-humanities/kalamu')}>Kalamu</a>, which sets every AI result beside
+			its source for checking, and all code, data, and publications are to be released open access
+			under FAIR principles.
 		</li>
 	</ol>
 
