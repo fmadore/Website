@@ -8,8 +8,18 @@ import {
 	createClaims,
 	createNote,
 	pathTaken,
-	setFrontmatterKeys
+	setFrontmatterKeys,
+	htmlToMarkdown
 } from './vault-sync-lib.mjs';
+
+it('htmlToMarkdown reads an internal link written with resolve() in route prose', () => {
+	const html =
+		"<p>Validation in <a href={resolve('digital-humanities/kalamu')}>Kalamu</a> and " +
+		'<a href="https://example.org" target="_blank">elsewhere<span class="sr-only">&nbsp;(opens in new tab)</span></a>.</p>';
+	expect(htmlToMarkdown(html)).toBe(
+		'Validation in [Kalamu](/digital-humanities/kalamu) and [elsewhere](https://example.org).'
+	);
+});
 
 it('setFrontmatterKeys removes a key set to null, continuation lines included', () => {
 	const note = [

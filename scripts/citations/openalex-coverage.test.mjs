@@ -157,6 +157,20 @@ describe('assessCoverage', () => {
 		expect(result.matchOf.get(works[5])).toBe(pinned);
 	});
 
+	it('matches nothing to a work acknowledged as not ours, and says it was seen', () => {
+		const issue = work('W60', { doi: '10.9/vol', title: 'Bulletin No. 48' });
+		const acked = assessCoverage({
+			publications,
+			works: [...works, issue],
+			attributed: (w) => underAuthor.has(normWorkId(w.id)),
+			idsReturned: new Set(['W40']),
+			notOurs: new Set(['W60', 'W99'])
+		});
+		expect(acked.matchOf.has(issue)).toBe(false);
+		expect(acked.unattributed.map((u) => u.publication)).toEqual([moved]);
+		expect([...acked.excludedSeen]).toEqual(['W60']);
+	});
+
 	it('judges no well-formed id stale when the id lookup failed', () => {
 		const blind = assessCoverage({
 			publications,

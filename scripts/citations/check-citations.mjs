@@ -288,13 +288,56 @@ if (byAuthor && byAuthor.length === 0 && byOrcid.length > 0) {
 	);
 }
 
+/**
+ * Acknowledged leads, so a lead that was looked at and rejected stays rejected.
+ *
+ * The OpenAlex passes mostly need nothing like this: a finding there resolves
+ * by being committed to a data file, so the repository is the state and there
+ * is nothing to tick off. A discovery lead that turns out *not* to be a
+ * citation has no such resting place — it would be re-reported every month
+ * forever — so it gets an explicit one. Same shape as `EXCLUDED_CITATIONS`
+ * below, kept in a file rather than in this source because it is a list that
+ * grows with use.
+ *
+ * The OpenAlex exception is keyed `openalex:W…`: a work that is a record of
+ * nothing on the site, such as the issue-level record behind a DOI that several
+ * bulletin pieces share. It is matched to nothing, so it stops being reported
+ * as a misattribution and as an id to record. Read here, above the coverage
+ * pass that honours it.
+ */
+const ACK_PATH = fileURLToPath(new URL('./citation-discovery-ack.json', import.meta.url));
+let ackEntries = {};
+try {
+	ackEntries = JSON.parse(readFileSync(ACK_PATH, 'utf8'))?.acknowledged ?? {};
+} catch (err) {
+	console.warn(`[check-citations] could not read ${ACK_PATH}: ${err.message}`);
+}
+const acknowledged = new Set(Object.keys(ackEntries));
+const notOurs = new Set(
+	[...acknowledged]
+		.filter((key) => key.startsWith('openalex:'))
+		.map((key) => normWorkId(key.slice('openalex:'.length)))
+		.filter(Boolean)
+);
+
 const coverage = assessCoverage({
 	publications,
 	works: indexedWorks,
 	attributed,
-	idsReturned: byId ? new Set(byId.map((w) => normWorkId(w.id))) : null
+	idsReturned: byId ? new Set(byId.map((w) => normWorkId(w.id))) : null,
+	notOurs
 });
 const { matchOf } = coverage;
+
+// As with the other suppression lists: an acknowledgement that no longer
+// matches anything reads as coverage while hiding nothing.
+for (const id of notOurs) {
+	if (!coverage.excludedSeen.has(id)) {
+		console.warn(
+			`[check-citations] stale acknowledgement openalex:${id} (${ackEntries[`openalex:${id}`]}) — no longer returned by any route`
+		);
+	}
+}
 
 const doisFound = new Set(
 	(byDoi ?? []).map((w) => normDoi(w.doi)).filter((d) => siteDois.includes(d))
@@ -465,24 +508,8 @@ const unindexed = byAuthor && byDoi && byId ? coverage.unindexed : null;
 // Pass 3 — discovery: citations no index recorded
 // ---------------------------------------------------------------------------
 
-/**
- * Acknowledged leads, so a lead that was looked at and rejected stays rejected.
- *
- * The OpenAlex passes need nothing like this: every finding there resolves by
- * being committed to a data file, so the repository is the state and there is
- * nothing to tick off. A discovery lead that turns out *not* to be a citation
- * has no such resting place — it would be re-reported every month forever — so
- * it gets an explicit one. Same shape as `EXCLUDED_CITATIONS` above, kept in a
- * file rather than in this source because it is a list that grows with use.
- */
-const ACK_PATH = fileURLToPath(new URL('./citation-discovery-ack.json', import.meta.url));
-let ackEntries = {};
-try {
-	ackEntries = JSON.parse(readFileSync(ACK_PATH, 'utf8'))?.acknowledged ?? {};
-} catch (err) {
-	console.warn(`[check-citations] could not read ${ACK_PATH}: ${err.message}`);
-}
-const acknowledged = new Set(Object.keys(ackEntries));
+// The acknowledgement file (`ackEntries`, `acknowledged`) is read above the
+// coverage pass, which honours its `openalex:` keys.
 
 /**
  * Every citing work recorded anywhere in the repository.
@@ -722,6 +749,8 @@ if (skipDiscovery) {
 	const seenKeys = new Set([...books, ...hal, ...wiki].map((h) => h.key));
 	if (discoveryErrors.length === 0) {
 		for (const [key, why] of Object.entries(ackEntries)) {
+			// The OpenAlex and Wikidata passes report their own stale keys.
+			if (key.startsWith('openalex:') || key.startsWith('wikidata:')) continue;
 			if (!seenKeys.has(key)) {
 				console.warn(
 					`[check-citations] stale acknowledgement ${key} (${why}) — no longer returned by its source`

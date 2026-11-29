@@ -17,6 +17,7 @@
 	import RecordPlate from '#lib/components/molecules/RecordPlate.svelte';
 	import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
+	import { pageHref } from '#lib/utils/paths.ts';
 
 	interface Props {
 		/** Fully-resolved plate image src. */
@@ -134,11 +135,11 @@
 	<!-- The one pine fill is the project's own destination; every mirror below it
 	     is an outline (Scarcity Rule). -->
 	<div class="rail-cta">
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- CTA hrefs are external / pre-built absolute project URLs -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- external CTA hrefs are absolute; internal ones go through pageHref -->
 		{#each ctas as cta (cta.href)}
 			<a
 				class="btn btn-block {cta.primary ? 'btn-accent' : 'btn-outline-secondary'}"
-				href={cta.href}
+				href={cta.external ? cta.href : pageHref(cta.href)}
 				target={cta.external ? '_blank' : undefined}
 				rel={cta.external ? 'noopener noreferrer' : undefined}
 			>
