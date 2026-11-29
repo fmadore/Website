@@ -18,6 +18,11 @@
  *     usually because OpenAlex merged its record into another;
  *   - a publication found by no route at all is simply not indexed.
  *
+ * A work acknowledged as not ours (`openalex:W…` in the acknowledgement file)
+ * is matched to nothing: typically the issue-level record behind a DOI that
+ * several pieces on the site share, which the shared-DOI fallback would
+ * otherwise pin on the first of them.
+ *
  * Pure: the network calls stay in `check-citations.mjs`.
  */
 import { normDoi, normTitle } from './citation-grouping.mjs';
@@ -106,12 +111,26 @@ const byCitations = (a, b) => (b.cited_by_count ?? 0) - (a.cited_by_count ?? 0);
  * `attributed(work)` says whether an author route (the ORCID or the OpenAlex
  * author record) returned the work. `idsReturned` holds the ids the
  * `openAlexId` lookup returned, or is null when that lookup failed — in which
- * case only a malformed id can be called stale.
+ * case only a malformed id can be called stale. `notOurs` holds work ids
+ * acknowledged as records of nothing on the site; `excludedSeen` returns the
+ * ones that were actually found, so a stale acknowledgement can be reported.
  */
-export function assessCoverage({ publications, works, attributed, idsReturned }) {
+export function assessCoverage({
+	publications,
+	works,
+	attributed,
+	idsReturned,
+	notOurs = new Set()
+}) {
 	const matchOf = new Map(); // work → publication
 	const worksOf = new Map(publications.map((p) => [p, []]));
+	const excludedSeen = new Set();
 	for (const work of works) {
+		const id = normWorkId(work.id);
+		if (id && notOurs.has(id)) {
+			excludedSeen.add(id);
+			continue;
+		}
 		const publication = matchPublication(work, publications);
 		if (!publication) continue;
 		matchOf.set(work, publication);
@@ -145,5 +164,5 @@ export function assessCoverage({ publications, works, attributed, idsReturned })
 		}
 	}
 
-	return { matchOf, unattributed, toRecord, stale, unindexed };
+	return { matchOf, unattributed, toRecord, stale, unindexed, excludedSeen };
 }
