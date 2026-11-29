@@ -38,6 +38,7 @@ Usage:
 """
 
 import argparse
+import sys
 import json
 import re
 from collections import Counter
@@ -200,27 +201,30 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 
-def analyze_text(
-    text: str,
-    language: str,
-    nlp,
-    custom_stopwords: set
-) -> dict:
+# Length policy, shared by the frequency and bigram passes: a cleaned text
+# longer than this is truncated to its first MAX_TEXT_LENGTH characters, and
+# both passes read the same truncated Doc. It matches spaCy's default
+# nlp.max_length, so the model never raises E088. The largest input is about
+# 830 KB, so nothing is truncated today; a longer text is reported when it is.
+MAX_TEXT_LENGTH = 1_000_000
+
+
+def build_doc(text: str, nlp):
+    """Clean the text, apply the length policy, and run spaCy once."""
+    text = clean_text(text)
+    if len(text) > MAX_TEXT_LENGTH:
+        print(f"  WARNING: text is {len(text):,} characters after cleaning; "
+              f"analysing the first {MAX_TEXT_LENGTH:,} only")
+        text = text[:MAX_TEXT_LENGTH]
+    return nlp(text)
+
+
+def analyze_text(doc, custom_stopwords: set) -> dict:
     """
-    Analyze text and extract word frequencies with lemmatization.
+    Extract word frequencies with lemmatization from a processed Doc.
 
     Returns a dictionary with word frequencies and metadata.
     """
-    # Clean the text
-    text = clean_text(text)
-
-    # Process with spaCy (process in chunks for large texts)
-    max_length = 1000000
-    if len(text) > max_length:
-        text = text[:max_length]
-
-    doc = nlp(text)
-
     # Extract lemmas with POS filtering
     word_data = []
     for token in doc:
@@ -294,9 +298,8 @@ def analyze_text(
     }
 
 
-def extract_bigrams(text: str, nlp, language: str, top_n: int = 50) -> list:
-    """Extract frequent bigrams (two-word phrases) with better filtering."""
-    doc = nlp(clean_text(text))
+def extract_bigrams(doc, language: str, top_n: int = 50) -> list:
+    """Extract frequent bigrams (two-word phrases) from a processed Doc."""
 
     # Get custom stopwords for this language
     custom_stopwords = CUSTOM_STOPWORDS_EN if language == 'en' else CUSTOM_STOPWORDS_FR
@@ -505,8 +508,9 @@ def process_single_file(
 
     # Extract and analyze text
     text = extract_text_from_file(file_path)
-    analysis = analyze_text(text, language, nlp, custom_stopwords)
-    bigrams = extract_bigrams(text, nlp, language)
+    doc = build_doc(text, nlp)
+    analysis = analyze_text(doc, custom_stopwords)
+    bigrams = extract_bigrams(doc, language)
 
     # Write output file
     output_path = write_publication_file(publication_id, language, analysis, bigrams, source)
@@ -522,7 +526,7 @@ def main():
     parser.add_argument(
         '--file', '-f',
         type=Path,
-        help='Single file to process (PDF or TXT)'
+        help='Single file to process (Markdown or plain text file)'
     )
     parser.add_argument(
         '--id',
@@ -564,6 +568,7 @@ def main():
             print(f"Auto-detected language: English")
 
     processed_ids = []
+    failed_files = []
 
     if args.file and args.id:
         # Process single file
@@ -615,6 +620,7 @@ def main():
                 processed_ids.append(pub_id)
             except Exception as e:
                 print(f"  ERROR processing {file_path.name}: {e}")
+                failed_files.append(file_path.name)
 
     else:
         parser.print_help()
@@ -628,6 +634,16 @@ def main():
         print(f"Total analyses available: {total_analyses}")
         print(f"Files written to: {get_output_dir()}")
         print(f"\nNote: index.ts uses import.meta.glob() to auto-load all analyses.")
+
+    # A failed file leaves its previous analysis on disk, which must not be
+    # committed as if it were fresh: report every failure and exit non-zero.
+    if failed_files:
+        print("\n" + "=" * 60)
+        print(f"FAILED: {len(failed_files)} file(s) could not be processed:")
+        for name in failed_files:
+            print(f"  - {name}")
+        print("Their previous analyses, if any, were left unchanged.")
+        sys.exit(1)
 
 
 if __name__ == '__main__':
