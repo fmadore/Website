@@ -2299,14 +2299,14 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 	"soundscapes-digital-history-madore": {
 		"id": "soundscapes-digital-history-madore",
 		"itemType": "communication",
-		"title": "Soundscapes of Digital History - Frédérick Madore",
+		"title": "Interview Frédérick Madore (Bayreuth) – Soundscapes of Digital History",
 		"authors": [
 			"Frédérick Madore",
 			"Aurel Daugs"
 		],
 		"type": "podcast",
-		"date": "Forthcoming",
-		"dateISO": "2026",
+		"date": "28 November 2026",
+		"dateISO": "2026-11-28",
 		"year": 2026,
 		"conference": "Soundscapes of Digital History",
 		"location": "H-Soz-Kult",

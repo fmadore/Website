@@ -707,7 +707,7 @@ export const cvCommunications: CvCommunication[] = [
 	},
 	{
 		"id": "soundscapes-digital-history-madore",
-		"title": "Soundscapes of Digital History - Frédérick Madore",
+		"title": "Interview Frédérick Madore (Bayreuth) – Soundscapes of Digital History",
 		"authors": [
 			"Frédérick Madore",
 			{
@@ -715,12 +715,13 @@ export const cvCommunications: CvCommunication[] = [
 				"personId": "aurel-daugs"
 			}
 		],
-		"date": "Forthcoming",
-		"dateISO": "2026",
+		"date": "28 November 2026",
+		"dateISO": "2026-11-28",
 		"conference": "Soundscapes of Digital History",
 		"location": "H-Soz-Kult",
 		"type": "podcast",
-		"language": "English"
+		"language": "English",
+		"url": "https://www.hsozkult.de/debate/id/fddebate-165948"
 	},
 	{
 		"id": "zmo-kitchen-talks-ai-islamic-african-studies",

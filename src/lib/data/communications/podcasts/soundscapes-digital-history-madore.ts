@@ -2,10 +2,10 @@ import type { Communication } from '#lib/types/communication.ts';
 
 export const soundscapesDigitalHistoryMadore: Communication = {
 	id: 'soundscapes-digital-history-madore',
-	title: 'Soundscapes of Digital History - Frédérick Madore',
+	title: 'Interview Frédérick Madore (Bayreuth) – Soundscapes of Digital History',
 	authors: ['Frédérick Madore', { name: 'Aurel Daugs', personId: 'aurel-daugs' }],
-	date: 'Forthcoming',
-	dateISO: '2026',
+	date: '28 November 2026',
+	dateISO: '2026-11-28',
 	year: 2026,
 	conference: 'Soundscapes of Digital History',
 	location: 'H-Soz-Kult',
@@ -13,15 +13,19 @@ export const soundscapesDigitalHistoryMadore: Communication = {
 	type: 'podcast',
 	language: 'English',
 	abstract:
-		'An interview for Soundscapes of Digital History, the H-Soz-Kult forum, edited with the Data Culture task area of the NFDI4Memory consortium, that collects conversations with historians working in digital history about how they came to the field, how it has changed, and what digitality and large language models mean for historical research and teaching.',
+		'Frédérick Madore emphasises the necessity of acknowledging debates on data extractivism and data colonialism in African studies. As a first countermeasure against this data colonialism and the underrepresentation of African voices in his research field, Madore suggests building a community and a sustainable network of researchers using digital humanities methods in African studies that should try to raise awareness of the debates and challenges. Regarding the rise of AI, Madore sees positive dynamics and a rising interest in DH within the African studies community. Although he sees a high level of AI literacy among his African colleagues, Madore emphasises the poor performance of current NLP and LLM models for African languages beyond the colonial legacy of English and French. Madore considers this the foremost issue to address in order to democratise access to AI and make it useful for research projects in Africa. Madore believes that the broad access to LLMs makes DH methods easier to access and reduces the reliance on specialist DH infrastructure at universities. However, he points out that generative AI often requires significant computing power and infrastructures that are often unavailable at research institutions in Africa. He also observes a division between Anglophone and Francophone parts of Africa, with the former generally having better institutional support for DH.',
 	tags: [
 		'Podcast',
 		'Digital History',
 		'Digital Humanities',
 		'Artificial Intelligence',
+		'African Studies',
+		'Data Colonialism',
 		'H-Soz-Kult',
 		'NFDI4Memory'
 	],
+	url: 'https://www.hsozkult.de/debate/id/fddebate-165948',
+	urlLabel: 'Listen on H-Soz-Kult',
 	coordinates: {
 		latitude: 52.51766,
 		longitude: 13.39377
