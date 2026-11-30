@@ -707,6 +707,32 @@ export const activitySummaries: ActivitySummary[] = [
 		"type": "workshop"
 	},
 	{
+		"id": "soundscapes-digital-history-interview-2026",
+		"title": "Soundscapes of Digital History interview",
+		"dateISO": "2026-11-30",
+		"date": "30 November 2026",
+		"year": 2026,
+		"description": "Interviewed by Aurel Daugs for the Soundscapes of Digital History podcast on H-Soz-Kult, about my path to digital history, digital humanities in research on Francophone West Africa, and the challenges facing the field.",
+		"tags": [
+			"Podcast",
+			"Digital History",
+			"Digital Humanities",
+			"Artificial Intelligence",
+			"African Studies",
+			"Data Colonialism",
+			"H-Soz-Kult"
+		],
+		"url": "https://www.hsozkult.de/debate/id/fddebate-165948",
+		"urlLabel": "Listen on H-Soz-Kult",
+		"image": "images/communications/soundscapes-digital-history-logo.webp",
+		"heroImage": {
+			"src": "images/communications/soundscapes-digital-history-logo.webp",
+			"alt": "Soundscapes of Digital History podcast logo: the series title beneath three radio-wave arcs, over layered blue waves, inside a hexagon."
+		},
+		"type": "podcast",
+		"panelType": "media"
+	},
+	{
 		"id": "stias-dh-ai-workshop-2026",
 		"title": "Heading to Stellenbosch for the workshop on digital humanities and AI in African studies",
 		"dateISO": "2026-09-18",

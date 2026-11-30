@@ -26,6 +26,11 @@ export const soundscapesDigitalHistoryMadore: Communication = {
 	],
 	url: 'https://www.hsozkult.de/debate/id/fddebate-165948',
 	urlLabel: 'Listen on H-Soz-Kult',
+	image: 'images/communications/soundscapes-digital-history-logo.webp',
+	heroImage: {
+		src: 'images/communications/soundscapes-digital-history-logo.webp',
+		alt: 'Soundscapes of Digital History podcast logo: the series title beneath three radio-wave arcs, over layered blue waves, inside a hexagon.'
+	},
 	coordinates: {
 		latitude: 52.51766,
 		longitude: 13.39377

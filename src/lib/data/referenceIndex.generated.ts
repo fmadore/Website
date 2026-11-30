@@ -2308,6 +2308,10 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 		"date": "28 November 2026",
 		"dateISO": "2026-11-28",
 		"year": 2026,
+		"image": "images/communications/soundscapes-digital-history-logo.webp",
+		"heroImage": {
+			"src": "images/communications/soundscapes-digital-history-logo.webp"
+		},
 		"conference": "Soundscapes of Digital History",
 		"location": "H-Soz-Kult",
 		"country": "Germany"

@@ -2550,6 +2550,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 		],
 		"url": "https://www.hsozkult.de/debate/id/fddebate-165948",
 		"urlLabel": "Listen on H-Soz-Kult",
+		"image": "images/communications/soundscapes-digital-history-logo.webp",
 		"coordinates": {
 			"latitude": 52.51766,
 			"longitude": 13.39377
