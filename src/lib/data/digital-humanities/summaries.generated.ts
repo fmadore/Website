@@ -558,7 +558,7 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 		"id": "kalamu",
 		"title": "Kalamu",
 		"years": "2026-",
-		"shortDescription": "A free, open-source app for researchers on Windows and macOS: read scanned and handwritten documents, transcribe interviews and analyse texts with Gemini, OpenAI, Claude or Mistral, or offline with Whisper and local models, and check every result against its source. In the Microsoft Store and, for Mac, on GitHub.",
+		"shortDescription": "A free, open-source app for researchers on Windows and macOS: read scanned and handwritten documents, transcribe interviews and analyse texts with Gemini, OpenAI, Claude or Mistral, or offline with Whisper and local models, check every result against its source, and gather the sources into projects to search and screen. In the Microsoft Store and, for Mac, on GitHub.",
 		"imageUrl": "/images/digital-humanities/kalamu.webp",
 		"order": 1,
 		"application": {
@@ -575,6 +575,10 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			]
 		},
 		"links": [
+			{
+				"url": "https://kalamu.frederickmadore.com/",
+				"label": "kalamu.frederickmadore.com"
+			},
 			{
 				"url": "https://apps.microsoft.com/detail/9MXT5555BZ1H",
 				"label": "Microsoft Store",
@@ -613,6 +617,10 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			"handwritten text recognition",
 			"HTR",
 			"interview transcription",
+			"qualitative interview analysis",
+			"semantic search",
+			"ALTO XML",
+			"PAGE XML",
 			"speech to text",
 			"Whisper",
 			"Gemini",
@@ -633,7 +641,7 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 		"id": "live-translation",
 		"title": "Live Translation and Subtitles",
 		"years": "2026-",
-		"shortDescription": "An app for Windows and macOS that puts live captions and translations over meetings, video calls and slides, offline with Whisper or through Gemini, DeepL, OpenAI and Mistral. Built for a bilingual workshop at STIAS, now in the Microsoft Store.",
+		"shortDescription": "A free app for Windows and macOS that puts live captions and translations over meetings, video calls and slides, offline with Whisper or through Gemini, OpenAI, DeepL and Mistral, and can send them into Zoom. Built for a bilingual workshop at STIAS, now in the Microsoft Store.",
 		"imageUrl": "/images/digital-humanities/live-translation.webp",
 		"order": 2,
 		"application": {
@@ -651,6 +659,10 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			]
 		},
 		"links": [
+			{
+				"url": "https://live-translation.frederickmadore.com/",
+				"label": "live-translation.frederickmadore.com"
+			},
 			{
 				"url": "https://apps.microsoft.com/detail/9PFB8LR3RR9X",
 				"label": "Microsoft Store",
@@ -707,6 +719,7 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			"DeepL",
 			"Whisper",
 			"offline transcription",
+			"Zoom captions",
 			"Microsoft Store",
 			"Windows",
 			"macOS",
