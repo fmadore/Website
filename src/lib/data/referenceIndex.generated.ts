@@ -864,8 +864,8 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Frédérick Madore"
 		],
 		"type": "blogpost",
-		"date": "Forthcoming",
-		"dateISO": "2026",
+		"date": "2026",
+		"dateISO": "2026-12-01",
 		"year": 2026,
 		"publisher": "The Digital Orientalist"
 	},

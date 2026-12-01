@@ -795,15 +795,17 @@ export const publicationSummaries: PublicationSummary[] = [
 	},
 	{
 		"id": "hadj-or-el-hadj-grounding-ai-answers-iwac-2026",
+		"wikidataId": "Q142352082",
 		"type": "blogpost",
 		"title": "Hadj or El Hadj? Grounding AI Answers in a Digital Collection on Islam in West Africa",
 		"authors": [
 			"Frédérick Madore"
 		],
-		"date": "Forthcoming",
-		"dateISO": "2026",
+		"date": "2026",
+		"dateISO": "2026-12-01",
 		"year": 2026,
 		"publisher": "The Digital Orientalist",
+		"issn": "2772-8374",
 		"language": "English",
 		"tags": [
 			"Islam in West Africa",
@@ -823,6 +825,8 @@ export const publicationSummaries: PublicationSummary[] = [
 			"Togo",
 			"Côte d'Ivoire"
 		],
+		"url": "https://digitalorientalist.com/2026/12/01/hadj-or-el-hadj-grounding-ai-answers-in-a-digital-collection-on-islam-in-west-africa/",
+		"openAccess": true,
 		"country": [
 			"Togo",
 			"Côte d'Ivoire"
@@ -834,6 +838,7 @@ export const publicationSummaries: PublicationSummary[] = [
 			}
 		],
 		"project": "Digital Humanities and AI in African Studies",
+		"abstractExcerpt": "Keyword search in a digital collection matches strings, not meanings: in the Islam West Africa Collection (IWAC), a search for “hadj” returns the pilgrimage and the honorific El Hadj alike. This post presents the IWAC MCP",
 		"citedByCount": 0,
 		"tocAuthors": [],
 		"sourceDirType": "blogposts"

@@ -465,11 +465,12 @@ export const cvPublications: CvPublication[] = [
 		"authors": [
 			"Frédérick Madore"
 		],
-		"date": "Forthcoming",
-		"dateISO": "2026",
+		"date": "2026",
+		"dateISO": "2026-12-01",
 		"year": 2026,
 		"publisher": "The Digital Orientalist",
-		"language": "English"
+		"language": "English",
+		"url": "https://digitalorientalist.com/2026/12/01/hadj-or-el-hadj-grounding-ai-answers-in-a-digital-collection-on-islam-in-west-africa/"
 	},
 	{
 		"id": "imams-islamic-preachers-ouagadougou-2020",
