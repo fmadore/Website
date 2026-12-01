@@ -1041,7 +1041,7 @@ export const publicationSummaries: PublicationSummary[] = [
 			"Burkina Faso"
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
-		"abstractExcerpt": "Á partir des cas ivoirien et burkinabé, cet article propose d'explorer les contenus de l'islam à l'ère du web et des réseaux sociaux, d'en présenter les conséquences sur l'identité, l'appartenance à la communauté, l'autor",
+		"abstractExcerpt": "À partir des cas ivoirien et burkinabé, cet article propose d'explorer les contenus de l'islam à l'ère du web et des réseaux sociaux, d'en présenter les conséquences sur l'identité, l'appartenance à la communauté, l'autor",
 		"citedByCount": 22,
 		"tocAuthors": [],
 		"sourceDirType": "articles"

@@ -11,7 +11,7 @@
 	import Pagination from '#lib/components/molecules/Pagination.svelte';
 	import { allDhProjectSummaries as allDhProjects } from '#lib/data/digital-humanities/summaries.ts';
 	import { buildSrcset } from '#lib/utils/imageVariants.ts';
-	import { formatProjectPeriod, parseProjectPeriod } from '#lib/utils/projectPeriod.ts';
+	import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import { applicationSummary } from '#lib/utils/projectGroups.ts';
@@ -48,59 +48,6 @@
 		const earliest = years.length > 0 ? Math.min(...years) : BUILT_AT.getUTCFullYear();
 		return formatProjectPeriod(`${earliest}-`);
 	})();
-
-	/**
-	 * The hero's period strip: one Gantt bar per record across one shared axis.
-	 *
-	 * The axis is read off the records, never hardcoded — a constant end year is
-	 * how a bar ends up overshooting the axis it is drawn on. A record's `years`
-	 * is one of three shapes: a point (`2026`), a closed range (`2018-2023`) or
-	 * an open one (`2026-`), and only the last is running work, which is what
-	 * takes the accent. A record whose `years` parses to nothing simply draws no
-	 * bar; the strip states what the catalogue records and invents no span.
-	 *
-	 * Sorted by start year so the strip reads as a chronology rather than as the
-	 * catalogue's own order, which is a relevance ranking.
-	 */
-	// `2026-` is open-ended, still running (its bar runs to the axis end, so its
-	// own end stays its start, as the sort below expects); a single year is a point.
-	const spans = allDhProjects.flatMap((project) => {
-		const period = parseProjectPeriod(project.years, BUILT_AT.getUTCFullYear());
-		return period
-			? [
-					{
-						id: project.id,
-						span: {
-							start: period.startYear,
-							end: period.ongoing ? period.startYear : period.endYear,
-							open: period.ongoing
-						}
-					}
-				]
-			: [];
-	});
-	const AXIS_START = spans.length > 0 ? Math.min(...spans.map((row) => row.span.start)) : 0;
-	const AXIS_END = Math.max(
-		BUILT_AT.getUTCFullYear(),
-		...spans.map((row) => (row.span.open ? 0 : row.span.end))
-	);
-	const AXIS_SPAN = Math.max(1, AXIS_END - AXIS_START);
-	const periodBars = spans
-		.slice()
-		.sort((a, b) => a.span.start - b.span.start || a.span.end - b.span.end)
-		.map(({ id, span }) => {
-			const end = span.open ? AXIS_END : span.end;
-			// A single year is a point on the axis; the floor keeps it visible.
-			const width = Math.max(((end - span.start) / AXIS_SPAN) * 100, 3);
-			return {
-				id,
-				current: span.open,
-				// A bar that starts on the last axis year would sit at 100% and run
-				// its floor width past the rail; it ends at the rail instead.
-				left: Math.min(((span.start - AXIS_START) / AXIS_SPAN) * 100, 100 - width),
-				width
-			};
-		});
 
 	/**
 	 * Every project, in the display register, prepared once for both modules.
@@ -246,11 +193,10 @@
 <div class="py-8">
 	<div class="max-w-6xl mx-auto">
 		<!-- HERO — the 4px masthead rule, a mono infrastructure eyebrow, the
-		     shared Archivo `.index-title`, a serif standfirst, and the record's
-		     own project periods drawn beside it. The head previously carried no
-		     rule at all and sat on the wide display axis, so the one index page
-		     that is entirely about structured data opened as the least-drawn
-		     masthead on the site. -->
+		     shared Archivo `.index-title` and a serif standfirst. The head
+		     previously carried no rule at all and sat on the wide display axis,
+		     so the one index page that is entirely about structured data opened
+		     as the least-drawn masthead on the site. -->
 		<header class="dh-hero index-masthead">
 			<div class="dh-hero-lede">
 				<p class="eyebrow dh-hero-eyebrow">
@@ -267,34 +213,6 @@
 					open-source desktop software for colleagues who do not write code.
 				</p>
 			</div>
-
-			<!-- Project-period strip — one bar per record across the axis the
-			     catalogue covers, running work in pine. Same idiom as /research.
-			     Every span it draws is printed as a period in the key column of
-			     the entry below, so it is hidden from assistive technology rather
-			     than given labels that read the catalogue back a second time. -->
-			{#if periodBars.length > 0}
-				<section class="periods dh-periods" aria-hidden="true">
-					<p class="eyebrow eyebrow--ink periods-label">
-						Project periods · {AXIS_START}–{AXIS_END}
-					</p>
-					<div class="period-bars">
-						{#each periodBars as bar (bar.id)}
-							<div class="period-track">
-								<span
-									class="period-bar"
-									class:period-bar--current={bar.current}
-									style="left: {bar.left}%; width: {bar.width}%"
-								></span>
-							</div>
-						{/each}
-					</div>
-					<div class="period-legend">
-						<span>{AXIS_START}</span>
-						<span>{AXIS_END}</span>
-					</div>
-				</section>
-			{/if}
 		</header>
 
 		<!-- FEATURED — one broadsheet dossier for the flagship, ledger entries for
@@ -546,22 +464,6 @@ own methods close the entry as apparatus.
 
 	.dh-hero-eyebrow {
 		margin-bottom: var(--space-sm);
-	}
-
-	/* Sixteen tracks against /research's seven, so the strip takes the idiom's
-	 * tunables down a step rather than growing a hero column half a screen
-	 * tall. The bars still encode the same thing at the same scale. */
-	.dh-periods {
-		--period-track-h: 8px;
-		--period-gap: var(--space-1);
-	}
-
-	@media (--lg) {
-		.dh-hero {
-			grid-template-columns: minmax(0, 1fr) 320px;
-			gap: var(--space-2xl);
-			align-items: end;
-		}
 	}
 
 	/* ===== THE FLAGSHIP DOSSIER — plate + headline, one per page ===== */

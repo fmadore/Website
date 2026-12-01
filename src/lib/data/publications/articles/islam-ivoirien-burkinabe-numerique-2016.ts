@@ -18,7 +18,7 @@ export const islamIvoirienBurkinabeNumerique: Publication = {
 	language: 'French',
 	doi: '10.4000/jda.6525',
 	abstract:
-		"Á partir des cas ivoirien et burkinabé, cet article propose d'explorer les contenus de l'islam à l'ère du web et des réseaux sociaux, d'en présenter les conséquences sur l'identité, l'appartenance à la communauté, l'autorité spirituelle et la diffusion du message religieux ainsi que sur les nouvelles formes de religiosité qui sont apparues. Dans un contexte régional marqué par une vague d'attentats terroristes, cette recherche interroge les liens entre ce médium et la radicalisation de certains acteurs musulmans.",
+		"À partir des cas ivoirien et burkinabé, cet article propose d'explorer les contenus de l'islam à l'ère du web et des réseaux sociaux, d'en présenter les conséquences sur l'identité, l'appartenance à la communauté, l'autorité spirituelle et la diffusion du message religieux ainsi que sur les nouvelles formes de religiosité qui sont apparues. Dans un contexte régional marqué par une vague d'attentats terroristes, cette recherche interroge les liens entre ce médium et la radicalisation de certains acteurs musulmans.",
 	tags: [
 		"Côte d'Ivoire",
 		'Burkina Faso',
