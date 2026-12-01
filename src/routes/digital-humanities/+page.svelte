@@ -172,6 +172,7 @@
 	/** Picking the active value again clears the filter — the chips do the same. */
 	function toggleSkill(skill: string) {
 		const href = skill === selectedSkill ? resolve('/digital-humanities') : skillHref(skill);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- base-prefixed query string
 		void goto(href, { reset: false });
 	}
 
