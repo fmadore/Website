@@ -115,6 +115,16 @@ const svelteEventReplayHash =
  */
 const JSPDF_UNUSED_OPTIONAL_DEPS = new Set(['html2canvas', 'canvg', 'dompurify']);
 const STUB_PREFIX = '\0unbundled-optional-dep:';
+// The stub source is built once per known name, so `load` only looks code up
+// and never splices part of a module id into what it returns.
+const STUB_SOURCES = new Map(
+	[...JSPDF_UNUSED_OPTIONAL_DEPS].map((name) => [
+		name,
+		`export default function unbundled() { throw new Error(${JSON.stringify(
+			`${name} is not bundled: see JSPDF_UNUSED_OPTIONAL_DEPS in vite.config.ts`
+		)}); }`
+	])
+);
 
 function stubUnusedOptionalDeps(): Plugin {
 	return {
@@ -127,10 +137,7 @@ function stubUnusedOptionalDeps(): Plugin {
 		},
 		load(id) {
 			if (!id.startsWith(STUB_PREFIX)) return null;
-			const name = id.slice(STUB_PREFIX.length);
-			return `export default function unbundled() { throw new Error(${JSON.stringify(
-				`${name} is not bundled: see JSPDF_UNUSED_OPTIONAL_DEPS in vite.config.ts`
-			)}); }`;
+			return STUB_SOURCES.get(id.slice(STUB_PREFIX.length)) ?? null;
 		}
 	};
 }
