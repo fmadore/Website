@@ -110,7 +110,6 @@
 		navigateTimer = setTimeout(() => {
 			navigateTimer = undefined;
 			onclose?.();
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- itemUrl pre-resolved via resolve()
 			goto(itemUrl);
 		}, 220);
 	}

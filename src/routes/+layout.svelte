@@ -75,7 +75,6 @@
 				if (disposed) return;
 				unregister = registerWebMcp({
 					// show_publications hands over a site path it built (`/publications?…`).
-					// eslint-disable-next-line svelte/no-navigation-without-resolve -- base-prefixed site path
 					navigate: (path) => goto(pageHref(path))
 				});
 			})

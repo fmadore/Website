@@ -128,7 +128,6 @@ export const urlFilterSync: Action<HTMLElement, UrlFilterSyncParams> = (node, pa
 		// in the root layout's afterNavigate per chip click) and finishes as a
 		// navigation; replaceState still skips both, so it stays until Kit
 		// removes it.
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- targetUrl is built from page.url.pathname, which is already resolved
 		if (browser) replaceState(targetUrl, page.state);
 	});
 
