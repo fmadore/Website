@@ -69,6 +69,14 @@ export const religiousActorsDigitalEra: Publication = {
 				'Le litatoli, une narration qui exorcise la peur ? Analyse rhétorique de la performance discursive du pasteur Jonas',
 			source: 'Théologiques 29, no. 2 (2021).',
 			url: 'https://doi.org/10.7202/1093592ar'
+		},
+		{
+			authors: ['Emmanuelle Olivier'],
+			year: 2023,
+			title:
+				'Réalités du terrain virtuel. Une netnographie de la crise malienne est-elle possible ?',
+			source: 'Les Cahiers de MaCoTer, no. 3 (2023)',
+			url: 'https://hal.science/hal-03508643'
 		}
 	]
 };

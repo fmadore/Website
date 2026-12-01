@@ -34,6 +34,94 @@ export const normDoi = (s) =>
 		.trim();
 
 /**
+ * A volume's title without its subtitle, normalised.
+ *
+ * The two records of one book rarely agree on how much title to carry: De
+ * Gruyter's volume record is "Islam and Muslim Life in West Africa: Practices,
+ * Trajectories and Influences" while each of its chapters names its container
+ * "Islam and Muslim Life in West Africa". Keyed on the full string, the volume
+ * and its chapters never meet, and the volume is reported as a citation of its
+ * own every month although the chapter that cites is already recorded.
+ */
+export const mainTitle = (s) => normTitle((s ?? '').split(/\s*:\s/)[0]);
+
+/**
+ * Titles that name a file or a whole issue rather than a work: OAPEN files a
+ * volume's PDF as a separate record titled "9783110733204.pdf", and journals
+ * deposit a "Full Issue" whose reference list is every article's at once.
+ * Neither is a citation; the work inside it is.
+ */
+const NON_WORK_TITLE = /\.(pdf|epub|docx?)$|\bfull issue\b/i;
+
+export const isNonWorkTitle = (title) => NON_WORK_TITLE.test((title ?? '').trim());
+
+/** A personal name as an order-free key: "Madore, Frédérick" and "Frédérick Madore" agree. */
+const nameKey = (name) => normTitle(name).split(' ').filter(Boolean).sort().join(' ');
+
+/**
+ * Whether any authorship names the author. Repository records (HAL, Knowledge
+ * Commons) and some publisher chapters carry no ORCID, so an ORCID check alone
+ * reports the author's own works — even his own book's bibliography — as
+ * citations of himself.
+ */
+export function isSelfAuthored(authorNames, author) {
+	const self = nameKey(author);
+	return authorNames.some((name) => nameKey(name) === self);
+}
+
+/**
+ * What a publication's `citedBy` already records, in the forms a citing work
+ * can be matched on: its DOI, its title, and — for a chapter — the volume it
+ * sits in, by DOI stem and by the container named in its `source`
+ * ("In Transnational Islam: …, edited by …", the one form the data files
+ * use). The volume keys are what let a
+ * book record be recognised as already cited through one of its chapters, on
+ * publishers whose chapter DOIs share no stem with the book's (OpenEdition).
+ */
+export function recordedIndex(citedBy) {
+	const dois = new Set();
+	const titles = new Set();
+	const urls = new Set();
+	const volumes = new Set();
+	for (const c of citedBy ?? []) {
+		titles.add(normTitle(c.title));
+		if (c.url) urls.add(normUrl(c.url));
+		const doi = normDoi(c.url);
+		if (doi.startsWith('10.')) {
+			dois.add(doi);
+			const stem = doiStem(doi);
+			if (stem) volumes.add(stem);
+		}
+		const container = /^In (.+?), edited by /.exec(c.source ?? '');
+		if (container) volumes.add(`title:${mainTitle(container[1])}`);
+	}
+	return { dois, titles, urls, volumes };
+}
+
+/**
+ * A landing page as a key: protocol, `www.` and a trailing slash dropped. A
+ * thesis in a repository has no DOI, and its title is the weak key that a
+ * correction (the printed title against the repository's) breaks; its handle
+ * is what both records share.
+ */
+const normUrl = (s) =>
+	(s ?? '')
+		.trim()
+		.toLowerCase()
+		.replace(/^https?:\/\/(www\.)?/, '')
+		.replace(/\/+$/, '');
+
+/** Whether a citing work is already recorded, directly or (a volume) through a chapter of it. */
+export function isRecorded(work, index) {
+	const doi = normDoi(work.doi);
+	if (index.dois.has(doi) || index.titles.has(normTitle(work.title))) return true;
+	const page = work.primary_location?.landing_page_url;
+	if (page && index.urls.has(normUrl(page))) return true;
+	if (work.type !== 'book') return false;
+	return index.volumes.has(doi) || index.volumes.has(`title:${mainTitle(work.title)}`);
+}
+
+/**
  * The DOI of the containing volume, for chapter-level DOIs — or null when the
  * DOI does not look like a chapter of anything.
  *
@@ -82,7 +170,7 @@ export function groupKey(work) {
 			: BOOK_PARTS.has(work.type) || (work.type === 'other' && doiStem(work.doi))
 				? work.container
 				: '';
-	if (container) return `volume:${normTitle(container)}`;
+	if (container) return `volume:${mainTitle(container)}`;
 	return doiStem(work.doi) ?? work.doi ?? `title:${normTitle(work.title)}`;
 }
 

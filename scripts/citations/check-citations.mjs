@@ -63,7 +63,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { argv, exit, env } from 'node:process';
 import { collectRecords } from '../lib/data-records.mjs';
-import { normDoi, normTitle, selectFreshCitations } from './citation-grouping.mjs';
+import {
+	isNonWorkTitle,
+	isRecorded,
+	isSelfAuthored,
+	normDoi,
+	normTitle,
+	recordedIndex,
+	selectFreshCitations
+} from './citation-grouping.mjs';
 import { cleanTitle, flatten } from '../lib/citation-text.mjs';
 import { assessCoverage, localDois, normWorkId, orFilters } from './openalex-coverage.mjs';
 import {
@@ -159,9 +167,30 @@ const MATTER = new Set([
  * candidates for this list and are not — they are patterns, and they are
  * handled there. What belongs here is what no rule could infer: facts about
  * the world rather than about the metadata.
+ *
+ * A key is a citing DOI, which suppresses that work everywhere, or
+ * `<citing DOI>><cited DOI>`, which suppresses one pair: OpenAlex's reference
+ * list for a work that does cite the author, linked to the wrong one of his
+ * works.
  */
 const EXCLUDED_CITATIONS = new Map([
-	['10.2139/ssrn.4738316', 'withdrawn from SSRN at the request of the author or rights holder']
+	['10.2139/ssrn.4738316', 'withdrawn from SSRN at the request of the author or rights holder'],
+	[
+		'10.58079/zot',
+		'a Calenda call for papers, which lists the issue it announces rather than citing it'
+	],
+	[
+		'10.32422/cjir.42',
+		'English edition of Svoboda 2021, recorded under the Czech original 10.32422/mv-cjir.1798'
+	],
+	[
+		'10.5281/zenodo.7893133',
+		'French version of Kohnert 2023, recorded under the English 10.5281/zenodo.7883939'
+	],
+	[
+		'10.1093/oso/9780198902454.003.0007>10.1080/00083968.2015.1101008',
+		"Sounaye 2026's printed bibliography and Crossref deposit list only the JRA 2016 article; OpenAlex links its 'Madore 2016' to the CJAS one"
+	]
 ]);
 
 /**
@@ -379,9 +408,10 @@ for (const work of cited) {
 	// Movements"), and a journal that translates its titles supplies a
 	// different language altogether. Both entries carry the same DOI, so on
 	// titles alone a citation stays "new" for as long as it is recorded.
-	const recorded = match.record.citedBy ?? [];
-	const knownTitles = new Set(recorded.map((c) => normTitle(c.title)));
-	const knownDois = new Set(recorded.map((c) => normDoi(c.url)).filter((d) => d.startsWith('10.')));
+	// A volume also counts as recorded when one of its chapters is: an edited
+	// volume's record aggregates its chapters' references, so it "cites"
+	// whatever any chapter cites.
+	const recorded = recordedIndex(match.record.citedBy);
 	const openAlexId = workId(work);
 
 	let citing;
@@ -401,11 +431,22 @@ for (const work of cited) {
 		// OpenAlex's own designation for front and back matter, which catches
 		// what MATTER's title list cannot enumerate ("List of contributors").
 		.filter((c) => c.type !== 'paratext')
-		// Self-citation is not news.
+		.filter((c) => !isNonWorkTitle(c.title))
+		// Self-citation is not news. Repository records (HAL, Knowledge Commons)
+		// and some publisher chapters carry no ORCID, so the name counts too.
 		.filter((c) => !(c.authorships ?? []).some((a) => a.author?.orcid?.includes(ORCID)))
+		.filter(
+			(c) =>
+				!isSelfAuthored(
+					(c.authorships ?? []).map((a) => a.author?.display_name ?? ''),
+					AUTHOR
+				)
+		)
 		.filter((c) => {
-			const reason = EXCLUDED_CITATIONS.get(normDoi(c.doi));
-			if (reason) excluded.add(normDoi(c.doi));
+			const pair = `${normDoi(c.doi)}>${normDoi(match.record.doi)}`;
+			const key = EXCLUDED_CITATIONS.has(normDoi(c.doi)) ? normDoi(c.doi) : pair;
+			const reason = EXCLUDED_CITATIONS.get(key);
+			if (reason) excluded.add(key);
 			return !reason;
 		})
 		.map((c) => ({
@@ -421,7 +462,7 @@ for (const work of cited) {
 			type: c.type,
 			container: c.primary_location?.raw_source_name ?? '',
 			refs: c.referenced_works ?? [],
-			known: knownDois.has(normDoi(c.doi)) || knownTitles.has(normTitle(c.title))
+			known: isRecorded(c, recorded)
 		}));
 
 	const fresh = selectFreshCitations(candidates);

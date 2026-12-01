@@ -252,6 +252,32 @@ export const salafismCoteDIvoire: Publication = {
 				'« Bras ballants » contre « bras croisés » : une relecture du conflit wahhabiyya en Côte d’Ivoire (1946-1980)',
 			source: 'Mazayu : Revue congolaise d’histoire, no. 4 (2026): 135-49',
 			url: 'https://doi.org/10.55595/hk4bhv71'
+		},
+		{
+			wikidataId: 'Q142346669',
+			authors: ['Abdoulaye Sounaye'],
+			year: 2026,
+			title: 'Salafi Revolution in West Africa',
+			source:
+				'In Looking for the Political in Africa: Historical Knowledge and Contemporary Struggles, edited by Vincent Bonnecase and Julien Brachet, 155-82. Oxford: Oxford University Press, 2026',
+			url: 'https://doi.org/10.1093/oso/9780198902454.003.0007'
+		},
+		{
+			wikidataId: 'Q142346602',
+			authors: ['Dirk Kohnert'],
+			year: 2023,
+			title:
+				'Does Turkey Support Development in West Africa? The Example of Nigeria, Ghana and Ivory Coast',
+			source: 'Working paper, Zenodo, 2023',
+			url: 'https://doi.org/10.5281/zenodo.7893132'
+		},
+		{
+			wikidataId: 'Q115705828',
+			authors: ['Marie Miran-Guyon', 'Bony Guiblehon'],
+			year: 2018,
+			title: "Religion et politique en Côte d'Ivoire. Un demi-siècle d'intimités ambivalentes",
+			source: "Bulletins de l'Observatoire international du religieux (2018)",
+			url: 'https://hal.science/hal-03918897'
 		}
 	]
 };

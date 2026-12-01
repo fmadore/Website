@@ -85,6 +85,14 @@ export const religieuxInternetNTICBurkinaFaso: Publication = {
 			title: 'İletişim ve medya teknolojilerinin sosyal ve kültürel etkileri: Burkina Faso örneği',
 			source: "Master's thesis, İstanbul Ticaret Üniversitesi, 2021.",
 			url: 'https://web.archive.org/web/20250506204821/https://katalog.ticaret.edu.tr/e-kaynak/tez/89640.pdf'
+		},
+		{
+			wikidataId: 'Q142346627',
+			authors: ['Henri Assogba', 'Atassé Kodjo Koulete'],
+			year: 2022,
+			title: 'Quand WhatsApp facilite hors antenne la libre antenne en Afrique',
+			source: 'RadioMorphoses, no. 7 (2022)',
+			url: 'https://doi.org/10.4000/radiomorphoses.1858'
 		}
 	]
 };

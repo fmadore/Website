@@ -99,6 +99,14 @@ export const hackettInterviewDigitalMedia: Publication = {
 			title: 'Communicating Pentecostal Narrative(s)',
 			source: 'In Communicating Religion, 13-29. Cham: Springer, 2026',
 			url: 'https://doi.org/10.1007/978-3-032-17363-8_2'
+		},
+		{
+			wikidataId: 'Q142346630',
+			authors: ['Abdulhakim Nsobya'],
+			year: 2025,
+			title: 'Mediated Minbar: Muslim Media and Identity in Uganda',
+			source: 'PhD dissertation, University of Cape Town, 2025',
+			url: 'http://hdl.handle.net/11427/41890'
 		}
 	]
 };

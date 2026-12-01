@@ -44,6 +44,24 @@ export const salafismCoteIvoire2017: Publication = {
 			title: "Problématique de la reconstruction postconflit en Côte d'Ivoire",
 			source: "PhD dissertation, Université d'Alger 3, 2023",
 			url: 'https://dspace.univ-alger3.dz/jspui/handle/123456789/9219'
+		},
+		{
+			wikidataId: 'Q141776469',
+			authors: ['Attaoua Paule-Estelle Kra Adjangba'],
+			year: 2024,
+			title:
+				"Laïcité et liberté de culte dans un contexte de pluralisme religieux : comparaison France-Côte d'Ivoire : interprétations et applications contextuelles de la laïcité",
+			source: 'PhD dissertation, Nantes Université, 2024',
+			url: 'https://doi.org/10.70675/80dcb307zcd1dz4aa0za34bzf84ad7b4b243'
+		},
+		{
+			wikidataId: 'Q142346628',
+			authors: ['Safa Khemiri'],
+			year: 2022,
+			title:
+				"L'assistance humanitaire et l'aide au développement de l'Arabie saoudite à l'Afrique subsaharienne : entre charité, prédication et intérêts politiques",
+			source: 'Master thesis, Université de Genève, 2022',
+			url: 'https://archive-ouverte.unige.ch/unige:164849'
 		}
 	]
 };

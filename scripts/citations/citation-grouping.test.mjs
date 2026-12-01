@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { doiStem, groupKey, jaccard, selectFreshCitations } from './citation-grouping.mjs';
+import {
+	doiStem,
+	groupKey,
+	isNonWorkTitle,
+	isRecorded,
+	isSelfAuthored,
+	jaccard,
+	recordedIndex,
+	selectFreshCitations
+} from './citation-grouping.mjs';
 
 /**
  * Fixtures mirror real OpenAlex records — the shapes that made this logic
@@ -230,5 +239,121 @@ describe('selectFreshCitations', () => {
 			chapter('10.1515/9783110733204-004', 'B', ['Two'], 'Islam and Muslim Life', [...shared])
 		]);
 		expect(fresh).toHaveLength(2);
+	});
+});
+
+describe('a volume whose chapters name it by its short title', () => {
+	// De Gruyter's volume record carries the subtitle; each chapter names its
+	// container without it. Keyed on the full string the two never met, and
+	// the volume was reported though the citing chapter was recorded.
+	const vol = volume(
+		'10.1515/9783110733204',
+		'Islam and Muslim Life in West Africa: Practices, Trajectories and Influences',
+		['Abdoulaye Sounaye', 'André Chappatte']
+	);
+	const ch = chapter(
+		'10.1515/9783110733204-003',
+		'The Modernity of Islam in Burkina Faso',
+		['Louis Audet Gosselin'],
+		'Islam and Muslim Life in West Africa',
+		refs(14)
+	);
+
+	it('keys the volume and its chapters alike', () => {
+		expect(groupKey(ch)).toBe(groupKey(vol));
+	});
+
+	it('drops the volume when the chapter is visible beside it', () => {
+		expect(selectFreshCitations([vol, ch]).map((c) => c.doi)).toEqual([ch.doi]);
+	});
+});
+
+describe('recordedIndex and isRecorded', () => {
+	const citedBy = [
+		{
+			title: 'The Modernity of Islam in Burkina Faso',
+			source:
+				'In Islam and Muslim Life in West Africa: Practices, Trajectories and Influences, edited by Abdoulaye Sounaye and André Chappatte, 39-62. Berlin: De Gruyter, 2022',
+			url: 'https://doi.org/10.1515/9783110733204-003'
+		},
+		{
+			title: 'Cross-Border Preaching between Northern Nigeria and Niger',
+			source:
+				'In Transnational Islam: Circulation of Religious Ideas, Actors and Practices between Niger and Nigeria, edited by Élodie Apard, 73-94. Leiden: IFRA Nigeria, 2021',
+			url: 'https://doi.org/10.4000/books.ifra.2040'
+		}
+	];
+	const index = recordedIndex(citedBy);
+
+	it('treats a volume as recorded through a chapter that shares its DOI stem', () => {
+		const vol = { doi: '10.1515/9783110733204', title: 'Islam and Muslim Life', type: 'book' };
+		expect(isRecorded(vol, index)).toBe(true);
+	});
+
+	it('treats a volume as recorded through the container its chapter names', () => {
+		// OpenEdition: the volume 1713 and its chapter 2040 share no stem.
+		const vol = {
+			doi: 'https://doi.org/10.4000/books.ifra.1713',
+			title:
+				'Transnational Islam: Circulation of religious Ideas, Actors and Practices between Niger and Nigeria',
+			type: 'book'
+		};
+		expect(isRecorded(vol, index)).toBe(true);
+	});
+
+	it('does not extend the volume rule to articles', () => {
+		const art = { doi: '10.1515/9783110733204', title: 'Transnational Islam', type: 'article' };
+		expect(isRecorded(art, index)).toBe(false);
+	});
+
+	it('matches a DOI-less work on its landing page when the title was corrected', () => {
+		const thesis = recordedIndex([
+			{ title: 'Mediated Minbar', url: 'http://hdl.handle.net/11427/41890' }
+		]);
+		const work = {
+			doi: null,
+			title: 'Mediated mimbar',
+			type: 'dissertation',
+			primary_location: { landing_page_url: 'https://hdl.handle.net/11427/41890/' }
+		};
+		expect(isRecorded(work, thesis)).toBe(true);
+	});
+
+	it('still matches a recorded work on its DOI or title, and nothing else', () => {
+		expect(isRecorded({ doi: 'https://doi.org/10.4000/books.ifra.2040', title: 'x' }, index)).toBe(
+			true
+		);
+		expect(isRecorded({ doi: '', title: 'The modernity of Islam in Burkina Faso' }, index)).toBe(
+			true
+		);
+		expect(isRecorded({ doi: '10.1/other', title: 'Something else', type: 'book' }, index)).toBe(
+			false
+		);
+	});
+});
+
+describe('isNonWorkTitle', () => {
+	it('rejects file names and whole issues', () => {
+		expect(isNonWorkTitle('9783110733204.pdf')).toBe(true);
+		expect(isNonWorkTitle('AD, Volume 46, n° 4, 2021 - Full Issue')).toBe(true);
+	});
+
+	it('keeps ordinary titles', () => {
+		expect(isNonWorkTitle('Salafi Revolution in West Africa')).toBe(false);
+		expect(isNonWorkTitle('The Fullness of Time')).toBe(false);
+	});
+});
+
+describe('isSelfAuthored', () => {
+	it('recognises the author in either name order, accents or not', () => {
+		expect(isSelfAuthored(['Madore, Frédérick'], 'Frédérick Madore')).toBe(true);
+		expect(isSelfAuthored(['Frederick Madore', 'Andrée-Ann Brassard'], 'Frédérick Madore')).toBe(
+			true
+		);
+	});
+
+	it('does not match other authors', () => {
+		expect(isSelfAuthored(['Abdoulaye Sounaye'], 'Frédérick Madore')).toBe(false);
+		expect(isSelfAuthored([], 'Frédérick Madore')).toBe(false);
 	});
 });

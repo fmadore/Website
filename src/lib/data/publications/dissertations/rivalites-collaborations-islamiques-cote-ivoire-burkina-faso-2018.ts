@@ -164,6 +164,23 @@ Enfin, la dernière hypothèse postule que la maitrise du langage de l'État et 
 			title: "Djinns, femmes et islam à Odienné en Côte d'Ivoire",
 			source: 'Masters thesis, Université du Québec à Montréal, 2022',
 			url: 'https://archipel.uqam.ca/17137/'
+		},
+		{
+			authors: ['Ibrahim Seyni Mamoudou'],
+			year: 2026,
+			title:
+				"God's Revenge on an “Unholy Regime”: Islamic Activists' Interpretations of Niger's Military Coup d'État of 26 July 2023",
+			source: 'Nsukka Journal of Religion and Cultural Studies 14, no. 2 (2026)',
+			url: 'https://doi.org/10.4314/njrcs.v14i2.1'
+		},
+		{
+			wikidataId: 'Q142346625',
+			authors: ['Yacouba Cissao'],
+			year: 2025,
+			title:
+				'Pluralisme religieux et cohabitation au sein de la sphère islamique dans le village de Sabtenga, province du Boulgou (Burkina Faso)',
+			source: 'Lettres, Sciences sociales et humaines 41, no. 2 (2025): 357-70',
+			url: 'https://doi.org/10.64707/revstlsh.v41i2.1990'
 		}
 	]
 };

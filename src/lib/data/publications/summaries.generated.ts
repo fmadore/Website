@@ -744,7 +744,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		"openAccess": true,
 		"image": "images/publications/acteurs-religieux-numerique.webp",
 		"abstractExcerpt": "On October 21st, 2017, the editors of this special issue conducted an interview with Rosalind I. J. Hackett, one of the pioneering scholars in the field of media and religion in Africa. The interview took place via Skype ",
-		"citedByCount": 7,
+		"citedByCount": 8,
 		"tocAuthors": [],
 		"sourceDirType": "articles"
 	},
@@ -1430,7 +1430,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "L'étude de la participation de trois cohortes d'imams et de prêcheurs de Ouagadougou dans les débats sociopolitiques entre 1960 et 2012 souligne l'importance de l'analyse des interactions intergénérationnelles pour saisir",
-		"citedByCount": 11,
+		"citedByCount": 14,
 		"tocAuthors": [],
 		"sourceDirType": "dissertations"
 	},
@@ -1692,7 +1692,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "Depuis le tournant des années 1990, la visibilité accrue de l'islam dans l'espace public au Burkina Faso s'est manifestée entre autres par l'émergence de prêcheurs et prêcheuses de plus en plus médiatisés. La participatio",
-		"citedByCount": 18,
+		"citedByCount": 19,
 		"tocAuthors": [],
 		"sourceDirType": "articles"
 	},
@@ -1737,7 +1737,7 @@ export const publicationSummaries: PublicationSummary[] = [
 			"Burkina Faso"
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
-		"citedByCount": 5,
+		"citedByCount": 6,
 		"tocAuthors": [],
 		"sourceDirType": "chapters"
 	},
@@ -2024,7 +2024,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		"openAccess": true,
 		"image": "images/publications/acteurs-religieux-numerique.webp",
 		"abstractExcerpt": "Depuis l'étude pionnière d'O'Leary (1996) et surtout à partir des années 2000, tout un champ de recherche s'est développé sur la façon dont la religion s'inscrit dans les médias numériques – sites web, forums, blogues, mé",
-		"citedByCount": 4,
+		"citedByCount": 5,
 		"tocAuthors": [],
 		"sourceDirType": "articles"
 	},
@@ -2111,7 +2111,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "À première vue, les récentes actions terroristes en Côte d'Ivoire et au Burkina Faso ont laissé croire à une radicalisation de l'islam dans ces deux pays. Cependant, la grande attention médiatique portée sur ces craintes ",
-		"citedByCount": 14,
+		"citedByCount": 16,
 		"tocAuthors": [],
 		"sourceDirType": "dissertations"
 	},
@@ -2151,7 +2151,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "This article examines recent developments of Salafism in Côte d'Ivoire by exploring how the movement has evolved over the last 25 years through its main national associations and leaders. Although the situation with regar",
-		"citedByCount": 25,
+		"citedByCount": 28,
 		"tocAuthors": [],
 		"sourceDirType": "articles"
 	},
@@ -2187,7 +2187,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "En dépit d'un nombre croissant d'études sur l'islam en Côte d'Ivoire, relativement peu de recherches ont porté sur les derniers développements de la mouvance salafiste ou « wahhabite » dans ce pays. Cette communication se",
-		"citedByCount": 2,
+		"citedByCount": 4,
 		"tocAuthors": [],
 		"sourceDirType": "proceedings"
 	},

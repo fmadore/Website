@@ -197,6 +197,15 @@ export const precheursMusulmansBurkinaFaso: Publication = {
 				'Rôle des radios dans les crises sociales à caractère religieux au Niger de 2000 à 2015',
 			source: 'PhD dissertation, Université Bordeaux Montaigne, 2021',
 			url: 'https://doi.org/10.70675/61cbb9adz2589z4271z9ffczd81c42ee530b'
+		},
+		{
+			wikidataId: 'Q142346669',
+			authors: ['Abdoulaye Sounaye'],
+			year: 2026,
+			title: 'Salafi Revolution in West Africa',
+			source:
+				'In Looking for the Political in Africa: Historical Knowledge and Contemporary Struggles, edited by Vincent Bonnecase and Julien Brachet, 155-82. Oxford: Oxford University Press, 2026',
+			url: 'https://doi.org/10.1093/oso/9780198902454.003.0007'
 		}
 	]
 };

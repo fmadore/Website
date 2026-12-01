@@ -137,6 +137,33 @@ export const madoreIslamPolitiqueOuagadougou2013: Publication = {
 				'Quête identitaire des jeunes mères célibataires en difficulté en contexte de pluralité religieuse au Burkina Faso : la spiritualité comme mode de résilience',
 			source: 'PhD dissertation, Université Laval, 2026',
 			url: 'https://hdl.handle.net/20.500.11794/195045'
+		},
+		{
+			wikidataId: 'Q142346624',
+			authors: ['Issouf Bonsa', 'Sidbeniwendé Esaïe Yanogo'],
+			year: 2026,
+			title:
+				'Les territoires de la prière à Ouagadougou : les mosquées comme révélateur du dynamisme musulman',
+			source: 'Lettres, Sciences sociales et humaines 42, no. 1 (2026): 191-210',
+			url: 'https://doi.org/10.64707/revstlsh.v42i1.2158'
+		},
+		{
+			wikidataId: 'Q142346628',
+			authors: ['Safa Khemiri'],
+			year: 2022,
+			title:
+				"L'assistance humanitaire et l'aide au développement de l'Arabie saoudite à l'Afrique subsaharienne : entre charité, prédication et intérêts politiques",
+			source: 'Master thesis, Université de Genève, 2022',
+			url: 'https://archive-ouverte.unige.ch/unige:164849'
+		},
+		{
+			wikidataId: 'Q142346629',
+			authors: ['Anicet Tounwendsida Kaboré'],
+			year: 2019,
+			title:
+				"Du sida à un « syndrome » du Fonds mondial ? L'Union des Religieux et Coutumiers du Burkina (URCB) au cœur de l'Instance de Coordination Nationale de lutte contre le sida (ICN)",
+			source: 'PhD dissertation, Université Paris Cité, 2019',
+			url: 'https://doi.org/10.70675/ed86b6e7z5f95z4082za72czfe2be3fa3b55'
 		}
 	]
 };
