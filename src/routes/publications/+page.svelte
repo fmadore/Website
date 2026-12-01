@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BibliographyGlyphs from '#lib/components/molecules/BibliographyGlyphs.svelte';
 	import SEO from '#lib/SEO.svelte';
 	import { pageTitle } from '#lib/utils/siteHelpers.ts';
 	import '#styles/components/entity-index.css';
@@ -151,6 +152,8 @@
 			</div>
 		</div>
 	</header>
+
+	<BibliographyGlyphs />
 
 	<!-- ═══ FILTER BAR ═══ -->
 	<EntityFilterBar

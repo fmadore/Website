@@ -38,7 +38,8 @@
 	// ActivityItem adapt their entities onto these props so the three record
 	// lists stay in visual lock-step.
 	import '#styles/components/bibliography.css';
-	import Icon from '@iconify/svelte';
+	import { getIcon } from '@iconify/svelte';
+	import { glyphId } from '#lib/components/common/glyphPath.ts';
 	import { basePrefix } from '#lib/utils/paths.ts';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import { createCopyFeedback, type CopyState } from '#lib/utils/clipboard.svelte.ts';
@@ -205,7 +206,26 @@
 		if (!reference) return;
 		oncopystate?.(await copyFeedback.copy(reference()));
 	}
+
+	// The viewBox of a registered mark, so the reference keeps the glyph's
+	// proportions under the CSS `width: auto`.
+	function glyphViewBox(name: string): string {
+		const icon = getIcon(name);
+		if (!icon) throw new Error(`BibliographyRow: "${name}" is not registered in icons.ts`);
+		return `${icon.left} ${icon.top} ${icon.width} ${icon.height}`;
+	}
 </script>
+
+<!-- A mark drawn by reference to its symbol in `BibliographyGlyphs`, which the
+     page renders once: path data repeated on every row was most of a row's markup. -->
+{#snippet glyph(name: string, className: string)}<svg
+		class={className}
+		viewBox={glyphViewBox(name)}
+		aria-hidden="true"
+		focusable="false"
+	>
+		<use href="#{glyphId(name)}" />
+	</svg>{/snippet}
 
 <article
 	class="bib-row"
@@ -259,11 +279,7 @@
 				     text node here would collapse to a mono space on top of the
 				     mark's own margin. -->
 				<span class="bib-kind-note">
-					{#if note.icon}<Icon
-							icon={note.icon}
-							class="bib-kind-icon"
-							aria-hidden="true"
-						/>{/if}{note.label}
+					{#if note.icon}{@render glyph(note.icon, 'bib-kind-icon')}{/if}{note.label}
 				</span>
 			{/each}
 		</p>
@@ -314,7 +330,7 @@
 				class:bib-action--primary={action.primary}
 			>
 				{#if action.icon}
-					<Icon icon={action.icon} class="bib-action-icon" aria-hidden="true" />
+					{@render glyph(action.icon, 'bib-action-icon')}
 				{/if}
 				<!-- The arrow marks the leaving link; the accessible name says so in
 				     words, since a glyph is not one. -->

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BibliographyGlyphs from '#lib/components/molecules/BibliographyGlyphs.svelte';
 	import SEO from '#lib/SEO.svelte';
 	import { pageTitle } from '#lib/utils/siteHelpers.ts';
 	import '#styles/components/entity-index.css';
@@ -161,6 +162,14 @@
 		});
 	});
 
+	// A talk row prints one mark, the DOI of its published version, and few
+	// talks have one: the symbol is defined only while a row on screen draws it,
+	// rather than carried by every view of the page.
+	const rowsPrintDoi = $derived(
+		pageCommunications.some((comm) => comm.doi) ||
+			(shouldShowUpcoming && upcomingCommunications.some((comm) => comm.doi))
+	);
+
 	// ── Type chips (real types + counts) ────────────────────────────────────────
 	const typeLabels = COMMUNICATION_TYPE_LIST_LABELS;
 	const typeChipLabels = COMMUNICATION_TYPE_CHIP_LABELS;
@@ -209,6 +218,10 @@
 			</div>
 		</div>
 	</header>
+
+	{#if rowsPrintDoi}
+		<BibliographyGlyphs icons={['academicons:doi']} />
+	{/if}
 
 	<!-- ═══ FILTER BAR ═══ -->
 	<EntityFilterBar
