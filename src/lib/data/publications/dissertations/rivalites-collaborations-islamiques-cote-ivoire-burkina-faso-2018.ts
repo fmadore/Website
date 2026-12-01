@@ -166,6 +166,7 @@ Enfin, la dernière hypothèse postule que la maitrise du langage de l'État et 
 			url: 'https://archipel.uqam.ca/17137/'
 		},
 		{
+			wikidataId: 'Q142346710',
 			authors: ['Ibrahim Seyni Mamoudou'],
 			year: 2026,
 			title:

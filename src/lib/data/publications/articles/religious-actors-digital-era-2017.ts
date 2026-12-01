@@ -71,6 +71,7 @@ export const religiousActorsDigitalEra: Publication = {
 			url: 'https://doi.org/10.7202/1093592ar'
 		},
 		{
+			wikidataId: 'Q142346709',
 			authors: ['Emmanuelle Olivier'],
 			year: 2023,
 			title:
