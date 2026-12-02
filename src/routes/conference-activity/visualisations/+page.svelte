@@ -20,7 +20,7 @@
 		createSubsectionBreadcrumbs
 	} from '#lib/utils/breadcrumbJsonLd.ts';
 	import RankedBars, { type RankedBarRow } from '#lib/components/visualisations/RankedBars.svelte';
-	import EChartsStackedBarChart from '#lib/components/visualisations/EChartsStackedBarChart.svelte';
+	import StackedYearBars from '#lib/components/visualisations/StackedYearBars.svelte';
 	import InstitutionNetworkSection from '#lib/components/visualisations/InstitutionNetworkSection.svelte';
 	import NetworkMatrix from '#lib/components/visualisations/NetworkMatrix.svelte';
 	import NetworkArcDiagram from '#lib/components/visualisations/NetworkArcDiagram.svelte';
@@ -475,7 +475,7 @@
 		hasData={perYearStackedData.length > 0 && communicationTypes.length > 0}
 		empty="No talks recorded."
 	>
-		<EChartsStackedBarChart
+		<StackedYearBars
 			data={perYearStackedData}
 			keys={formattedTypes}
 			colorMap={communicationTypeColors}
@@ -483,6 +483,7 @@
 			itemSingular="talk"
 			itemPlural="talks"
 			forthcomingAfter={buildYear}
+			filename="talks-per-year"
 		/>
 		{#snippet table()}
 			<VizDataTable

@@ -1,42 +1,12 @@
 /**
  * Chart Actions Utilities
  *
- * Reusable utilities for chart actions:
- * - Download an ECharts chart as a PNG image
- * - Download an inline SVG chart as a PNG image
- * - Toggle decal patterns for accessibility
+ * Download an inline SVG chart plate as a PNG image. Every plate on the site
+ * is SVG or HTML, so this is the one export path.
  */
 
 import { asset } from '$app/paths';
-// Types come from the tree-shaken core (see echartsCore.ts) rather than the
-// all-in-one 'echarts' entry, so nothing here can reintroduce the full build.
-import type * as echarts from '#lib/utils/echartsCore.ts';
 import { getCSSVariableValueWithFallback, CHART_COLOR_FALLBACKS } from './chartColorUtils';
-
-/**
- * Downloads an ECharts chart instance as a PNG image.
- * Uses the current theme's surface color as background for readability.
- *
- * @param chart - The ECharts instance
- * @param filename - The filename (without extension) for the downloaded image
- */
-export function downloadChartAsImage(chart: echarts.ECharts, filename: string = 'chart'): void {
-	if (!chart || chart.isDisposed()) return;
-
-	const bgColor = getCSSVariableValueWithFallback('--color-surface', CHART_COLOR_FALLBACKS.surface);
-
-	const url = chart.getDataURL({
-		type: 'png',
-		pixelRatio: 2,
-		backgroundColor: bgColor,
-		excludeComponents: ['toolbox']
-	});
-
-	const link = document.createElement('a');
-	link.download = `${filename}.png`;
-	link.href = url;
-	link.click();
-}
 
 let exportFontFace: string | null | undefined;
 
@@ -70,8 +40,8 @@ async function getExportFontFace(): Promise<string | null> {
 }
 
 /**
- * Downloads an inline `<svg>` chart as a PNG, matching the ECharts export:
- * same 2× pixel ratio, same themed background.
+ * Downloads an inline `<svg>` chart as a PNG at a 2× pixel ratio, on the
+ * themed background.
  *
  * The SVG is cloned (so the live chart is untouched), given explicit pixel
  * dimensions, and rasterised through a blob URL — which keeps the canvas
@@ -136,23 +106,4 @@ export async function downloadSvgAsImage(
 	} finally {
 		URL.revokeObjectURL(url);
 	}
-}
-
-/**
- * Creates an aria configuration object for ECharts.
- * Enables screen reader labels and optionally decal patterns.
- *
- * @param showDecal - Whether to show decal patterns
- * @param description - Optional data-derived description read to screen
- *   readers instead of ECharts' generic auto-generated label
- * @returns ECharts aria configuration object
- */
-export function getAriaConfig(showDecal: boolean, description?: string): Record<string, unknown> {
-	return {
-		enabled: true,
-		decal: {
-			show: showDecal
-		},
-		...(description ? { label: { description } } : {})
-	};
 }

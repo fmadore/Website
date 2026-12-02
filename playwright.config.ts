@@ -13,7 +13,7 @@ const PORT = Number(process.env.PLAYWRIGHT_PORT) || 4173;
 export default defineConfig({
 	testDir: 'tests-e2e',
 	fullyParallel: true,
-	// The visualisation pages initialize D3/ECharts/MapLibre chunks. Capping
+	// The visualisation pages initialize D3/MapLibre chunks. Capping
 	// parallel browser contexts keeps those readiness checks deterministic on
 	// developer laptops and two-core CI runners without serializing the suite.
 	workers: 4,

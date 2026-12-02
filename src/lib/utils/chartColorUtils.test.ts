@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-	colorWithOpacity,
-	getChartMotion,
-	getContrastLabelStyle,
-	resolveColor,
-	resolveColors
-} from './chartColorUtils';
+import { colorWithOpacity, getContrastLabelStyle, resolveColor } from './chartColorUtils';
 
 describe('colorWithOpacity', () => {
 	it('expands #rgb shorthand to rgba', () => {
@@ -23,42 +17,6 @@ describe('colorWithOpacity', () => {
 	it('passes through anything it cannot parse', () => {
 		expect(colorWithOpacity('oklch(0.5 0.1 180)', 0.5)).toBe('oklch(0.5 0.1 180)');
 		expect(colorWithOpacity('rebeccapurple', 0.5)).toBe('rebeccapurple');
-	});
-});
-
-describe('getChartMotion', () => {
-	// In this Node environment `window` is undefined, so prefersReducedMotion()
-	// returns false and the presets resolve to their animated forms.
-	it('disables animation entirely for the "none" preset', () => {
-		expect(getChartMotion('none')).toEqual({
-			animation: false,
-			animationDuration: 0,
-			animationDurationUpdate: 0,
-			animationEasing: 'linear',
-			animationEasingUpdate: 'linear'
-		});
-	});
-
-	it('uses 240ms cubicOut for the "quick" preset (also the default)', () => {
-		const quick = {
-			animation: true,
-			animationDuration: 240,
-			animationDurationUpdate: 240,
-			animationEasing: 'cubicOut',
-			animationEasingUpdate: 'cubicOut'
-		};
-		expect(getChartMotion('quick')).toEqual(quick);
-		expect(getChartMotion()).toEqual(quick);
-	});
-
-	it('uses 420ms entrance but 240ms updates for the "settle" preset', () => {
-		expect(getChartMotion('settle')).toEqual({
-			animation: true,
-			animationDuration: 420,
-			animationDurationUpdate: 240,
-			animationEasing: 'cubicOut',
-			animationEasingUpdate: 'cubicOut'
-		});
 	});
 });
 
@@ -97,7 +55,7 @@ describe('getContrastLabelStyle', () => {
 	});
 });
 
-describe('resolveColor / resolveColors', () => {
+describe('resolveColor', () => {
 	// In Node `window` is undefined, so getCSSVariableValue() returns '' and
 	// var() references fall back to the original string.
 	it('passes plain colors through unchanged', () => {
@@ -112,9 +70,5 @@ describe('resolveColor / resolveColors', () => {
 
 	it('substitutes "0, 0, 0" for unresolvable rgba(var()) references', () => {
 		expect(resolveColor('rgba(var(--color-surface-rgb), 0.5)')).toBe('rgba(0, 0, 0, 0.5)');
-	});
-
-	it('maps resolveColor over arrays', () => {
-		expect(resolveColors(['#fff', 'var(--x)'])).toEqual(['#fff', 'var(--x)']);
 	});
 });

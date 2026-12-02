@@ -246,12 +246,10 @@ ledger — ruled, gridded, set in the data voice.
 
 <div class="viz-plate" bind:this={outerContainer}>
 	<ChartToolbar
-		chart={null}
 		onDownload={handleDownload}
 		showDecalToggle={false}
 		showFullscreen={true}
 		fullscreenTarget={outerContainer}
-		{filename}
 	/>
 
 	<div

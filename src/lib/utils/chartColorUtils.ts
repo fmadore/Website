@@ -2,7 +2,8 @@
  * Chart Color Utilities
  *
  * Centralized utilities for resolving CSS variables and colors in chart components.
- * Used by ECharts and D3 visualization components to ensure consistent theming.
+ * The SVG plates and the maps draw with literal colours (an exported PNG and
+ * MapLibre's style both need them), so they resolve the tokens here.
  */
 
 import { getTheme } from '#lib/stores/themeStore.svelte.ts';
@@ -67,16 +68,6 @@ export function resolveColor(color: string): string {
 }
 
 /**
- * Resolves an array of colors, handling CSS variable references.
- *
- * @param colors - Array of color strings to resolve
- * @returns Array of resolved color values
- */
-export function resolveColors(colors: string[]): string[] {
-	return colors.map((color) => resolveColor(color));
-}
-
-/**
  * Checks if the user prefers reduced motion.
  * Useful for disabling chart animations.
  *
@@ -89,12 +80,12 @@ export function prefersReducedMotion(): boolean {
 
 /**
  * Converts a resolved color (hex or rgb) to rgba with the given opacity.
- * Use this instead of CSS color-mix() for ECharts canvas-rendered options,
- * since canvas does not support CSS color functions.
+ * Use this instead of CSS color-mix() where a literal colour is needed: an
+ * SVG attribute that the PNG export must carry, or a MapLibre paint value.
  *
  * @param color - Hex (#rgb, #rrggbb) or rgb(r, g, b) color string
  * @param opacity - Opacity value (0-1)
- * @returns rgba color string usable in canvas contexts
+ * @returns rgba color string usable as a literal colour
  */
 export function colorWithOpacity(color: string, opacity: number): string {
 	if (color.startsWith('#')) {
@@ -115,62 +106,15 @@ export function colorWithOpacity(color: string, opacity: number): string {
 	return color;
 }
 
-/** The three presets in the visualization motion policy. */
-export type ChartMotionPreset = 'none' | 'quick' | 'settle';
-
-/** Object shape ECharts reads at the top level of a chart option. */
-export interface ChartMotionConfig {
-	animation: boolean;
-	animationDuration: number;
-	animationDurationUpdate: number;
-	animationEasing: string;
-	animationEasingUpdate: string;
-}
-
 /**
- * The site's single visualization motion policy (Ink + Signal — print register,
- * near-zero motion). One set of presets, all easing on `cubicOut` — never
- * `elasticOut`/`bounce`, which read as app-like on an archival page:
- *
- * - `none`   — purely analytical charts; no entrance animation.
- * - `quick`  — 240 ms; the default for simple charts and all data updates.
- * - `settle` — 420 ms; a single calm settle for the first paint of a complex
- *   chart (a Gantt, a stacked bar).
- *
- * Collapses to no animation under `prefers-reduced-motion`. Spread at the **top
- * level** of the chart option (not inside `series`) so `animation: false` and
- * the update timings apply to every series.
- */
-export function getChartMotion(preset: ChartMotionPreset = 'quick'): ChartMotionConfig {
-	if (preset === 'none' || prefersReducedMotion()) {
-		return {
-			animation: false,
-			animationDuration: 0,
-			animationDurationUpdate: 0,
-			animationEasing: 'linear',
-			animationEasingUpdate: 'linear'
-		};
-	}
-	const duration = preset === 'settle' ? 420 : 240;
-	return {
-		animation: true,
-		animationDuration: duration,
-		// Updates (theme swap, data change) always use the shorter, calmer timing.
-		animationDurationUpdate: 240,
-		animationEasing: 'cubicOut',
-		animationEasingUpdate: 'cubicOut'
-	};
-}
-
-/**
- * Warm Ink + Signal label anchors for canvas-drawn chart labels. They contrast
+ * Warm Ink + Signal label anchors for text set on a computed fill. They contrast
  * the *tile fill*, not the page ground, so they stay fixed across themes: ink
  * for light tiles, paper for dark tiles (the brief's two inks).
  */
 const LABEL_INK = '#191509';
 const LABEL_PAPER = '#faf7ef';
 
-/** Contrast-aware label style for a canvas-rendered fill. */
+/** Contrast-aware label style for text on a computed fill. */
 export interface ContrastLabelStyle {
 	color: string;
 	textBorderColor: string;
@@ -261,29 +205,6 @@ export const CHART_COLOR_FALLBACKS_DARK: Partial<
 };
 
 /**
- * Ink + Signal categorical palette — the default series palette for every
- * chart. Derived from the OKLCH-anchored `--sys-viz-*` tokens: earthy hues
- * harmonised with warm paper that also hold up on the dark microfilm ground.
- * Entry 1 is the pine signal; the rest are muted slate, olive,
- * ochre, mauve, teal and umber. Longer category lists reuse the ramp.
- *
- * Pass to `resolveColors()` before handing to canvas renderers.
- */
-export const CHART_CATEGORICAL_COLORS: string[] = [
-	'var(--sys-viz-1)', // pine (signal)
-	'var(--sys-viz-2)', // muted slate-blue
-	'var(--sys-viz-3)', // muted olive
-	'var(--sys-viz-4)', // ochre / gold
-	'var(--sys-viz-5)', // mauve
-	'var(--sys-viz-6)', // muted plum
-	'var(--sys-viz-7)' // umber / deep clay
-	// NOTE: keep every entry a bare `var(--x)` token so resolveColor() returns a
-	// concrete colour for ECharts' canvas renderer (canvas cannot parse
-	// color-mix()). Consumers cycle this list with `index % length`, so seven
-	// distinct hues suffice; do not append color-mix() variants here.
-];
-
-/**
  * Type for resolved chart colors
  */
 export interface ResolvedChartColors {
@@ -348,92 +269,5 @@ export function getResolvedChartColors(): ResolvedChartColors {
 		fontFamily: getCSSVariableValueWithFallback('--font-family-mono', fb.fontFamily),
 		// Include theme to make $derived reactive to theme changes
 		currentTheme: theme
-	};
-}
-
-/**
- * Common tooltip styles for ECharts components.
- * Returns style configuration object for consistent tooltip appearance.
- *
- * @param colors - Resolved chart colors
- * @returns ECharts tooltip configuration object
- */
-export function getEChartsTooltipStyle(colors: ResolvedChartColors) {
-	// Ink + Signal: flat archival tooltip. Square corners, hairline border,
-	// solid elevated paper — no glass blur, no shadow, no radius. Text speaks
-	// the data voice (Spline Sans Mono via colors.fontFamily).
-	return {
-		backgroundColor: colors.surfaceElevated || colors.surface,
-		textStyle: {
-			color: colors.text,
-			fontSize: 12,
-			fontFamily: colors.fontFamily
-		},
-		borderRadius: 0,
-		borderColor: colors.border,
-		borderWidth: 1,
-		padding: [8, 12],
-		transitionDuration: 0,
-		enterable: true,
-		extraCssText:
-			'box-shadow: none; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; overflow: auto; overscroll-behavior: contain;'
-	};
-}
-
-/**
- * The pattern fill that marks the one accented mark on a single-hue chart.
- *
- * ECharts' own decal palette paints `rgba(0, 0, 0, 0.2)`, which is invisible on
- * an ink bar in daylight and barely there on a cream one at midnight — the
- * reason the pattern-fill control looked dead on every chart drawn in the house
- * fill. A hatch cut in the *ground* reads on ink, on cream and on pine in both
- * themes, because the ground is the one colour no mark is ever drawn in.
- *
- * It is a ruled 45° hatch rather than a texture: the press sheet's own way of
- * calling out one column, and the only ornament here encodes something true —
- * which bar is the current one, said a second time without colour.
- *
- * @param ground - Resolved page ground (`--color-background`), not a CSS var.
- */
-export function getEChartsAccentDecal(ground: string) {
-	return {
-		color: colorWithOpacity(ground, 0.85),
-		symbol: 'rect',
-		// Solid rows, spaced by their own weight, turned onto the diagonal.
-		dashArrayX: [1, 0],
-		dashArrayY: [4, 4],
-		rotation: -Math.PI / 4
-	};
-}
-
-/**
- * Common axis line styles for ECharts components.
- *
- * @param colors - Resolved chart colors
- * @returns ECharts axis line style configuration
- */
-export function getEChartsAxisLineStyle(colors: ResolvedChartColors) {
-	return {
-		lineStyle: {
-			color: colors.border
-		}
-	};
-}
-
-/**
- * Common split line styles for ECharts components.
- *
- * @param colors - Resolved chart colors
- * @returns ECharts split line style configuration
- */
-export function getEChartsSplitLineStyle(colors: ResolvedChartColors) {
-	return {
-		lineStyle: {
-			color: colors.border,
-			opacity: 0.3,
-			// Solid, not dashed: the brief draws hierarchy in rules, and a rule
-			// is a rule. The gridline recedes on opacity, not on being broken up.
-			type: 'solid' as const
-		}
 	};
 }

@@ -1,47 +1,28 @@
 <!--
-ChartToolbar - Reusable toolbar for chart visualizations.
-Provides decal toggle (accessibility), download as PNG, and optional fullscreen.
-
-Works for both renderers: pass an ECharts instance as `chart` for the canvas
-charts, or an `onDownload` callback for the SVG ones (NetworkGraph), which
-export themselves via `downloadSvgAsImage`.
+ChartToolbar - Reusable toolbar for the SVG chart plates.
+Provides a pattern-fill toggle (accessibility), download as PNG, and optional
+fullscreen. Each plate exports itself, through `downloadSvgAsImage`, from the
+`onDownload` it passes.
 -->
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	// Types from the tree-shaken core, never the all-in-one 'echarts' entry.
-	import type * as echarts from '#lib/utils/echartsCore.ts';
-	import { downloadChartAsImage } from '#lib/utils/chartActions.ts';
 
 	let {
-		chart,
 		onDownload,
 		showDecal = $bindable(false),
 		showDecalToggle = true,
 		showFullscreen = false,
-		fullscreenTarget,
-		filename = 'chart'
+		fullscreenTarget
 	}: {
-		chart: echarts.ECharts | null;
-		/** Overrides the ECharts export path; used by SVG-rendered charts. */
-		onDownload?: () => void;
+		/** Rasterises the plate and downloads it. */
+		onDownload: () => void;
 		showDecal?: boolean;
 		showDecalToggle?: boolean;
 		showFullscreen?: boolean;
 		fullscreenTarget?: HTMLElement;
-		filename?: string;
 	} = $props();
 
 	let isFullscreen = $state(false);
-
-	function handleDownload() {
-		if (onDownload) {
-			onDownload();
-			return;
-		}
-		if (chart && !chart.isDisposed()) {
-			downloadChartAsImage(chart, filename);
-		}
-	}
 
 	function toggleDecal() {
 		showDecal = !showDecal;
@@ -61,24 +42,12 @@ export themselves via `downloadSvgAsImage`.
 		} catch {
 			// Fullscreen not supported or denied
 		}
-
-		// Resize chart after fullscreen change
-		requestAnimationFrame(() => {
-			if (chart && !chart.isDisposed()) {
-				chart.resize();
-			}
-		});
 	}
 
 	$effect(() => {
+		// Track the state when the reader leaves fullscreen with Escape.
 		function onFullscreenChange() {
 			isFullscreen = !!document.fullscreenElement;
-			// Resize chart when fullscreen state changes (e.g. user presses Escape)
-			requestAnimationFrame(() => {
-				if (chart && !chart.isDisposed()) {
-					chart.resize();
-				}
-			});
 		}
 
 		document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -112,8 +81,7 @@ export themselves via `downloadSvgAsImage`.
 	{/if}
 	<button
 		class="toolbar-btn"
-		onclick={handleDownload}
-		disabled={!chart && !onDownload}
+		onclick={onDownload}
 		title="Download chart as PNG"
 		aria-label="Download chart as PNG"
 	>

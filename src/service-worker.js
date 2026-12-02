@@ -32,7 +32,7 @@ const pendingAssets = new Map();
 // Assets to precache — app shell + offline fallback ONLY.
 // Previously this precached [...build, ...files, ...prerendered], which on a
 // first visit downloaded the entire site (~84 MB: every build chunk incl. the
-// ~2 MB ECharts/MapLibre bundles the home page never uses, ~80 MB of static
+// ~2 MB chart/map bundles the home page never uses, ~80 MB of static
 // media, and all 186 prerendered pages). That contended for bandwidth on the
 // initial load and ballooned the network dependency tree. The fetch handler
 // below already caches JS/CSS/assets cache-first and navigations network-first

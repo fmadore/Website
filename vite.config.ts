@@ -77,10 +77,7 @@ const KIT_CLIENT_ENTRIES =
 const APP_SHARED =
 	/[\\/]src[\\/]lib[\\/](utils|actions|components[\\/](atoms|molecules|common|menu|entity-index)|SEO\.svelte|data[\\/]siteConfig)/;
 const APP_SHARED_DENY =
-	/(choropleth|echartsCore|mapPopups|maplibre|networkLayout|pdfRichText|pdfCvGenerator|pdfCvLayout|pdfDesignTokens|useECharts|useMapLibre|collaboratorLocations|researchProjectJsonLd|imageVariants|jsonLdSchemas|slidePoster|timelineData|vizAggregation|Header\.svelte)/;
-
-/** The tree-shaking wrapper that rides in the `echarts` chunk with the library. */
-const ECHARTS_GLUE = /[\\/]src[\\/]lib[\\/]utils[\\/]echartsCore\.ts$/;
+	/(choropleth|mapPopups|maplibre|networkLayout|pdfRichText|pdfCvGenerator|pdfCvLayout|pdfDesignTokens|useMapLibre|collaboratorLocations|researchProjectJsonLd|imageVariants|jsonLdSchemas|slidePoster|timelineData|vizAggregation|Header\.svelte)/;
 
 /**
  * Hashes of the inline scripts in src/app.html (the theme bootstrap). Kit
@@ -240,10 +237,10 @@ export default defineConfig({
 	build: {
 		// Note: cssCodeSplit is controlled by SvelteKit internally
 		// Use inlineStyleThreshold in the sveltekit() options above instead
-		chunkSizeWarningLimit: 1000, // Warn at 1000KB (1MB) to accommodate large libraries like ECharts
+		chunkSizeWarningLimit: 1000, // Warn at 1000KB (1MB); the MapLibre chunk alone sits around it
 		// 'hidden' emits .map files for local debugging without sourceMappingURL
 		// references; the deploy workflow strips *.map before the Pages upload so
-		// the multi-MB echarts/maplibre maps (plus .gz/.br copies) never ship.
+		// the multi-MB maplibre maps (plus .gz/.br copies) never ship.
 		sourcemap: 'hidden',
 		rolldownOptions: {
 			output: {
@@ -263,19 +260,6 @@ export default defineConfig({
 							name: 'framework',
 							test: (id) => FRAMEWORK_RUNTIME.test(id) && !KIT_CLIENT_ENTRIES.test(id),
 							priority: 100
-						},
-
-						// Heavy charting library — dynamically imported, its own chunk.
-						// The test deliberately matches the tree-shaking wrapper
-						// (echartsCore.ts) too, so the glue rides with the library
-						// rather than with the pages. That file and no other: a bare
-						// `includes('echarts')` also swept in echartsTooltip.ts, which
-						// useECharts imports statically, and so put the whole library
-						// on every chart page's static path.
-						{
-							name: 'echarts',
-							test: (id) => id.includes('node_modules/echarts/') || ECHARTS_GLUE.test(id),
-							priority: 30
 						},
 
 						// D3 — split the DOM/interaction modules (reached only by the

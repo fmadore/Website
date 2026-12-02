@@ -14,7 +14,7 @@
 	} from '#lib/utils/breadcrumbJsonLd.ts';
 	import YearColumns from '#lib/components/visualisations/YearColumns.svelte';
 	import RankedBars from '#lib/components/visualisations/RankedBars.svelte';
-	import EChartsStackedBarChart from '#lib/components/visualisations/EChartsStackedBarChart.svelte';
+	import StackedYearBars from '#lib/components/visualisations/StackedYearBars.svelte';
 	import NetworkMatrix from '#lib/components/visualisations/NetworkMatrix.svelte';
 	import NetworkArcDiagram from '#lib/components/visualisations/NetworkArcDiagram.svelte';
 	import VenueLedger from '#lib/components/visualisations/VenueLedger.svelte';
@@ -521,7 +521,7 @@
 		hasData={publicationsPerYearStackedData.length > 0 && publicationTypesForStack.length > 0}
 		empty="No publication years recorded."
 	>
-		<EChartsStackedBarChart
+		<StackedYearBars
 			data={publicationsPerYearStackedData}
 			keys={formattedPublicationTypes}
 			colorMap={publicationTypeColors}
@@ -529,6 +529,7 @@
 			itemSingular="publication"
 			itemPlural="publications"
 			forthcomingAfter={buildYear}
+			filename="publications-per-year"
 		/>
 		{#snippet table()}
 			<VizDataTable

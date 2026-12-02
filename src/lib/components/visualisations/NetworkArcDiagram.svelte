@@ -329,12 +329,10 @@ background texture is now the whole subject of the chart.
 
 <div class="viz-plate" bind:this={outerContainer}>
 	<ChartToolbar
-		chart={null}
 		onDownload={handleDownload}
 		showDecalToggle={false}
 		showFullscreen={true}
 		fullscreenTarget={outerContainer}
-		{filename}
 	/>
 
 	<div class="viz-plate-area" bind:this={plotArea} bind:clientWidth={areaWidth}>

@@ -1,8 +1,7 @@
 /**
  * MapLibre Initialization Hook
  *
- * Centralized lifecycle management for MapLibre map components, mirroring
- * `useECharts`. Handles WebGL 2 feature detection, container-layout waiting,
+ * Centralized lifecycle management for MapLibre map components. Handles WebGL 2 feature detection, container-layout waiting,
  * dynamic import (module + CSS + worker via `loadMapLibre`), map construction
  * with the standard control set, theme-driven style swapping, data updates,
  * and cleanup.

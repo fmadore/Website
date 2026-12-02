@@ -532,12 +532,10 @@ no two channels carry the same value.
 			<RecoveryActions />
 		</div>{/if}
 	<ChartToolbar
-		chart={null}
 		onDownload={handleDownload}
 		showDecalToggle={false}
 		showFullscreen={true}
 		fullscreenTarget={outerContainer}
-		{filename}
 	/>
 	<div class="viz-zoom-controls" bind:this={zoomControlsEl}>
 		<button

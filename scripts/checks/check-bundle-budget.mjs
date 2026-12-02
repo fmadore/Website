@@ -1,11 +1,11 @@
 /**
  * Bundle budget guard.
  *
- * ECharts, D3, MapLibre and jsPDF are deliberately code-split (see
+ * D3, MapLibre and jsPDF are deliberately code-split (see
  * `build.rolldownOptions.output.codeSplitting` in vite.config.ts) because each is
  * enormous and each is needed on exactly one or two pages. Nothing currently
- * enforces that: a stray top-level `import { … } from 'echarts'` in a shared
- * component would silently pull 600 KiB into the code every visitor downloads,
+ * enforces that: a stray top-level `import { … } from 'maplibre-gl'` in a shared
+ * component would silently pull a megabyte into the code every visitor downloads,
  * and every existing test would still pass. This script is the tripwire.
  *
  * It answers two questions from the Vite client manifest, which records the
@@ -69,7 +69,6 @@ const ROUTE_BUDGET_KIB = 700;
  * the codeSplitting group names never reach disk.
  */
 const HEAVY = [
-	{ name: 'ECharts', re: /"echarts"|echartsInstance|zrender/ },
 	{ name: 'MapLibre', re: /maplibregl-attrib|maplibregl-canvas|MapLibre GL JS/ },
 	{ name: 'jsPDF', re: /jsPDF|jspdf/ }
 ];
@@ -81,7 +80,7 @@ const HEAVY = [
  * names `maplibre-gl` in a dynamic import specifier, and component code that
  * references a `maplibregl-*` CSS class, both match while containing none of
  * the library. Those measured 4 KiB and 60 KiB here; the implementations are
- * 1004 KiB (MapLibre), 629 KiB (ECharts) and 390 KiB (jsPDF), so the floor
+ * 1004 KiB (MapLibre) and 390 KiB (jsPDF), so the floor
  * separates a mention from a payload with room to spare.
  *
  * D3 is deliberately absent from `HEAVY`. Its chunks are genuinely small — the

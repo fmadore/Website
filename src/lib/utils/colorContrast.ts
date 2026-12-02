@@ -1,9 +1,9 @@
 /**
- * Color contrast utilities — pure, framework-free, canvas-safe.
+ * Color contrast utilities — pure, framework-free.
  *
- * Chart labels are drawn onto a `<canvas>` by ECharts, so they can't lean on
- * CSS to stay readable: the label colour has to be chosen against the tile's
- * actual fill. These helpers compute WCAG relative luminance / contrast for the
+ * Text set on a computed fill (a timeline category tile, a map marker) can't
+ * lean on CSS to stay readable: the label colour has to be chosen against the
+ * tile's actual fill. These helpers compute WCAG relative luminance / contrast for the
  * colour formats the design tokens actually resolve to — hex, `rgb()`/`rgba()`,
  * and `oklch()` (several `--sys-viz-*` tokens are authored in OKLCH, and
  * `getComputedStyle` hands those back verbatim rather than as rgb).

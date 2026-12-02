@@ -19,8 +19,9 @@ export const IN_VIEW_ROOT_MARGIN = '400px 0px';
 /**
  * inView — run a callback once, just before an element scrolls into view.
  *
- * The one gate for every heavy plate: the ECharts canvases on the two
- * visualisation pages, the MapLibre plates on those pages and on a talk record.
+ * The one gate for every heavy plate: the MapLibre plates on the two
+ * visualisation pages and on a talk record, and the chart plates that measure
+ * their box before they draw (`VizChartCard`).
  * Each of those costs hundreds of kilobytes and, on the visualisation pages,
  * several seconds of main thread; each of them also sits well below the fold
  * (the publisher map is fourteen viewports down at 375px). Mounting them

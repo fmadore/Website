@@ -83,7 +83,7 @@ for (const fontMode of ['loaded', 'failed', 'stalled'] as const) {
 	});
 }
 
-test('PNG export works for canvas and SVG charts', async ({ page }) => {
+test('PNG export works for the SVG chart plates', async ({ page }) => {
 	await page.goto('/publications/visualisations');
 	await ready(page);
 	for (const selector of ['section:has(.stacked-chart)', 'section:has(svg.arc-svg)']) {

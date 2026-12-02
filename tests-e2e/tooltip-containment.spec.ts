@@ -87,19 +87,17 @@ for (const width of [1280, 390]) {
 			.filter({ hasText: 'Publications per year, by type' })
 			.first();
 		await chartSection.scrollIntoViewIfNeeded();
-		const chart = page.locator('.echarts-container .chart').first();
-		await chart.scrollIntoViewIfNeeded();
-		await expect(chart.locator('canvas')).toBeVisible({ timeout: 15_000 });
-		const box = (await chart.boundingBox())!;
-		await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.5);
+		// The stacked plate draws once it has measured its box, so wait for a mark.
+		const year = chartSection.locator('.stack-hit').last();
+		await expect(year).toBeAttached({ timeout: 15_000 });
+		await year.focus();
+		await contained(page.getByRole('tooltip'));
+		await year.hover({ force: true });
 		await contained(page.getByRole('tooltip'));
 		await page.screenshot({ path: testInfo.outputPath(`chart-${width}.png`) });
-		// Updating chart options must retain the viewport positioning callback.
-		const pattern = chartSection.getByRole('button', { name: /pattern/i });
-		if (await pattern.count()) {
-			await pattern.click();
-			await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.5);
-			await contained(page.getByRole('tooltip'));
-		}
+		// Pattern fills redraw the marks; the tooltip must still be contained.
+		await chartSection.getByRole('button', { name: /pattern/i }).click();
+		await year.hover({ force: true });
+		await contained(page.getByRole('tooltip'));
 	});
 }

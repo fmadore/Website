@@ -12,8 +12,9 @@ import { CHART_COLOR_FALLBACKS, CHART_COLOR_FALLBACKS_DARK } from './chartColorU
  *
  *   - `pdfDesignTokens.ts` — jsPDF takes RGB triples, and the CV is generated
  *     with no document to read computed styles from.
- *   - `chartColorUtils.ts` — ECharts and MapLibre cannot parse `color-mix()`
- *     or `oklch()`, so the fallbacks must be literal hex.
+ *   - `chartColorUtils.ts` — MapLibre and the PNG export of the SVG plates
+ *     cannot use `color-mix()` or a CSS variable, so the fallbacks must be
+ *     literal hex.
  *   - `src/app.html` — the pre-hydration critical block and the theme bootstrap
  *     run before any stylesheet exists, so the page ground, the ink and the
  *     browser-chrome `theme-color` metas are all written as literals there.
