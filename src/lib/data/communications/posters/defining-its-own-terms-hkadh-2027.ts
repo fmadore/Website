@@ -20,8 +20,6 @@ export const definingItsOwnTermsHkadh2027: Communication = {
 	country: 'Hong Kong',
 	type: 'poster',
 	language: 'English',
-	slidesUrl:
-		'https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/',
 	abstract: `Many authority records in the Africa Multiple Interactive Research Atlas (AMIRA), the research-data platform of the Africa Multiple Cluster of Excellence at the University of Bayreuth (Germany), carry a label, linked records and a Library of Congress Subject Headings (LCSH) or Wikidata identifier, but no definition. Those links identify a heading without explaining what a concept means or how the research catalogued in AMIRA uses it. This poster asks whether language models reading AMIRA’s own holdings can draft cited definitions that improve on borrowed descriptions and unassisted AI outputs.
 
 Borrowing descriptions from external vocabularies or prompting a language model without tools leaves the catalogue dependent on outside framings. LCSH scope notes are often absent or limited to cataloguing rules; Wikidata provides one-line glosses and omits or mislabels many African concepts; unassisted models write from general training data and cite no sources. We propose instead to ground definitions in AMIRA’s own holdings, primarily the Cluster’s publications and partner collections such as the International Library of African Music’s journal African Music, alongside podcast and video transcripts and project research items. This approach brings Africa Multiple’s agenda of world-making from the vantage point of Africa into catalogue practice, while the new definitions sit beside existing LCSH and Wikidata links.

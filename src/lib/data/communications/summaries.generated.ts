@@ -2651,7 +2651,6 @@ export const communicationSummaries: CommunicationSummary[] = [
 		"country": "Hong Kong",
 		"type": "poster",
 		"language": "English",
-		"slidesUrl": "https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/",
 		"tags": [
 			"AMIRA",
 			"Africa Multiple",
