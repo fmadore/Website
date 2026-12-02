@@ -1286,7 +1286,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Durgesh Nandini",
 			"Mirco Schönfeld"
 		],
-		"type": "conference",
+		"type": "poster",
 		"date": "21 January 2027",
 		"dateISO": "2027-01-21",
 		"year": 2027,
