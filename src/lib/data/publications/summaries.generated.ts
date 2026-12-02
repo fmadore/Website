@@ -827,6 +827,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"url": "https://digitalorientalist.com/2026/12/01/hadj-or-el-hadj-grounding-ai-answers-in-a-digital-collection-on-islam-in-west-africa/",
 		"openAccess": true,
+		"image": "images/publications/hadj-or-el-hadj-grounding-ai-answers-iwac-2026.webp",
 		"country": [
 			"Togo",
 			"Côte d'Ivoire"

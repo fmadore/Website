@@ -200,6 +200,7 @@ export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestE
 	'publications/encyclopaedia-of-islam-hero.webp': [800, 1180],
 	'publications/encyclopaedia-of-islam.webp': [600, 885],
 	'publications/for-whom-for-what-purpose-2026.webp': [1240, 1754],
+	'publications/hadj-or-el-hadj-grounding-ai-answers-iwac-2026.webp': [554, 554],
 	'publications/imams-ouagadougou-2020-hero.webp': [800, 1148],
 	'publications/imams-ouagadougou-2020.webp': [600, 861],
 	'publications/imams-precheurs-ouagadougou-2013.webp': [137, 210],

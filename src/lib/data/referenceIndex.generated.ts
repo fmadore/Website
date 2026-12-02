@@ -867,6 +867,10 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 		"date": "2026",
 		"dateISO": "2026-12-01",
 		"year": 2026,
+		"image": "images/publications/hadj-or-el-hadj-grounding-ai-answers-iwac-2026.webp",
+		"heroImage": {
+			"src": "images/publications/hadj-or-el-hadj-grounding-ai-answers-iwac-2026.webp"
+		},
 		"publisher": "The Digital Orientalist"
 	},
 	"hajj-organization-state-cote-divoire-2016": {
