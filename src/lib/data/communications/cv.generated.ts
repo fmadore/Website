@@ -743,8 +743,8 @@ export const cvCommunications: CvCommunication[] = [
 		"url": "https://cikm2026.diag.uniroma1.it/"
 	},
 	{
-		"id": "knowledge-gaps-mediated-access-hkadh-2027",
-		"title": "Knowledge Gaps and Mediated Access: AI Infrastructure and Practice for African Research Data",
+		"id": "defining-its-own-terms-hkadh-2027",
+		"title": "Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data",
 		"authors": [
 			"Frédérick Madore",
 			{

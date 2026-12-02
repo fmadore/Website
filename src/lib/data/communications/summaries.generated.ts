@@ -2618,8 +2618,8 @@ export const communicationSummaries: CommunicationSummary[] = [
 		"abstractExcerpt": "Research collections in the humanities and social sciences describe overlapping subjects under divergent cataloguing practices, so records that belong together stay unconnected across databases. Stable identifiers would m"
 	},
 	{
-		"id": "knowledge-gaps-mediated-access-hkadh-2027",
-		"title": "Knowledge Gaps and Mediated Access: AI Infrastructure and Practice for African Research Data",
+		"id": "defining-its-own-terms-hkadh-2027",
+		"title": "Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data",
 		"authors": [
 			"Frédérick Madore",
 			{
@@ -2672,7 +2672,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 			"longitude": 114.1946
 		},
 		"project": "Digital Research Environment (University of Bayreuth)",
-		"abstractExcerpt": "This paper addresses a practical problem in AMIRA, the Africa Multiple Interactive Research Atlas, the research-data platform of the Africa Multiple Cluster of Excellence at the University of Bayreuth (Germany). Its catal"
+		"abstractExcerpt": "Many authority records in the Africa Multiple Interactive Research Atlas (AMIRA), the research-data platform of the Africa Multiple Cluster of Excellence at the University of Bayreuth (Germany), carry a label, linked reco"
 	},
 	{
 		"id": "responsible-ai-access-mcp-server-2026",
