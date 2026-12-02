@@ -5,6 +5,8 @@ import {
 	buildCrossTab,
 	buildProjectTimeline,
 	buildProjectYearMatrix,
+	buildTagPeriods,
+	splitYearPeriods,
 	buildLocationData,
 	buildStackedByYear,
 	yearRange,
@@ -151,6 +153,69 @@ describe('buildProjectTimeline', () => {
 		);
 		expect(result.map((e) => e.name)).toEqual(['Later', 'Earlier']);
 		expect(buildProjectTimeline(groups, toItem).map((e) => e.name)).toEqual(['Earlier', 'Later']);
+	});
+});
+
+describe('splitYearPeriods', () => {
+	it('cuts an even span into equal periods', () => {
+		expect(splitYearPeriods(2013, 2027).map((p) => p.key)).toEqual([
+			'2013–2017',
+			'2018–2022',
+			'2023–2027'
+		]);
+	});
+
+	it('gives the remainder years to the earliest periods', () => {
+		expect(splitYearPeriods(2012, 2027).map((p) => [p.start, p.end])).toEqual([
+			[2012, 2017],
+			[2018, 2022],
+			[2023, 2027]
+		]);
+	});
+
+	it('falls back to one period per year on a short span, and none on a broken one', () => {
+		expect(splitYearPeriods(2020, 2021).map((p) => p.key)).toEqual(['2020', '2021']);
+		expect(splitYearPeriods(2021, 2020)).toEqual([]);
+		expect(splitYearPeriods(Number.NaN, 2020)).toEqual([]);
+	});
+});
+
+describe('buildTagPeriods', () => {
+	const items = [
+		{ year: 2010, tags: ['Old', 'Both'] },
+		{ year: 2011, tags: ['Old', 'Both', 'Rare'] },
+		{ year: 2012, tags: ['Old'] },
+		{ year: 2013, tags: ['Both'] },
+		{ year: 2014, tags: ['New', 'Both'] },
+		{ year: 2015, tags: ['New', 'New'] }
+	];
+	const table = buildTagPeriods(items, {
+		getYear: (i) => i.year,
+		getTags: (i) => i.tags,
+		minCount: 2
+	});
+
+	it('keeps the columns in time order, totalled by item rather than by tag', () => {
+		expect(table.columns).toEqual([
+			{ key: '2010–2011', total: 2 },
+			{ key: '2012–2013', total: 2 },
+			{ key: '2014–2015', total: 2 }
+		]);
+		expect(table.total).toBe(6);
+	});
+
+	it('drops tags under the threshold and counts a tag once per item', () => {
+		expect(table.rows.map((r) => r.key)).not.toContain('Rare');
+		expect(table.rows.find((r) => r.key === 'New')).toEqual({
+			key: 'New',
+			cells: [0, 0, 2],
+			total: 2
+		});
+	});
+
+	it('orders the rows by where their weight sits in time, earliest first', () => {
+		expect(table.rows.map((r) => r.key)).toEqual(['Old', 'Both', 'New']);
+		expect(table).toMatchObject({ maxCell: 2, maxRowTotal: 4 });
 	});
 });
 

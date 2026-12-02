@@ -18,6 +18,7 @@
 	import NetworkMatrix from '#lib/components/visualisations/NetworkMatrix.svelte';
 	import NetworkArcDiagram from '#lib/components/visualisations/NetworkArcDiagram.svelte';
 	import VenueLedger from '#lib/components/visualisations/VenueLedger.svelte';
+	import CrossTabTable from '#lib/components/visualisations/CrossTabTable.svelte';
 	import ProjectYearMatrix from '#lib/components/visualisations/ProjectYearMatrix.svelte';
 	import VizSection from '#lib/components/visualisations/VizSection.svelte';
 	import VizDataTable from '#lib/components/visualisations/VizDataTable.svelte';
@@ -33,6 +34,7 @@
 		tallyBy,
 		groupByKey,
 		buildProjectTimeline,
+		buildTagPeriods,
 		buildStackedByYear,
 		fillYearSeries,
 		stackedTableRows
@@ -240,6 +242,21 @@
 		})
 	);
 	const keywordSuggestions = $derived(keywordNetwork.nodes.map((n) => n.id));
+	// Tags against three periods of the record: the subjects that fade and the
+	// ones that arrive. Each row and figure opens the index filtered to it.
+	const tagPeriods = $derived(
+		buildTagPeriods(allPublications, { getYear: (item) => item.year, getTags: (item) => item.tags })
+	);
+	const tagPeriodByKey = $derived(new Map(tagPeriods.periods.map((p) => [p.key, p])));
+	const tagHref = (tag: string) => `${publicationsIndex}?${new URLSearchParams({ tag })}`;
+	const tagPeriodHref = (tag: string, key: string) => {
+		const period = tagPeriodByKey.get(key);
+		const query: Record<string, string> = period
+			? { tag, year_min: String(period.start), year_max: String(period.end) }
+			: { tag };
+		return `${publicationsIndex}?${new URLSearchParams(query)}`;
+	};
+
 	let keywordTopN = $state(25);
 	let keywordSearch = $state('');
 
@@ -408,39 +425,45 @@
 			title: 'Keyword co-occurrence matrix',
 			count: countOf(keywordNetwork.nodes.length, 'keyword')
 		},
+		tagPeriods: {
+			id: 'tags-by-period',
+			no: '§ 6',
+			title: 'Tags by period',
+			count: countOf(tagPeriods.rows.length, 'tag')
+		},
 		fullText: {
 			id: 'full-text-terms',
-			no: '§ 6',
+			no: '§ 7',
 			title: 'Full-text terms, by frequency',
 			count: countOf(analysedCount, 'publication analysed', 'publications analysed')
 		},
 		bigrams: {
 			id: 'bigrams',
-			no: '§ 7',
+			no: '§ 8',
 			title: 'Two-word phrases, by frequency',
 			count: countOf(bigramsData.length, 'phrase')
 		},
 		collaborators: {
 			id: 'collaborators',
-			no: '§ 8',
+			no: '§ 9',
 			title: 'Author collaboration network',
 			count: countOf(collaboratorCount, 'collaborator')
 		},
 		venues: {
 			id: 'venues',
-			no: '§ 9',
+			no: '§ 10',
 			title: 'Publication venues',
 			count: countOf(venueLedger.venueCount, 'venue')
 		},
 		projects: {
 			id: 'project-timeline',
-			no: '§ 10',
+			no: '§ 11',
 			title: 'Research projects, over time',
 			count: countOf(projectTimelineData.length, 'project')
 		},
 		locations: {
 			id: 'publisher-locations',
-			no: '§ 11',
+			no: '§ 12',
 			title: 'Publisher and collaborator locations',
 			count:
 				locations.dataset === 'collaborators'
@@ -453,13 +476,13 @@
 		},
 		citationsPerYear: {
 			id: 'citations-per-year',
-			no: '§ 12',
+			no: '§ 13',
 			title: 'Citations per year',
 			count: countOf(totalCitations, 'citation')
 		},
 		citingAuthors: {
 			id: 'citing-authors',
-			no: '§ 13',
+			no: '§ 14',
 			title: 'Authors citing the work most often',
 			count: countOf(citedAuthorsData.length, 'author')
 		}
@@ -649,6 +672,30 @@
 				sharedLabel: 'Publications sharing both'
 			}}
 		/>
+	</VizSection>
+
+	<VizSection
+		{...sections.tagPeriods}
+		description="The tags carried by five or more publications, against three periods of the record. Each figure counts the publications with that tag in the period; the foot gives all publications in each period, so a rise can be read against how much there was. Tags are ordered by when their weight falls, earliest first. Select a tag or a figure to open the publications it counts."
+	>
+		{#if tagPeriods.rows.length > 0}
+			<CrossTabTable
+				table={tagPeriods}
+				fit
+				caption="Publications by tag and period of the record, with each tag's total and all publications in each period."
+				rowHeading="Tag"
+				totalLabel="All publications"
+				rowHref={tagHref}
+				cellHref={tagPeriodHref}
+				itemSingular="publication"
+				itemPlural="publications"
+			/>
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No tag is carried by five or more publications.</p>
+			</div>
+		{/if}
 	</VizSection>
 
 	<VizSection

@@ -35,6 +35,7 @@
 		buildLocationData,
 		tallyBy,
 		buildCrossTab,
+		buildTagPeriods,
 		buildProjectTimeline,
 		buildStackedByYear,
 		stackedTableRows
@@ -173,6 +174,23 @@
 		}))
 	);
 	const tagTerms = $derived(scaleKeyTerms(tagCounts));
+	// Tags against three periods of the record: the subjects that fade and the
+	// ones that arrive. Each row and figure opens the index filtered to it.
+	const tagPeriods = $derived(
+		buildTagPeriods(allCommunications, {
+			getYear: (item) => item.year,
+			getTags: (item) => item.tags
+		})
+	);
+	const tagPeriodByKey = $derived(new Map(tagPeriods.periods.map((p) => [p.key, p])));
+	const tagHref = (tag: string) => `${talksIndex}?${new URLSearchParams({ tag })}`;
+	const tagPeriodHref = (tag: string, key: string) => {
+		const period = tagPeriodByKey.get(key);
+		const query: Record<string, string> = period
+			? { tag, year_min: String(period.start), year_max: String(period.end) }
+			: { tag };
+		return `${talksIndex}?${new URLSearchParams(query)}`;
+	};
 
 	// 7. Co-presenter network — anchored on Frédérick Madore, radiating out to
 	// every co-author, panel participant, and paper author.
@@ -381,27 +399,33 @@
 			title: 'Tag co-occurrence matrix',
 			count: countOf(tagNetwork.nodes.length, 'tag')
 		},
+		tagPeriods: {
+			id: 'tags-by-period',
+			no: '§ 7',
+			title: 'Tags by period',
+			count: countOf(tagPeriods.rows.length, 'tag')
+		},
 		copresenters: {
 			id: 'co-presenters',
-			no: '§ 7',
+			no: '§ 8',
 			title: 'Co-presenter network',
 			count: countOf(copresenterCount, 'co-presenter')
 		},
 		institutions: {
 			id: 'institutions',
-			no: '§ 8',
+			no: '§ 9',
 			title: 'Institution network',
 			count: countOf(institutionNetwork.nodes.length, 'institution')
 		},
 		projects: {
 			id: 'projects',
-			no: '§ 9',
+			no: '§ 10',
 			title: 'Talks by research project',
 			count: countOf(totalProjects, 'project')
 		},
 		locations: {
 			id: 'venue-locations',
-			no: '§ 10',
+			no: '§ 11',
 			title: 'Venue and collaborator locations',
 			count:
 				locations.dataset === 'collaborators'
@@ -414,7 +438,7 @@
 		},
 		timeline: {
 			id: 'project-timeline',
-			no: '§ 11',
+			no: '§ 12',
 			title: 'Research projects, over time',
 			count: countOf(projectTimelineData.length, 'project')
 		}
@@ -620,6 +644,30 @@
 				sharedLabel: 'Talks sharing both'
 			}}
 		/>
+	</VizSection>
+
+	<VizSection
+		{...sections.tagPeriods}
+		description="The tags carried by five or more talks, against three periods of the record. Each figure counts the talks with that tag in the period; the foot gives all talks in each period, so a rise can be read against how much there was. Tags are ordered by when their weight falls, earliest first. Select a tag or a figure to open the talks it counts."
+	>
+		{#if tagPeriods.rows.length > 0}
+			<CrossTabTable
+				table={tagPeriods}
+				fit
+				caption="Talks by tag and period of the record, with each tag's total and all talks in each period."
+				rowHeading="Tag"
+				totalLabel="All talks"
+				rowHref={tagHref}
+				cellHref={tagPeriodHref}
+				itemSingular="talk"
+				itemPlural="talks"
+			/>
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No tag is carried by five or more talks.</p>
+			</div>
+		{/if}
 	</VizSection>
 
 	<VizSection

@@ -159,6 +159,100 @@ export function buildCrossTab<T>(
 	};
 }
 
+/** A span of years, both ends included, and the key a table column carries. */
+export interface YearPeriod {
+	/** `2013–2017`, or one year when the period is a single year. */
+	key: string;
+	start: number;
+	end: number;
+}
+
+/**
+ * Cut the span from `first` to `last` into `count` consecutive periods of
+ * near-equal length. Where the years do not divide evenly, the earlier periods
+ * take one more year each, so the latest period, the one still being filled,
+ * is never the longest. A span shorter than `count` gives one period per year.
+ */
+export function splitYearPeriods(first: number, last: number, count = 3): YearPeriod[] {
+	if (!Number.isFinite(first) || !Number.isFinite(last) || last < first) return [];
+	const span = last - first + 1;
+	const n = Math.max(1, Math.min(count, span));
+	const base = Math.floor(span / n);
+	const extra = span % n;
+	const periods: YearPeriod[] = [];
+	let start = first;
+	for (let i = 0; i < n; i++) {
+		const end = start + base + (i < extra ? 1 : 0) - 1;
+		periods.push({ key: start === end ? String(start) : `${start}–${end}`, start, end });
+		start = end + 1;
+	}
+	return periods;
+}
+
+/**
+ * Tags against periods: how the record's subjects shift over time.
+ *
+ * The span of the record is cut into `periods` near-equal periods
+ * (`splitYearPeriods`), and every tag carried by at least `minCount` items
+ * gets a row counting its items in each. The columns stay in time order, and
+ * their totals are the *items* in each period, not the sum of the cells (an
+ * item carries several tags), so a cell can be read against how much there is
+ * to tag in its period. A row's total is the items carrying the tag.
+ *
+ * Rows are ordered by where their weight sits in time, earliest first (the
+ * count-weighted mean period), then by total and name, so a subject that
+ * fades sits above one that rises and the shift reads down the diagonal.
+ */
+export function buildTagPeriods<T>(
+	items: readonly T[],
+	options: {
+		getYear: (item: T) => number;
+		getTags: (item: T) => readonly string[] | null | undefined;
+		minCount?: number;
+		periods?: number;
+	}
+): CrossTab & { periods: YearPeriod[] } {
+	const { getYear, getTags, minCount = 5, periods: count = 3 } = options;
+	const dated = items.filter((item) => Number.isFinite(getYear(item)));
+	const years = dated.map(getYear);
+	const periods =
+		years.length > 0 ? splitYearPeriods(Math.min(...years), Math.max(...years), count) : [];
+	const periodOf = (year: number) => periods.findIndex((p) => year >= p.start && year <= p.end);
+
+	const columnTotals = periods.map(() => 0);
+	const tagCells = new Map<string, number[]>();
+	for (const item of dated) {
+		const index = periodOf(getYear(item));
+		columnTotals[index]! += 1;
+		for (const tag of new Set((getTags(item) ?? []).map((t) => t.trim()).filter(Boolean))) {
+			const cells = tagCells.get(tag) ?? periods.map(() => 0);
+			cells[index]! += 1;
+			tagCells.set(tag, cells);
+		}
+	}
+
+	const centre = (cells: number[], total: number) =>
+		cells.reduce((sum, n, i) => sum + n * i, 0) / total;
+	const rows = [...tagCells]
+		.map(([key, cells]) => ({ key, cells, total: cells.reduce((sum, n) => sum + n, 0) }))
+		.filter((row) => row.total >= minCount)
+		.sort(
+			(a, b) =>
+				centre(a.cells, a.total) - centre(b.cells, b.total) ||
+				b.total - a.total ||
+				a.key.localeCompare(b.key)
+		);
+
+	return {
+		rows,
+		columns: periods.map((period, i) => ({ key: period.key, total: columnTotals[i]! })),
+		maxCell: Math.max(0, ...rows.flatMap((row) => row.cells)),
+		maxRowTotal: Math.max(0, ...rows.map((row) => row.total)),
+		total: dated.length,
+		periods
+	};
+}
+
 export interface ProjectTimelineItem {
 	title: string;
 	year: number;

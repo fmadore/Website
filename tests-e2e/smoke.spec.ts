@@ -173,6 +173,33 @@ test('the project matrix sets each project against its years and opens the work'
 	}
 });
 
+test('tags by period set each tag against the periods of the record', async ({ page }) => {
+	for (const index of ['/publications', '/conference-activity']) {
+		await page.goto(`${index}/visualisations`);
+		await ready(page);
+		const section = page.locator('section#tags-by-period');
+		await section.scrollIntoViewIfNeeded();
+
+		const table = section.getByRole('table');
+		await expect(table).toBeVisible();
+		// Three periods in time order, each a span of years that follows the last.
+		const spans = await table
+			.locator('thead th.crosstab-col')
+			.evaluateAll((ths) => ths.map((th) => (th.textContent ?? '').trim().split('–').map(Number)));
+		expect(spans).toHaveLength(3);
+		for (let i = 1; i < spans.length; i++) {
+			expect(spans[i]![0]).toBe(spans[i - 1]!.at(-1)! + 1);
+		}
+		expect(await table.locator('tbody tr').count()).toBeGreaterThan(5);
+
+		// A figure opens the index filtered to its tag and period.
+		const href = await table.locator('a.crosstab-fill').first().getAttribute('href');
+		const query = new URL(href!, 'https://example.org/').searchParams;
+		expect(query.get('tag')).toBeTruthy();
+		expect(Number(query.get('year_max'))).toBeGreaterThanOrEqual(Number(query.get('year_min')));
+	}
+});
+
 test('ranked bars print every count and link a key to its filtered index', async ({ page }) => {
 	await page.goto('/conference-activity/visualisations');
 	await ready(page);

@@ -28,7 +28,8 @@ string: a screen reader reads it as what it is.
 		rowHref = undefined,
 		cellHref = undefined,
 		itemSingular = 'item',
-		itemPlural = 'items'
+		itemPlural = 'items',
+		fit = false
 	}: {
 		table: CrossTab;
 		/** Read out before the rows; the section heading already shows it. */
@@ -44,6 +45,12 @@ string: a screen reader reads it as what it is.
 		cellHref?: (row: string, column: string) => string;
 		itemSingular?: string;
 		itemPlural?: string;
+		/**
+		 * Take the content's width instead of the column's. A table of three
+		 * columns stretched to the full measure sets each row key 800px from
+		 * its figures; fitted, the eye goes straight across.
+		 */
+		fit?: boolean;
 	} = $props();
 
 	const noun = (n: number) => (n === 1 ? itemSingular : itemPlural);
@@ -62,7 +69,7 @@ string: a screen reader reads it as what it is.
 </script>
 
 <div class="crosstab-scroll">
-	<table class="crosstab">
+	<table class="crosstab" class:crosstab--fit={fit}>
 		<caption class="sr-only">{caption}</caption>
 		<thead>
 			<tr>
@@ -155,6 +162,11 @@ string: a screen reader reads it as what it is.
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-xs);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.crosstab--fit {
+		width: auto;
+		min-width: 0;
 	}
 
 	/* The document `th`/`td` is a filled band closed by a box edge
