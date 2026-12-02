@@ -465,6 +465,34 @@ export const activitySummaries: ActivitySummary[] = [
 		}
 	},
 	{
+		"id": "hadj-or-el-hadj-blogpost-2026",
+		"title": "Blog post: Hadj or El Hadj? Grounding AI Answers in a Digital Collection on Islam in West Africa",
+		"dateISO": "2026-12-02",
+		"date": "2 December 2026",
+		"year": 2026,
+		"description": "Blog post in The Digital Orientalist on the MCP server and Agent Skill that let AI assistants search the Islam West Africa Collection and link their answers back to its records.",
+		"tags": [
+			"Blog Post",
+			"IWAC",
+			"MCP",
+			"Artificial Intelligence",
+			"Large Language Models",
+			"Agent Skills",
+			"Digital Humanities",
+			"Digital Archives",
+			"Islam",
+			"West Africa"
+		],
+		"type": "publication",
+		"panelType": "publication",
+		"url": "https://digitalorientalist.com/2026/12/01/hadj-or-el-hadj-grounding-ai-answers-in-a-digital-collection-on-islam-in-west-africa/",
+		"image": "images/publications/hadj-or-el-hadj-grounding-ai-answers-iwac-2026.webp",
+		"heroImage": {
+			"src": "images/publications/hadj-or-el-hadj-grounding-ai-answers-iwac-2026.webp",
+			"alt": "Logo of The Digital Orientalist: a black sun rising over a curved horizon on a grey ground, above the blog’s name in orange and dark grey."
+		}
+	},
+	{
 		"id": "humanistica-conference-2025-dakar",
 		"title": "Humanistica Conference 2025 - Dakar",
 		"dateISO": "2025-04-21",
