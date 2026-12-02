@@ -25,7 +25,7 @@
 	import NetworkMatrix from '#lib/components/visualisations/NetworkMatrix.svelte';
 	import NetworkArcDiagram from '#lib/components/visualisations/NetworkArcDiagram.svelte';
 	import CrossTabTable from '#lib/components/visualisations/CrossTabTable.svelte';
-	import EChartsGanttChart from '#lib/components/visualisations/EChartsGanttChart.svelte';
+	import ProjectYearMatrix from '#lib/components/visualisations/ProjectYearMatrix.svelte';
 	import VizSection from '#lib/components/visualisations/VizSection.svelte';
 	import VizDataTable from '#lib/components/visualisations/VizDataTable.svelte';
 	import CollaboratorExplorer from '#lib/components/visualisations/CollaboratorExplorer.svelte';
@@ -40,7 +40,7 @@
 		stackedTableRows
 	} from '#lib/utils/vizAggregation.ts';
 	import { allResearchProjects } from '#lib/data/research/index.ts';
-	import { parseProjectPeriod, periodLabel } from '#lib/utils/projectPeriod.ts';
+	import { parseProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { CollaboratorLocations } from '#lib/utils/collaboratorLocations.svelte.ts';
 	import LocationMapPlate from '#lib/components/visualisations/LocationMapPlate.svelte';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
@@ -233,6 +233,8 @@
 	const projectHref = (project: string) => `${talksIndex}?${new URLSearchParams({ project })}`;
 	const projectTypeHref = (project: string, type: string) =>
 		`${talksIndex}?${new URLSearchParams({ project, type })}`;
+	const projectYearHref = (project: string, year: number) =>
+		`${talksIndex}?${new URLSearchParams({ project, year_min: String(year), year_max: String(year) })}`;
 	const totalProjects = $derived(projectTypeTable.rows.length);
 
 	// 9. Locations map — aggregate communications by country and list the
@@ -269,8 +271,8 @@
 	 */
 	const buildYear = BUILT_AT.getUTCFullYear();
 
-	// 10. Research project timeline — each project over the period its research
-	// record gives, with the talks at the years they were given.
+	// 10. Research projects by year — each project against the period its
+	// research record gives, with the talks at the years they were given.
 	const projectYears = new Map(allResearchProjects.map((p) => [p.projectName, p.years]));
 	const projectTimelineData = $derived(
 		buildProjectTimeline(
@@ -301,13 +303,6 @@
 	);
 	const typeTableRows = $derived(typeDistribution.map((d) => ({ label: d.type, value: d.count })));
 	const countryTableRows = $derived(countryData.map((d) => ({ label: d.country, value: d.count })));
-	const projectTimelineTableRows = $derived(
-		projectTimelineData.map((entry) => ({
-			label: `${entry.name} (${periodLabel(entry.period)})`,
-			value: entry.items.length,
-			cells: [entry.outsidePeriod]
-		}))
-	);
 
 	/*
 	 * The map plate, loaded when it is about to be read — the same gate the
@@ -732,27 +727,24 @@
 
 	<VizSection
 		{...sections.timeline}
-		description="Each research project's bar is the period its project record gives, open-ended projects running to {buildYear}. Each marker is a year in which the project's talks were given, set at that year even when it falls before or after the period."
-		variant="gantt"
-		height="450px"
-		hasData={projectTimelineData.length > 0}
-		empty="No project data recorded."
+		description="A row per research project, a column per year. The ink rule runs under the years of the period its project record gives, open-ended projects running to {buildYear}; each figure is the project's talks that year, inside the period or not. Select a project or a figure to open the talks it counts."
 	>
-		<EChartsGanttChart
-			data={projectTimelineData}
-			typeLabel={formatTypeLabel}
-			itemSingular="talk"
-			itemPlural="talks"
-		/>
-		{#snippet table()}
-			<VizDataTable
-				rows={projectTimelineTableRows}
-				columns={['Outside the period']}
-				keyLabel="Project"
-				valueLabel="Talks"
-				caption="Talks attached to each research project, and how many of them were given outside its recorded period."
+		{#if projectTimelineData.length > 0}
+			<ProjectYearMatrix
+				data={projectTimelineData}
+				caption="Talks by research project and year, with each project's recorded period, total, and the talks given outside it."
+				{buildYear}
+				rowHref={projectHref}
+				cellHref={projectYearHref}
+				itemSingular="talk"
+				itemPlural="talks"
 			/>
-		{/snippet}
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No project data recorded.</p>
+			</div>
+		{/if}
 	</VizSection>
 </div>
 

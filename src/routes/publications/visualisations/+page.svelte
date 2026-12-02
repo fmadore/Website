@@ -18,7 +18,7 @@
 	import NetworkMatrix from '#lib/components/visualisations/NetworkMatrix.svelte';
 	import NetworkArcDiagram from '#lib/components/visualisations/NetworkArcDiagram.svelte';
 	import VenueLedger from '#lib/components/visualisations/VenueLedger.svelte';
-	import EChartsGanttChart from '#lib/components/visualisations/EChartsGanttChart.svelte';
+	import ProjectYearMatrix from '#lib/components/visualisations/ProjectYearMatrix.svelte';
 	import VizSection from '#lib/components/visualisations/VizSection.svelte';
 	import VizDataTable from '#lib/components/visualisations/VizDataTable.svelte';
 	import CollaboratorExplorer from '#lib/components/visualisations/CollaboratorExplorer.svelte';
@@ -38,7 +38,7 @@
 		stackedTableRows
 	} from '#lib/utils/vizAggregation.ts';
 	import { allResearchProjects } from '#lib/data/research/index.ts';
-	import { parseProjectPeriod, periodLabel } from '#lib/utils/projectPeriod.ts';
+	import { parseProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { CollaboratorLocations } from '#lib/utils/collaboratorLocations.svelte.ts';
 	import LocationMapPlate from '#lib/components/visualisations/LocationMapPlate.svelte';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
@@ -49,10 +49,7 @@
 		buildCooccurrenceNetwork
 	} from '#lib/utils/networkAggregation.ts';
 	import type { NetworkEdgeKind } from '#lib/utils/networkAggregation.ts';
-	import {
-		PUBLICATION_TYPE_CHART_LABELS,
-		PUBLICATION_TYPE_GANTT_LABELS
-	} from '#lib/utils/publicationTypeLabels.ts';
+	import { PUBLICATION_TYPE_CHART_LABELS } from '#lib/utils/publicationTypeLabels.ts';
 	import NetworkControls from '#lib/components/visualisations/NetworkControls.svelte';
 	import { buildVenueLedger } from '#lib/utils/venueLedger.ts';
 	import { author } from '#lib/data/siteConfig.ts';
@@ -252,7 +249,7 @@
 	// venue ranked by the works it carries (see utils/venueLedger.ts).
 	const venueLedger = $derived(buildVenueLedger(allPublications));
 
-	// Research projects: each drawn over the period its research record gives,
+	// Research projects: each against the period its research record gives,
 	// with the publications at the years they appeared (inside it or not).
 	const projectYears = new Map(allResearchProjects.map((p) => [p.projectName, p.years]));
 	const projectTimelineData = $derived(
@@ -262,7 +259,12 @@
 			(name) => parseProjectPeriod(projectYears.get(name), buildYear)
 		)
 	);
-	const formatGanttType = (type: string): string => PUBLICATION_TYPE_GANTT_LABELS[type] || type;
+	// A matrix row or figure opens the index filtered to it.
+	const publicationsIndex = resolve('/publications');
+	const projectHref = (project: string) =>
+		`${publicationsIndex}?${new URLSearchParams({ project })}`;
+	const projectYearHref = (project: string, year: number) =>
+		`${publicationsIndex}?${new URLSearchParams({ project, year_min: String(year), year_max: String(year) })}`;
 
 	// Calculate publisher location data for map visualization
 	const publisherLocationData: LocationDatum[] = $derived(
@@ -312,13 +314,6 @@
 	);
 	const pagesTableRows = $derived(
 		pagesPerYearData.map((d) => ({ label: yearKey(d.year), value: d.pages }))
-	);
-	const projectTableRows = $derived(
-		projectTimelineData.map((entry) => ({
-			label: `${entry.name} (${periodLabel(entry.period)})`,
-			value: entry.items.length,
-			cells: [entry.outsidePeriod]
-		}))
 	);
 	const locationDescription = $derived(
 		locations.dataset === 'collaborators'
@@ -807,22 +802,24 @@
 
 	<VizSection
 		{...sections.projects}
-		description="Each research project's bar is the period its project record gives, open-ended projects running to {buildYear}. Each marker is a year in which the project's publications appeared, set at that year even when it falls before or after the period."
-		variant="gantt"
-		height="450px"
-		hasData={projectTimelineData.length > 0}
-		empty="No project data recorded."
+		description="A row per research project, a column per year. The ink rule runs under the years of the period its project record gives, open-ended projects running to {buildYear}; each figure is the project's publications that year, inside the period or not. Select a project or a figure to open the publications it counts."
 	>
-		<EChartsGanttChart data={projectTimelineData} typeLabel={formatGanttType} />
-		{#snippet table()}
-			<VizDataTable
-				rows={projectTableRows}
-				columns={['Outside the period']}
-				keyLabel="Project"
-				valueLabel="Publications"
-				caption="Publications attached to each research project, and how many of them appeared outside its recorded period."
+		{#if projectTimelineData.length > 0}
+			<ProjectYearMatrix
+				data={projectTimelineData}
+				caption="Publications by research project and year, with each project's recorded period, total, and the publications that appeared outside it."
+				{buildYear}
+				rowHref={projectHref}
+				cellHref={projectYearHref}
+				itemSingular="publication"
+				itemPlural="publications"
 			/>
-		{/snippet}
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No project data recorded.</p>
+			</div>
+		{/if}
 	</VizSection>
 
 	<VizSection {...sections.locations} description={locationDescription}>

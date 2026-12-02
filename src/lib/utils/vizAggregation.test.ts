@@ -4,6 +4,7 @@ import {
 	groupByKey,
 	buildCrossTab,
 	buildProjectTimeline,
+	buildProjectYearMatrix,
 	buildLocationData,
 	buildStackedByYear,
 	yearRange,
@@ -150,6 +151,57 @@ describe('buildProjectTimeline', () => {
 		);
 		expect(result.map((e) => e.name)).toEqual(['Later', 'Earlier']);
 		expect(buildProjectTimeline(groups, toItem).map((e) => e.name)).toEqual(['Earlier', 'Later']);
+	});
+});
+
+describe('buildProjectYearMatrix', () => {
+	const timeline = buildProjectTimeline(
+		{
+			Funded: [
+				{ title: 'F1', year: 2016, type: 'x' },
+				{ title: 'F2', year: 2016, type: 'y' },
+				{ title: 'F3', year: 2020, type: 'x' }
+			],
+			Unrecorded: [{ title: 'U1', year: 2013, type: 'x' }]
+		},
+		(i) => i,
+		(name) => (name === 'Funded' ? { startYear: 2015, endYear: 2018, ongoing: false } : undefined)
+	);
+	const matrix = buildProjectYearMatrix(timeline);
+
+	it('gives every year from the first period or output to the last a column', () => {
+		expect(matrix.years).toEqual([2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020]);
+		expect(matrix.rows.map((row) => row.cells.length)).toEqual([8, 8]);
+	});
+
+	it('keeps the entries’ order and puts each output in its own year', () => {
+		expect(matrix.rows.map((row) => row.entry.name)).toEqual(['Unrecorded', 'Funded']);
+		const funded = matrix.rows[1]!.cells;
+		expect(funded.map((cell) => cell.items.length)).toEqual([0, 0, 0, 2, 0, 0, 0, 1]);
+		expect(funded[3]!.items.map((item) => item.title)).toEqual(['F1', 'F2']);
+	});
+
+	it('marks the years inside the recorded period, and none for a project without one', () => {
+		expect(matrix.rows[1]!.cells.filter((c) => c.inPeriod).map((c) => c.year)).toEqual([
+			2015, 2016, 2017, 2018
+		]);
+		expect(matrix.rows[0]!.cells.some((c) => c.inPeriod)).toBe(false);
+	});
+
+	it('totals each year and the whole, and keeps the tops of both ramps', () => {
+		expect(matrix.columnTotals).toEqual([1, 0, 0, 2, 0, 0, 0, 1]);
+		expect(matrix).toMatchObject({ maxCell: 2, maxRowTotal: 3, total: 4 });
+	});
+
+	it('is empty for no projects', () => {
+		expect(buildProjectYearMatrix([])).toEqual({
+			years: [],
+			rows: [],
+			columnTotals: [],
+			maxCell: 0,
+			maxRowTotal: 0,
+			total: 0
+		});
 	});
 });
 

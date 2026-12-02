@@ -227,6 +227,82 @@ export function buildProjectTimeline<T>(
 		);
 }
 
+/** One project in one year of the projects × years matrix. */
+export interface ProjectYearCell {
+	year: number;
+	/** The project's outputs that year, in the order the entry lists them. */
+	items: ProjectTimelineItem[];
+	/** Whether the year falls inside the project's recorded period. */
+	inPeriod: boolean;
+}
+
+export interface ProjectYearRow {
+	entry: ProjectTimelineEntry;
+	/** One cell per year of the matrix, in `years` order. */
+	cells: ProjectYearCell[];
+}
+
+export interface ProjectYearMatrix {
+	/** Every year from the first period or output to the last, without a gap. */
+	years: number[];
+	rows: ProjectYearRow[];
+	/** Outputs per year across all projects, in `years` order. */
+	columnTotals: number[];
+	/** The largest single cell: the top of the ink ramp. */
+	maxCell: number;
+	/** The most outputs any one project carries: a row's full total bar. */
+	maxRowTotal: number;
+	total: number;
+}
+
+/**
+ * Lay project timeline entries out as a projects × years matrix: a row per
+ * project, in the entries' order, and a column per year from the earliest
+ * period or output to the latest, so an empty year keeps its column. A cell
+ * holds the outputs of its year and whether the year is inside the recorded
+ * period; a project with no period has no year inside one.
+ */
+export function buildProjectYearMatrix(
+	entries: readonly ProjectTimelineEntry[]
+): ProjectYearMatrix {
+	const years = yearRange(
+		entries.flatMap((entry) => [
+			entry.firstItemYear,
+			entry.lastItemYear,
+			...(entry.period ? [entry.period.startYear, entry.period.endYear] : [])
+		])
+	);
+	const columnTotals = years.map(() => 0);
+	let maxCell = 0;
+	let maxRowTotal = 0;
+	let total = 0;
+
+	const rows = entries.map((entry) => {
+		const byYear = new Map<number, ProjectTimelineItem[]>();
+		for (const item of entry.items) {
+			const list = byYear.get(item.year);
+			if (list) list.push(item);
+			else byYear.set(item.year, [item]);
+		}
+		const { period } = entry;
+		const cells = years.map((year, i) => {
+			const items = byYear.get(year) ?? [];
+			columnTotals[i]! += items.length;
+			maxCell = Math.max(maxCell, items.length);
+			return {
+				year,
+				items,
+				inPeriod: period !== null && year >= period.startYear && year <= period.endYear
+			};
+		});
+		maxRowTotal = Math.max(maxRowTotal, entry.items.length);
+		total += entry.items.length;
+		return { entry, cells };
+	});
+
+	return { years, rows, columnTotals, maxCell, maxRowTotal, total };
+}
+
 /**
  * Every year from the smallest to the largest in `years`, ascending. A year
  * axis built from the years that carry data skips the empty ones, so a bar

@@ -98,54 +98,6 @@ export function describeStack(
 	);
 }
 
-/** One row of the project timeline, as `buildProjectTimeline` returns it. */
-export interface ProjectTimelineRow {
-	name: string;
-	period: { startYear: number; endYear: number; ongoing: boolean } | null;
-	firstItemYear: number;
-	lastItemYear: number;
-	items: unknown[];
-	outsidePeriod: number;
-}
-
-/** `from 2013 to 2018`, `since 2026`, or `in 2020`. */
-function periodPhrase(period: NonNullable<ProjectTimelineRow['period']>): string {
-	if (period.ongoing) return `since ${period.startYear}`;
-	return period.startYear === period.endYear
-		? `in ${period.startYear}`
-		: `from ${period.startYear} to ${period.endYear}`;
-}
-
-/**
- * The project timeline: each project's recorded period, its output count, and
- * how many of those outputs fall outside the period. A project with no
- * recorded period is said to have none, with the span of its outputs instead.
- *
- * `Research projects and their recorded periods, 2 projects. Alpha: ran from
- * 2013 to 2018, 39 publications, 21 outside that period. Beta: no recorded
- * period, 3 publications from 2019 to 2021.`
- */
-export function describeProjectTimeline(rows: ProjectTimelineRow[], noun: Noun): string {
-	if (rows.length === 0) return 'Research projects and their recorded periods: no data recorded.';
-	const parts = rows.map((row) => {
-		const count = countOf(row.items.length, noun);
-		if (!row.period) {
-			const span =
-				row.firstItemYear === row.lastItemYear
-					? `in ${row.firstItemYear}`
-					: `from ${row.firstItemYear} to ${row.lastItemYear}`;
-			return `${row.name}: no recorded period, ${count} ${span}.`;
-		}
-		const verb = row.period.ongoing ? 'running' : 'ran';
-		const outside = row.outsidePeriod > 0 ? `, ${row.outsidePeriod} outside that period` : '';
-		return `${row.name}: ${verb} ${periodPhrase(row.period)}, ${count}${outside}.`;
-	});
-	return (
-		`Research projects and their recorded periods, ${countOf(rows.length, { singular: 'project', plural: 'projects' })}. ` +
-		parts.join(' ')
-	);
-}
-
 /**
  * A ranked list of bars (phrase frequencies, citations per author).
  *

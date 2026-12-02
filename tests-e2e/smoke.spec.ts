@@ -143,6 +143,36 @@ test('the matrix draws the same grid on every load', async ({ page }) => {
 	expect(await read()).toBe(first);
 });
 
+test('the project matrix sets each project against its years and opens the work', async ({
+	page
+}) => {
+	for (const index of ['/publications', '/conference-activity']) {
+		await page.goto(`${index}/visualisations`);
+		await ready(page);
+		const section = page.locator('section#project-timeline');
+		await section.scrollIntoViewIfNeeded();
+
+		// A native table, not a canvas: a row per project, a column per year.
+		const table = section.getByRole('table');
+		await expect(table).toBeVisible();
+		expect(await table.locator('tbody tr').count()).toBeGreaterThan(1);
+		const years = await table
+			.locator('thead th.matrix-year')
+			.evaluateAll((ths) => ths.map((th) => Number.parseInt(th.textContent ?? '', 10)));
+		// Every year from the first to the last, without a gap.
+		expect(years.length).toBeGreaterThan(5);
+		expect(years).toEqual(years.map((_, i) => years[0]! + i));
+		// Some years sit under a recorded period's rule.
+		expect(await table.locator('td.in-period').count()).toBeGreaterThan(0);
+
+		// A figure opens the index filtered to its project and year.
+		const href = await table.locator('a.matrix-fill').first().getAttribute('href');
+		const query = new URL(href!, 'https://example.org/').searchParams;
+		expect(query.get('project')).toBeTruthy();
+		expect(query.get('year_min')).toBe(query.get('year_max'));
+	}
+});
+
 test('searching a network dims marks without moving them', async ({ page }) => {
 	// Regression guard for the ECharts behaviour this replaced: every option
 	// change discarded the node positions and restarted the force simulation,

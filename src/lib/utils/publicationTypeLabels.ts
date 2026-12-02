@@ -12,7 +12,6 @@
  *  - FILTER   — sentence-case facet labels on the publications index
  *  - CHIP     — short plural chip labels on the publications index
  *  - CHART    — sentence-case labels for the stacked-bar visualisation
- *  - GANTT    — compact labels for the Gantt visualisation
  *  - PANEL    — sidebar "relevant publications" filter buttons
  *  - COINS genre / DC type — machine registers for OpenURL/COinS and Dublin Core
  *
@@ -140,22 +139,6 @@ export const PUBLICATION_TYPE_CHART_LABELS: Record<string, string> = {
 	'masters-thesis': "Master's thesis",
 	'phd-dissertation': 'PhD dissertation',
 	'working-paper': 'Working paper'
-};
-
-/** Compact labels for the publications Gantt visualisation. */
-export const PUBLICATION_TYPE_GANTT_LABELS: Record<string, string> = {
-	article: 'Article',
-	'bulletin-article': 'Bulletin',
-	book: 'Book',
-	chapter: 'Chapter',
-	'conference-proceedings': 'Proceedings',
-	'special-issue': 'Special Issue',
-	report: 'Report',
-	encyclopedia: 'Encyclopedia',
-	blogpost: 'Blog Post',
-	'masters-thesis': 'Thesis',
-	'phd-dissertation': 'Dissertation',
-	'working-paper': 'Working Paper'
 };
 
 /** Labels for the sidebar "relevant publications" type-filter buttons. */
