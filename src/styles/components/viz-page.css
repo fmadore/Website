@@ -38,10 +38,12 @@
  * Set the fill with `style="--pct: 62%"`, and mark the bar `aria-hidden` — the
  * count and share beside it already carry the value to a screen reader. The
  * rows are not links, so no hover or focus treatment: this is apparatus, not
- * navigation.
+ * navigation. `RankedBars` reuses the row for a ranking (a bar against the
+ * largest count rather than a share) and styles its own linked keys.
  *
- * Consumers: the language sections of both visualisation pages, and the
- * /style-guide § 6 demonstration.
+ * Consumers: the language sections of both visualisation pages, `RankedBars`
+ * (talks by type and country, phrases, citing authors), and the /style-guide
+ * § 6 demonstration.
  * ------------------------------------------------------------------------- */
 
 .proportion-ledger {

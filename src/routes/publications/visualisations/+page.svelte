@@ -12,8 +12,8 @@
 		buildBreadcrumbJsonLd,
 		createSubsectionBreadcrumbs
 	} from '#lib/utils/breadcrumbJsonLd.ts';
-	import EChartsBarChart from '#lib/components/visualisations/EChartsBarChart.svelte';
-	import EChartsHorizontalBarChart from '#lib/components/visualisations/EChartsHorizontalBarChart.svelte';
+	import YearColumns from '#lib/components/visualisations/YearColumns.svelte';
+	import RankedBars from '#lib/components/visualisations/RankedBars.svelte';
 	import EChartsStackedBarChart from '#lib/components/visualisations/EChartsStackedBarChart.svelte';
 	import NetworkMatrix from '#lib/components/visualisations/NetworkMatrix.svelte';
 	import NetworkArcDiagram from '#lib/components/visualisations/NetworkArcDiagram.svelte';
@@ -163,9 +163,7 @@
 		})
 	);
 
-	// Calculate pages per year data
-	type PagesPerYearData = { year: number; pages: number };
-
+	// Pages per year: every year from the first to the last, gaps as zeros.
 	const pagesPerYearData = $derived(
 		(() => {
 			const yearlyPageCounts: Record<number, number> = {};
@@ -179,11 +177,11 @@
 
 			return fillYearSeries(
 				new Map(Object.entries(yearlyPageCounts).map(([year, pages]) => [parseInt(year), pages]))
-			).map(({ year, value }) => ({ year, pages: value }));
+			);
 		})()
 	);
 
-	const totalPages = $derived(pagesPerYearData.reduce((sum, d) => sum + d.pages, 0));
+	const totalPages = $derived(pagesPerYearData.reduce((sum, d) => sum + d.value, 0));
 
 	// Calculate total citations reactively
 	const totalCitations = $derived(
@@ -291,10 +289,6 @@
 			buildPublicationCollaborators(allPublications, people, institutions, year, includeUncertain)
 	});
 
-	// Accessor functions for the year-axis bar charts
-	const getPagesYear = (d: PagesPerYearData) => d.year;
-	const getPagesCount = (d: PagesPerYearData) => d.pages;
-
 	/*
 	 * The figures behind each plate.
 	 *
@@ -311,9 +305,6 @@
 			...row,
 			label: yearKey(Number(row.label))
 		}))
-	);
-	const pagesTableRows = $derived(
-		pagesPerYearData.map((d) => ({ label: yearKey(d.year), value: d.pages }))
 	);
 	const locationDescription = $derived(
 		locations.dataset === 'collaborators'
@@ -355,10 +346,6 @@
 			: 'all'
 	);
 	const bigramsData = $derived<NgramFrequency[]>(corpusSummary.bigrams[bigramLanguage]);
-
-	// Accessor functions for bigrams chart
-	const getBigramName = (d: NgramFrequency) => d.ngram;
-	const getBigramCount = (d: NgramFrequency) => d.count;
 
 	// ---------- The corpus, in numbers ----------
 
@@ -557,28 +544,22 @@
 	<VizSection
 		{...sections.pages}
 		description="Pages published each year, counting only the works whose record carries a page count; the current year is marked, and later years, which hold forthcoming work, are drawn in outline."
-		height="400px"
-		hasData={pagesPerYearData.length > 0}
-		empty="No page counts recorded."
 	>
-		<EChartsBarChart
-			data={pagesPerYearData}
-			xAccessor={getPagesYear}
-			yAccessor={getPagesCount}
-			accentKey={currentPagesYear}
-			forthcomingAfter={buildYear}
-			measure="Pages published per year"
-			itemSingular="page"
-			itemPlural="pages"
-		/>
-		{#snippet table()}
-			<VizDataTable
-				rows={pagesTableRows}
-				keyLabel="Year"
-				valueLabel="Pages"
-				caption="Pages published per year."
+		{#if pagesPerYearData.length > 0}
+			<YearColumns
+				data={pagesPerYearData}
+				label="Pages published per year"
+				accentYear={currentPagesYear}
+				forthcomingAfter={buildYear}
+				itemSingular="page"
+				itemPlural="pages"
 			/>
-		{/snippet}
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No page counts recorded.</p>
+			</div>
+		{/if}
 	</VizSection>
 
 	<VizSection
@@ -707,10 +688,6 @@
 	<VizSection
 		{...sections.bigrams}
 		description="The most frequent two-word phrases in the same full-text corpus, one language at a time. Phrases are counted and printed as lemmas (dictionary forms), so “communauté musulmane” in the text reads “communauté musulman” here, and two names that often stand together count as a phrase."
-		variant="bigrams"
-		height="{Math.max(400, bigramsData.length * 28 + 70)}px"
-		placeholderHeight="400px"
-		hasData={corpusSummary.publicationCount > 0 && bigramsData.length > 0}
 	>
 		{#snippet controls()}
 			{#if showLanguageToggle}
@@ -721,7 +698,14 @@
 				/>
 			{/if}
 		{/snippet}
-		{#snippet placeholder()}
+		{#if corpusSummary.publicationCount > 0 && bigramsData.length > 0}
+			<RankedBars
+				rows={bigramsData.map((d) => ({ id: d.ngram, label: d.ngram, value: d.count }))}
+				label="Two-word phrases by frequency"
+				itemSingular="occurrence"
+				itemPlural="occurrences"
+			/>
+		{:else}
 			<div class="viz-empty">
 				<span class="dateline">No data</span>
 				<p>
@@ -732,23 +716,7 @@
 					{/if}
 				</p>
 			</div>
-		{/snippet}
-		<EChartsHorizontalBarChart
-			data={bigramsData}
-			xAccessor={getBigramCount}
-			yAccessor={getBigramName}
-			measure="Two-word phrases by frequency"
-			itemSingular="phrase"
-			itemPlural="phrases"
-		/>
-		{#snippet table()}
-			<VizDataTable
-				rows={bigramsData.map((d) => ({ label: d.ngram, value: d.count }))}
-				keyLabel="Phrase"
-				valueLabel="Occurrences"
-				caption="Two-word phrases by frequency in the analysed full text."
-			/>
-		{/snippet}
+		{/if}
 	</VizSection>
 
 	<VizSection

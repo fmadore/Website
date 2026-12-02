@@ -43,7 +43,10 @@ const BUILD_DIR = 'build';
  *
  * The visualisation pages draw their charts as inline SVG, which is markup
  * without text: their density rises by a bar or a cell with each new year of
- * data, so their density headroom is a few years, not forever.
+ * data, so their density headroom is a few years, not forever. Their
+ * baselines were re-measured on 2026-12-02, when the ECharts plates that drew
+ * projects by year, pages and citations per year and the ranked bars became
+ * printed HTML (issue #222): a canvas is no markup, a printed figure is.
  */
 const PAGES = [
 	{
@@ -68,13 +71,13 @@ const PAGES = [
 	{
 		path: '/publications/visualisations',
 		container: 'main',
-		baseline: { shell: 28915, css: 18970, density: 4.952, structuredData: 1048 },
-		ceiling: { shell: 30000, density: 5.2, structuredData: 1350 }
+		baseline: { shell: 29287, css: 19088, density: 5.178, structuredData: 1054 },
+		ceiling: { shell: 30000, density: 5.45, structuredData: 1350 }
 	},
 	{
 		path: '/conference-activity/visualisations',
 		container: 'main',
-		baseline: { shell: 28700, css: 18747, density: 6.274, structuredData: 1067 },
+		baseline: { shell: 28644, css: 18478, density: 6.328, structuredData: 1074 },
 		ceiling: { shell: 29800, density: 6.6, structuredData: 1350 }
 	}
 ];

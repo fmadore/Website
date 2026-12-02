@@ -15,7 +15,9 @@ test('a failed chart chunk leaves readable data and a recovery action', async ({
 	await page.locator('.stacked-chart').first().scrollIntoViewIfNeeded();
 	const retry = page.getByRole('button', { name: 'Retry chart', exact: true }).first();
 	await expect(retry).toBeVisible();
-	const card = page.locator('section').filter({ has: retry }).last();
+	// Held by its id, not by the retry button: a successful retry removes it.
+	const cardId = await page.locator('section').filter({ has: retry }).last().getAttribute('id');
+	const card = page.locator(`section#${cardId}`);
 	// Keep evidence for the error state at both shipped viewport classes.
 	for (const width of [1280, 375]) {
 		await page.setViewportSize({ width, height: 900 });
@@ -37,11 +39,18 @@ test('a failed chart chunk leaves readable data and a recovery action', async ({
 	}
 	await page.unroute('**/app/immutable/chunks/*.js');
 	await retry.click();
-	// Browsers may cache a failed module evaluation for this document.
-	await card.getByRole('button', { name: 'Reload page', exact: true }).click();
-	await ready(page);
-	await page.locator('.stacked-chart').first().scrollIntoViewIfNeeded();
-	await expect(page.locator('.echarts-container canvas').first()).toBeVisible();
+	// The retry imports the chunk again and the plate recovers in place, unless
+	// the browser cached the failed module evaluation for this document, when
+	// the reload is the way out.
+	const canvas = card.locator('.echarts-container canvas').first();
+	const reload = card.getByRole('button', { name: 'Reload page', exact: true });
+	await expect(canvas.or(reload).first()).toBeVisible();
+	if (await reload.isVisible()) {
+		await reload.click();
+		await ready(page);
+		await card.scrollIntoViewIfNeeded();
+	}
+	await expect(canvas).toBeVisible();
 });
 
 test('facet combobox supports keyboard selection and accessible open state', async ({ page }) => {

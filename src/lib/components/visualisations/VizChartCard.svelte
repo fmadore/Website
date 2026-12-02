@@ -16,7 +16,7 @@
 	 * ahead of the viewport, so a plate costs its library only when it is about
 	 * to be read. The box height never changes, so nothing below it moves.
 	 */
-	type Variant = 'stacked' | 'network' | 'arc' | 'matrix' | 'bubble' | 'map' | 'bigrams';
+	type Variant = 'stacked' | 'network' | 'arc' | 'matrix' | 'bubble' | 'map';
 
 	/**
 	 * The three network plates draw themselves: declarative SVG from pure layout
@@ -176,11 +176,6 @@
 
 	.map-chart {
 		height: 500px;
-		contain: layout style;
-	}
-
-	.bigrams-chart {
-		/* Height is dynamic based on data — set via the height prop. */
 		contain: layout style;
 	}
 

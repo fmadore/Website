@@ -39,32 +39,12 @@ function spanOf(data: LabelledValue[]): string {
 	return first === last ? first : `${first} to ${last}`;
 }
 
-function extremes(data: LabelledValue[]): { highest: LabelledValue; lowest: LabelledValue } {
+function extremes(data: LabelledValue[]): { highest: LabelledValue } {
 	let highest = data[0]!;
-	let lowest = data[0]!;
 	for (const datum of data) {
 		if (datum.value > highest.value) highest = datum;
-		if (datum.value < lowest.value) lowest = datum;
 	}
-	return { highest, lowest };
-}
-
-/**
- * A single series over ordered categories (pages per year, citations per year).
- *
- * `Pages published per year, 2013 to 2026. Highest: 2018, 449 pages. Lowest: 2014, 2 pages.`
- */
-export function describeSeries(measure: string, data: LabelledValue[], noun: Noun): string {
-	if (data.length === 0) return `${measure}: no data recorded.`;
-	const { highest, lowest } = extremes(data);
-	const head = `${measure}, ${spanOf(data)}.`;
-	if (highest.label === lowest.label) {
-		return `${head} ${highest.label}: ${countOf(highest.value, noun)}.`;
-	}
-	return (
-		`${head} Highest: ${highest.label}, ${countOf(highest.value, noun)}.` +
-		` Lowest: ${lowest.label}, ${countOf(lowest.value, noun)}.`
-	);
+	return { highest };
 }
 
 /**
@@ -96,20 +76,4 @@ export function describeStack(
 		(largest.length > 0 ? ` Largest: ${largest.join('; ')}.` : '') +
 		` Busiest ${totals.length === 1 ? 'category' : 'year'}: ${highest.label}, ${countOf(highest.value, noun)}.`
 	);
-}
-
-/**
- * A ranked list of bars (phrase frequencies, citations per author).
- *
- * `Two-word phrases by frequency, 30 phrases. Most frequent: jeune musulman, 52.`
- */
-export function describeRanked(
-	measure: string,
-	data: LabelledValue[],
-	noun: Noun,
-	lead: string = 'Most frequent'
-): string {
-	if (data.length === 0) return `${measure}: no data recorded.`;
-	const { highest } = extremes(data);
-	return `${measure}, ${countOf(data.length, noun)}. ${lead}: ${highest.label}, ${highest.value}.`;
 }

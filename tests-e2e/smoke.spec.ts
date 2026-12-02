@@ -173,6 +173,26 @@ test('the project matrix sets each project against its years and opens the work'
 	}
 });
 
+test('ranked bars print every count and link a key to its filtered index', async ({ page }) => {
+	await page.goto('/conference-activity/visualisations');
+	await ready(page);
+	const section = page.locator('section#by-type');
+	await section.scrollIntoViewIfNeeded();
+
+	// An ordered list, not a canvas: every count is printed, largest first.
+	const list = section.getByRole('list', { name: 'Talks by type' });
+	await expect(list).toBeVisible();
+	const counts = await list
+		.locator('.proportion-meta')
+		.evaluateAll((els) => els.map((e) => Number.parseInt(e.textContent ?? '', 10)));
+	expect(counts.length).toBeGreaterThan(2);
+	expect([...counts].sort((a, b) => b - a)).toEqual(counts);
+
+	// A key opens the talks index filtered to that type.
+	const href = await list.getByRole('link').first().getAttribute('href');
+	expect(new URL(href!, 'https://example.org/').searchParams.get('type')).toBeTruthy();
+});
+
 test('searching a network dims marks without moving them', async ({ page }) => {
 	// Regression guard for the ECharts behaviour this replaced: every option
 	// change discarded the node positions and restarted the force simulation,

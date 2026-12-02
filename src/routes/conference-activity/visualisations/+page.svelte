@@ -19,7 +19,7 @@
 		buildBreadcrumbJsonLd,
 		createSubsectionBreadcrumbs
 	} from '#lib/utils/breadcrumbJsonLd.ts';
-	import EChartsHorizontalBarChart from '#lib/components/visualisations/EChartsHorizontalBarChart.svelte';
+	import RankedBars, { type RankedBarRow } from '#lib/components/visualisations/RankedBars.svelte';
 	import EChartsStackedBarChart from '#lib/components/visualisations/EChartsStackedBarChart.svelte';
 	import InstitutionNetworkSection from '#lib/components/visualisations/InstitutionNetworkSection.svelte';
 	import NetworkMatrix from '#lib/components/visualisations/NetworkMatrix.svelte';
@@ -62,8 +62,6 @@
 	// ---------- Shared types for derived data ----------
 
 	type LanguageCount = { language: string; count: number };
-	type TypeCount = { type: string; count: number };
-	type CountryCount = { country: string; count: number };
 
 	// ---------- Helpers ----------
 
@@ -113,18 +111,21 @@
 		})
 	);
 
+	// The talks index, which every ranked row, matrix row and figure links into.
+	const talksIndex = resolve('/conference-activity');
+
 	// 2. Communications by type, ranked. A ranked bar reads the near-ties a
 	// doughnut hid: two slices at 31.65% and 31.64% are the same arc to the eye.
-	const typeDistribution = $derived<TypeCount[]>(
+	const typeDistribution = $derived<RankedBarRow[]>(
 		communicationTypes
 			.map((type) => ({
-				type: formatTypeLabel(type),
-				count: communicationsByType[type]?.length ?? 0
+				id: type,
+				label: formatTypeLabel(type),
+				value: communicationsByType[type]?.length ?? 0,
+				href: `${talksIndex}?${new URLSearchParams({ type })}`
 			}))
-			.sort((a, b) => b.count - a.count)
+			.sort((a, b) => b.value - a.value)
 	);
-	const getTypeName = (d: TypeCount) => d.type;
-	const getTypeCount = (d: TypeCount) => d.count;
 
 	// 3. Language shares. Communications may declare a single language, a
 	// comma-separated string, or an array — normaliseLanguages flattens all three
@@ -154,14 +155,14 @@
 	});
 
 	// 4. Communications by country (horizontal bar).
-	const countryData = $derived<CountryCount[]>(
+	const countryData = $derived<RankedBarRow[]>(
 		tallyBy(allCommunications, (comm) => comm.country).map(({ key, count }) => ({
-			country: key,
-			count
+			id: key,
+			label: key,
+			value: count,
+			href: `${talksIndex}?${new URLSearchParams({ country: key })}`
 		}))
 	);
-	const getCountryName = (d: CountryCount) => d.country;
-	const getCountryCount = (d: CountryCount) => d.count;
 
 	// 5. Tag frequencies, scaled for the key-terms cloud. This replaces both the
 	// bubble pack and the word-cloud canvas, which drew the same tally twice.
@@ -229,7 +230,6 @@
 			(comm) => comm.type ?? 'other'
 		)
 	);
-	const talksIndex = resolve('/conference-activity');
 	const projectHref = (project: string) => `${talksIndex}?${new URLSearchParams({ project })}`;
 	const projectTypeHref = (project: string, type: string) =>
 		`${talksIndex}?${new URLSearchParams({ project, type })}`;
@@ -301,8 +301,6 @@
 			label: Number(row.label) > buildYear ? `${row.label} (forthcoming)` : row.label
 		}))
 	);
-	const typeTableRows = $derived(typeDistribution.map((d) => ({ label: d.type, value: d.count })));
-	const countryTableRows = $derived(countryData.map((d) => ({ label: d.country, value: d.count })));
 
 	/*
 	 * The map plate, loaded when it is about to be read — the same gate the
@@ -499,29 +497,21 @@
 
 	<VizSection
 		{...sections.byType}
-		description="The whole record ranked by kind of talk, counted from the type recorded on each entry."
-		height="{Math.max(350, typeDistribution.length * 40 + 70)}px"
-		placeholderHeight="350px"
-		hasData={typeDistribution.length > 0}
-		empty="No talk types recorded."
+		description="The whole record ranked by kind of talk, counted from the type recorded on each entry. Select a type to open its talks."
 	>
-		<EChartsHorizontalBarChart
-			data={typeDistribution}
-			xAccessor={getTypeCount}
-			yAccessor={getTypeName}
-			measure="Talks by type"
-			itemSingular="type"
-			itemPlural="types"
-			descriptionLead="Most talks"
-		/>
-		{#snippet table()}
-			<VizDataTable
-				rows={typeTableRows}
-				keyLabel="Type"
-				valueLabel="Talks"
-				caption="The record ranked by kind of talk."
+		{#if typeDistribution.length > 0}
+			<RankedBars
+				rows={typeDistribution}
+				label="Talks by type"
+				itemSingular="talk"
+				itemPlural="talks"
 			/>
-		{/snippet}
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No talk types recorded.</p>
+			</div>
+		{/if}
 	</VizSection>
 
 	<VizSection
@@ -550,29 +540,21 @@
 
 	<VizSection
 		{...sections.countries}
-		description="Where the talks took place, counted from the country recorded on each entry."
-		height="{Math.max(350, countryData.length * 32 + 70)}px"
-		placeholderHeight="400px"
-		hasData={countryData.length > 0}
-		empty="No countries recorded."
+		description="Where the talks took place, counted from the country recorded on each entry. Select a country to open its talks."
 	>
-		<EChartsHorizontalBarChart
-			data={countryData}
-			xAccessor={getCountryCount}
-			yAccessor={getCountryName}
-			measure="Talks by country"
-			itemSingular="country"
-			itemPlural="countries"
-			descriptionLead="Most talks"
-		/>
-		{#snippet table()}
-			<VizDataTable
-				rows={countryTableRows}
-				keyLabel="Country"
-				valueLabel="Talks"
-				caption="Talks by the country recorded on each entry."
+		{#if countryData.length > 0}
+			<RankedBars
+				rows={countryData}
+				label="Talks by country"
+				itemSingular="talk"
+				itemPlural="talks"
 			/>
-		{/snippet}
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No countries recorded.</p>
+			</div>
+		{/if}
 	</VizSection>
 
 	<VizSection
