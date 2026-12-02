@@ -43,6 +43,10 @@ const ALWAYS_CLOSES = /[»]/;
 // opening bracket; anywhere else the mark is closing a quotation.
 const OPENS_QUOTATION = /[\s([{—–/]/;
 
+// Tags that sit inside a line of prose, so the text on either side of them is
+// one run: a mark after `</a>` or `</em>` continues the sentence before it.
+const INLINE_TAG = /^<\/?(?:a|abbr|b|bdi|cite|code|em|i|q|s|small|span|strong|sub|sup|u)\b/i;
+
 // French sets its guillemets off with a space (« comme ceci »). Once the marks
 // become English ones that space is an orphan.
 const SPACE = '[ \\t\\u00A0\\u202F]+';
@@ -52,9 +56,10 @@ const ORPHAN_BEFORE_CLOSE = new RegExp(`${SPACE}([${RIGHT_DOUBLE}${RIGHT_SINGLE}
 /**
  * Curl every quotation mark in a string, reading each mark's direction from its
  * position. `demote` collapses doubles to singles, for text about to be wrapped
- * in double marks of its own.
+ * in double marks of its own. `before` is the character the text follows, when
+ * it continues a run of prose that markup interrupted.
  */
-function curlQuotes(text: string, demote: boolean): string {
+function curlQuotes(text: string, demote: boolean, before?: string): string {
 	const chars = Array.from(text);
 	const curled = chars
 		.map((char, i) => {
@@ -67,7 +72,7 @@ function curlQuotes(text: string, demote: boolean): string {
 			if (ALWAYS_OPENS.test(char)) return open;
 			if (ALWAYS_CLOSES.test(char)) return close;
 
-			const prev = chars[i - 1];
+			const prev = i === 0 ? before : chars[i - 1];
 			const next = chars[i + 1];
 
 			// Between two word characters it is an apostrophe, not a quotation:
@@ -108,9 +113,20 @@ export function typesetQuotes(text: string | undefined | null): string {
  */
 export function typesetQuotesInHtml(html: string | undefined | null): string {
 	if (!html) return '';
-	return html.replace(/<[^>]*>|[^<]+/g, (segment) =>
-		segment.startsWith('<') ? segment : curlQuotes(segment, false)
-	);
+	// A mark straight after an inline tag reads its direction from the text
+	// before the tag: in `"<a>Title</a>".` the second mark follows "e" and
+	// closes the quotation, where on its own it would start the segment and open
+	// one. Any other tag (a paragraph, a line break) starts a new run of prose.
+	let before: string | undefined;
+	return html.replace(/<[^>]*>|[^<]+/g, (segment) => {
+		if (segment.startsWith('<')) {
+			if (!INLINE_TAG.test(segment)) before = undefined;
+			return segment;
+		}
+		const curled = curlQuotes(segment, false, before);
+		before = Array.from(segment).at(-1);
+		return curled;
+	});
 }
 
 /**

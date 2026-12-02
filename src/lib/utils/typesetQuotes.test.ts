@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quoteTitle, typesetQuotes } from './typesetQuotes';
+import { quoteTitle, typesetQuotes, typesetQuotesInHtml } from './typesetQuotes';
 
 describe('quoteTitle', () => {
 	it('wraps a plain title in typographic double quotes', () => {
@@ -130,5 +130,35 @@ describe('typesetQuotes', () => {
 		expect(typesetQuotes(undefined)).toBe('');
 		expect(typesetQuotes(null)).toBe('');
 		expect(typesetQuotes('')).toBe('');
+	});
+});
+
+describe('typesetQuotesInHtml', () => {
+	it('closes a quotation that ends right after a link', () => {
+		expect(typesetQuotesInHtml('my post: "<a href="/x">Hadj or El Hadj?</a>".')).toBe(
+			'my post: “<a href="/x">Hadj or El Hadj?</a>”.'
+		);
+	});
+
+	it('keeps an already curled closing mark after a link closing', () => {
+		expect(typesetQuotesInHtml('“<a href="/x">Title</a>”.')).toBe('“<a href="/x">Title</a>”.');
+	});
+
+	it('leaves the quotes around attribute values alone', () => {
+		expect(typesetQuotesInHtml(`<a href="/x" title="y">it's</a>`)).toBe(
+			'<a href="/x" title="y">it’s</a>'
+		);
+	});
+
+	it('opens a quotation at the start of a new paragraph', () => {
+		expect(typesetQuotesInHtml('<p>Done.</p><p>"Next" begins.</p>')).toBe(
+			'<p>Done.</p><p>“Next” begins.</p>'
+		);
+	});
+
+	it('opens a quotation inside an inline tag after a space', () => {
+		expect(typesetQuotesInHtml('the term <em>"marabout"</em> here')).toBe(
+			'the term <em>“marabout”</em> here'
+		);
 	});
 });
