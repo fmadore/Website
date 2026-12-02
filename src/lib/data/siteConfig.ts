@@ -40,11 +40,11 @@ export const author: AuthorInfo = {
 	name: 'Frédérick Madore',
 	fullName: 'Frédérick Madore, PhD',
 	position:
-		'Historian | Digital Humanities & AI | Data Curator & Researcher, University of Bayreuth',
+		'Historian | Digital Humanities & AI | Researcher & Data Curator, University of Bayreuth',
 	positionShort: 'Historian & Digital Humanist',
-	jobTitle: ['Data Curator', 'Co-Principal Investigator'],
+	jobTitle: ['Researcher', 'Data Curator', 'Co-Principal Investigator'],
 	tagline:
-		'Historian of Islam in francophone West Africa and digital humanist · Data Curator and Researcher, University of Bayreuth',
+		'Historian of Islam in francophone West Africa and digital humanist · Researcher and Data Curator, University of Bayreuth',
 	nationality: 'Canada'
 };
 

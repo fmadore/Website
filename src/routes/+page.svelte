@@ -153,7 +153,7 @@
 			</div>
 			<div class="now-row">
 				<dt>Role</dt>
-				<dd>Data Curator, Cluster of Excellence “Africa Multiple”</dd>
+				<dd>Researcher and Data Curator, Cluster of Excellence “Africa Multiple”</dd>
 				<dd class="now-when">Bayreuth</dd>
 			</div>
 		</dl>

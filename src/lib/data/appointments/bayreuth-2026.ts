@@ -3,7 +3,7 @@ import type { Appointment } from '#lib/types/index.ts';
 
 export const bayreuth2026: Appointment = {
 	id: 'data-curator-bayreuth-2026',
-	title: 'Data Curator',
+	title: 'Researcher and Data Curator',
 	institution: 'Cluster of Excellence "Africa Multiple", University of Bayreuth',
 	location: 'Germany',
 	startYear: 2026,
