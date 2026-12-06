@@ -29,8 +29,12 @@
  *   node scripts/checks/check-slides.mjs --sitemap=path.xml  # read a local sitemap
  *   node scripts/checks/check-slides.mjs --report=out.md     # also write a markdown report
  *
+ * A deck kept online on purpose with no talk linking it goes in
+ * slides-unlinked-ack.json (slug -> reason); an entry that no longer applies fails
+ * the run, so the file cannot rot.
+ *
  * Exit codes: 0 clean, 1 a deck is unlinked / a link dangles / a poster is
- * missing, 2 the sitemap could not be read (inconclusive, not a failure).
+ * missing / an acknowledgement is stale, 2 the sitemap could not be read (inconclusive, not a failure).
  * Metadata drift is reported but never fails the run.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -45,6 +49,14 @@ const POSTER_DIR = path.join(ROOT, 'static/images/communications/slides');
 const SLIDES_SITE = 'https://slides.frederickmadore.com';
 const SITEMAP_URL = `${SLIDES_SITE}/sitemap.xml`;
 const REQUEST_TIMEOUT_MS = 20_000;
+
+/** Decks published on purpose with no talk linking them: slug -> reason. */
+const UNLINKED_ACK = JSON.parse(
+	readFileSync(
+		path.join(path.dirname(fileURLToPath(import.meta.url)), 'slides-unlinked-ack.json'),
+		'utf8'
+	)
+);
 
 const argv = process.argv.slice(2);
 const arg = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
@@ -162,9 +174,27 @@ async function reconcile(published) {
 		});
 	}
 
-	// 1. Published but not linked — the failure this check exists for.
+	// 1. Published but not linked — the failure this check exists for. A deck
+	//    kept online on purpose with no talk linking it is acknowledged in
+	//    slides-unlinked-ack.json; an acknowledgement that no longer applies
+	//    (the deck was withdrawn, or a talk links it again) is reported so the
+	//    file cannot rot.
+	for (const [slug, reason] of Object.entries(UNLINKED_ACK)) {
+		if (published.has(slug) && !linked.has(slug)) continue;
+		errors.push({
+			kind: 'Stale acknowledgement',
+			detail:
+				`\`${slug}\` is in \`scripts/checks/slides-unlinked-ack.json\` (${reason}) but is ` +
+				`${published.has(slug) ? 'now linked from a talk' : 'no longer published'}. Remove the entry.`
+		});
+	}
+	let acknowledged = 0;
 	for (const [slug, deck] of published) {
 		if (linked.has(slug)) continue;
+		if (Object.hasOwn(UNLINKED_ACK, slug)) {
+			acknowledged += 1;
+			continue;
+		}
 		errors.push({
 			kind: 'Published deck is not linked',
 			detail:
@@ -222,7 +252,11 @@ async function reconcile(published) {
 	}
 	if (errors.length === 0 && warnings.length === 0) {
 		lines.push(
-			'Every published deck is linked from a talk, every link resolves, and every cover poster is mirrored.',
+			(acknowledged > 0
+				? `Every published deck is linked from a talk (${acknowledged} kept unlinked on purpose, ` +
+					'see scripts/checks/slides-unlinked-ack.json), '
+				: 'Every published deck is linked from a talk, ') +
+				'every link resolves, and every cover poster is mirrored.',
 			''
 		);
 	}

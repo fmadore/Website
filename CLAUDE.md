@@ -125,7 +125,10 @@ npm run gen:posters -- --check  # report stale/missing posters, write nothing
 > setting `slidesUrl` on a communication, which is also what puts it in the
 > Slides gallery. Nothing connects the two at build time, so `check:slides`
 > reconciles them against the deck site's `sitemap.xml` (the deck repo's
-> `talks/talks.json` is a build input and is not published). Cover posters are
+> `talks/talks.json` is a build input and is not published). A deck kept online
+> on purpose with no talk linking it is listed, with the reason, in
+> `scripts/checks/slides-unlinked-ack.json`; an entry that no longer applies
+> fails the check. Cover posters are
 > mirrored from each deck's `social-card.png` by `gen:posters`, committed like
 > the other generated artefacts, and deliberately kept out of `prebuild` — a
 > build that fetches is a build that fails on someone else's outage.
