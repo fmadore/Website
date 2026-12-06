@@ -56,46 +56,10 @@
 </script>
 
 <div class="detail-card surface-card" role="region" aria-label="Selected record">
-	<!-- Category Icon & Header -->
-	<div class="card-content-wrapper">
-		<div class="category-icon-large" style="--_cat-color: {getCategoryColor(item.category)};">
-			<Icon
-				icon={getIconForCategory(item.category)}
-				width="28"
-				height="28"
-				color={iconColorOnCategory}
-			/>
-		</div>
-
-		<div class="card-main-info">
-			<div class="card-header-row">
-				<h3 class="detail-title">{item.title}</h3>
-				<button class="close-btn-minimal" onclick={onclose} aria-label="Close record details">
-					<Icon icon="lucide:x" width="18" height="18" />
-				</button>
-			</div>
-
-			<div class="detail-meta-row">
-				<!-- The badge text stays in ink; the category colour rides a swatch
-				     beside it, so no string wears a series colour. -->
-				<span class="meta-badge">
-					<span
-						class="meta-swatch"
-						style="--_cat-color: {getCategoryColor(item.category)};"
-						aria-hidden="true"
-					></span>{formatRange(item)}
-				</span>
-				<span class="meta-dot" aria-hidden="true">•</span>
-				<span class="detail-subtitle">{item.subtitle || getCategoryLabel(item.category)}</span>
-			</div>
-
-			{#if item.description}
-				<p class="detail-description">{item.description}</p>
-			{/if}
-		</div>
-	</div>
-
-	<!-- Navigation Footer -->
+	<!-- Navigation bar. It sits at the top of the card, whose top edge does not
+	     move: the card's height follows the record's description, so buttons in
+	     a footer jumped under the pointer on every step. Up here they stay put
+	     and Next can be clicked again and again without moving the mouse. -->
 	<div class="detail-navigation">
 		<button
 			class="nav-btn previous"
@@ -124,6 +88,44 @@
 			<span>Next</span>
 			<Icon icon="lucide:chevron-right" width="18" height="18" />
 		</button>
+
+		<button class="close-btn-minimal" onclick={onclose} aria-label="Close record details">
+			<Icon icon="lucide:x" width="18" height="18" />
+		</button>
+	</div>
+
+	<!-- Category Icon & Header -->
+	<div class="card-content-wrapper">
+		<div class="category-icon-large" style="--_cat-color: {getCategoryColor(item.category)};">
+			<Icon
+				icon={getIconForCategory(item.category)}
+				width="28"
+				height="28"
+				color={iconColorOnCategory}
+			/>
+		</div>
+
+		<div class="card-main-info">
+			<h3 class="detail-title">{item.title}</h3>
+
+			<div class="detail-meta-row">
+				<!-- The badge text stays in ink; the category colour rides a swatch
+				     beside it, so no string wears a series colour. -->
+				<span class="meta-badge">
+					<span
+						class="meta-swatch"
+						style="--_cat-color: {getCategoryColor(item.category)};"
+						aria-hidden="true"
+					></span>{formatRange(item)}
+				</span>
+				<span class="meta-dot" aria-hidden="true">•</span>
+				<span class="detail-subtitle">{item.subtitle || getCategoryLabel(item.category)}</span>
+			</div>
+
+			{#if item.description}
+				<p class="detail-description">{item.description}</p>
+			{/if}
+		</div>
 	</div>
 </div>
 
@@ -170,21 +172,13 @@
 		min-width: 0; /* Prevent flex blowout */
 	}
 
-	.card-header-row {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: var(--space-md);
-		margin-bottom: var(--space-xs);
-	}
-
 	.detail-title {
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-xl);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-title);
 		color: var(--color-text);
-		margin: 0;
+		margin: 0 0 var(--space-xs);
 		line-height: 1.3;
 	}
 
@@ -194,7 +188,7 @@
 		color: var(--color-text-muted);
 		cursor: pointer;
 		padding: var(--space-1);
-		margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 0;
+		margin-left: var(--space-sm);
 		/* Square, and no smaller than the 24px target floor. */
 		border-radius: 0;
 		min-width: var(--space-6);
@@ -267,12 +261,14 @@
 		margin: 0;
 	}
 
+	/* Previous | count | Next | close: fixed columns, so no control shifts
+	   when the count gains a digit. */
 	.detail-navigation {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto 1fr auto auto;
 		align-items: center;
-		justify-content: space-between;
-		padding: var(--space-md) var(--space-xl);
-		border-top: var(--rule-hairline) solid var(--color-hairline);
+		padding: var(--space-sm) var(--space-xl);
+		border-bottom: var(--rule-hairline) solid var(--color-hairline);
 	}
 
 	.nav-btn {
@@ -312,6 +308,7 @@
 		letter-spacing: var(--tracking-figures);
 		color: var(--color-text-light);
 		display: flex;
+		justify-content: center;
 		align-items: baseline;
 		gap: var(--space-1-5);
 	}
@@ -333,12 +330,8 @@
 			height: var(--space-12);
 		}
 
-		.card-header-row {
-			margin-top: var(--space-xs);
-		}
-
 		.detail-navigation {
-			padding: var(--space-md);
+			padding: var(--space-xs) var(--space-md);
 		}
 	}
 
