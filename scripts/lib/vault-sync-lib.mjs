@@ -162,6 +162,26 @@ export function hyphenTag(tag) {
 		.replace(/^-+|-+$/g, '');
 }
 
+/**
+ * A project's `years` as [start, end]. "2023-" is open (end null); a single
+ * year, "2026", starts and ends that year; "2025-2027" is a span.
+ */
+export function splitYears(years) {
+	const m = String(years || '').match(/^(\d{4})\s*([-–])?\s*(\d{4})?/);
+	if (!m) return [null, null];
+	return [m[1], m[3] ?? (m[2] ? null : m[1])];
+}
+
+/**
+ * Whether a note's date agrees with the site's, compared at the site's
+ * precision: a note may say 2026-10-01 where the site says 2026.
+ */
+export function sameDate(noteValue, siteValue) {
+	const note = String(noteValue ?? '');
+	const site = String(siteValue ?? '');
+	return note === site || (site !== '' && note.startsWith(site + '-'));
+}
+
 /** Quote a YAML scalar, escaping backslashes before quotes so neither can break out. */
 export function yamlStr(s) {
 	return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';

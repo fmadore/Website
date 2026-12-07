@@ -9,7 +9,9 @@ import {
 	createNote,
 	pathTaken,
 	setFrontmatterKeys,
-	htmlToMarkdown
+	htmlToMarkdown,
+	splitYears,
+	sameDate
 } from './vault-sync-lib.mjs';
 
 it('htmlToMarkdown reads an internal link written with resolve() in route prose', () => {
@@ -75,4 +77,20 @@ it('loads communication records without importing CV or summary views', async ()
 	expect(records.some((record) => record.id === 'serveurs-mcp-glam-africains-stias-2026')).toBe(
 		true
 	);
+});
+
+it('splitYears reads an open range, a span and a single year', () => {
+	expect(splitYears('2023-')).toEqual(['2023', null]);
+	expect(splitYears('2025–2027')).toEqual(['2025', '2027']);
+	expect(splitYears('2026')).toEqual(['2026', '2026']);
+	expect(splitYears('')).toEqual([null, null]);
+});
+
+it('sameDate compares a note date at the precision the site gives', () => {
+	expect(sameDate('2026-10-01', '2026')).toBe(true);
+	expect(sameDate('2026', '2026')).toBe(true);
+	expect(sameDate('', null)).toBe(true);
+	expect(sameDate('2024', '2023')).toBe(false);
+	expect(sameDate('2026', null)).toBe(false);
+	expect(sameDate('', '2026')).toBe(false);
 });

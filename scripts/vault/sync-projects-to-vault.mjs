@@ -48,7 +48,9 @@ import {
 	htmlToMarkdown,
 	decodeEntities,
 	replaceToFixedPoint,
-	createNote
+	createNote,
+	splitYears,
+	sameDate
 } from '../lib/vault-sync-lib.mjs';
 import {
 	loadProjects,
@@ -244,12 +246,6 @@ const linkedConcepts = (terms) =>
 // ---- rendering -------------------------------------------------------------
 
 /** '2021-2024' / '2025-' / '2025' → [start, end]. */
-function splitYears(years) {
-	const m = String(years || '').match(/^(\d{4})\s*[-–]?\s*(\d{4})?/);
-	if (!m) return [null, null];
-	return [m[1], m[2] ?? null];
-}
-
 function renderDh(project) {
 	const L = [BEGIN, `# ${project.title}`, ''];
 	const app = project.application;
@@ -453,12 +449,12 @@ for (const [kind, list] of [
 
 			const fm = readFrontmatter(existing);
 			const [start, end] = splitYears(project.years);
-			if (fm.date_start && start && fm.date_start !== start)
+			if (fm.date_start && start && !sameDate(fm.date_start, start))
 				drift.push(`${path.basename(full)}: date_start ${fm.date_start} ≠ site ${start}`);
 			// An empty end on either side counts: a project the site has since closed
 			// (or reopened) is exactly the change worth reporting. A note with no
 			// `date_end` key at all is hand-made, and is not compared.
-			if (fm.date_end !== undefined && fm.date_end !== (end ?? ''))
+			if (fm.date_end !== undefined && !sameDate(fm.date_end, end))
 				drift.push(
 					`${path.basename(full)}: date_end ${fm.date_end || '(open)'} ≠ site ${end ?? '(open)'}`
 				);
