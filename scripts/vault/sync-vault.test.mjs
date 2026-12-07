@@ -23,7 +23,7 @@ import {
 } from '../lib/vault-sync-lib.mjs';
 import { loadProjects, loadPublications } from '../lib/vault-notes.mjs';
 
-const FULL_SYNC = ['publications', 'projects', 'sections', 'talks'].map(
+const FULL_SYNC = ['publications', 'projects', 'sections', 'talks', 'teaching'].map(
 	(family) => `sync-${family}-to-vault.mjs`
 );
 
