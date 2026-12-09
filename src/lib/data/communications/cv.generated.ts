@@ -250,7 +250,7 @@ export const cvCommunications: CvCommunication[] = [
 		"location": "Linnaeus University",
 		"type": "conference",
 		"language": "English",
-		"url": "https://eniugh.org/events/global-and-transregional-histories-digtally-connected/"
+		"url": "https://web.archive.org/web/20260514195359/https://eniugh.org/events/global-and-transregional-histories-digtally-connected/"
 	},
 	{
 		"id": "beyond-keywords-ai-iwac-mcp-2026",

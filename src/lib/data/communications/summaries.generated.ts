@@ -1558,7 +1558,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 			"Islam",
 			"West Africa"
 		],
-		"url": "https://eniugh.org/events/global-and-transregional-histories-digtally-connected/",
+		"url": "https://web.archive.org/web/20260514195359/https://eniugh.org/events/global-and-transregional-histories-digtally-connected/",
 		"image": "images/communications/ENIUGH.webp",
 		"coordinates": {
 			"latitude": 56.879,

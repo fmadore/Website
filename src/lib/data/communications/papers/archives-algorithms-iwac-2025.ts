@@ -25,7 +25,7 @@ export const archivesAlgorithmsIwac: Communication = {
 		'Islam',
 		'West Africa'
 	],
-	url: 'https://eniugh.org/events/global-and-transregional-histories-digtally-connected/',
+	url: 'https://web.archive.org/web/20260514195359/https://eniugh.org/events/global-and-transregional-histories-digtally-connected/',
 	image: 'images/communications/ENIUGH.webp',
 	heroImage: {
 		src: 'images/communications/ENIUGH.webp',

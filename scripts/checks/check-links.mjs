@@ -83,7 +83,10 @@ const UNCHECKABLE_HOSTS = [
 	'proquest.com',
 	'researchgate.net',
 	'scholar.google.com',
-	'books.google.com'
+	'books.google.com',
+	// Answers from a browser and a home connection, but times out from GitHub's
+	// runners (issue #249): the repository drops traffic from cloud ranges.
+	'dspace.unia.es'
 ];
 
 /** Placeholder DOIs that live in the *-template.ts scaffolds and never ship. */
