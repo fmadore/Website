@@ -625,6 +625,30 @@ export const activitySummaries: ActivitySummary[] = [
 		"url": "https://researchafrica.duke.edu/sites/default/files/-5-7-Religious-Activism-on-Campuses-in-Togo-and-Benin-Issue3-2025.pdf"
 	},
 	{
+		"id": "religious-activism-campuses-review-gbonsou-2026",
+		"title": "Enock Gbonsou's review of 'Religious Activism on Campuses in Togo and Benin'",
+		"dateISO": "2026-12-11",
+		"date": "11 December 2026",
+		"year": 2026,
+		"description": "Enock Gbonsou reviewed my book Religious Activism on Campuses in Togo and Benin in Africa and points to a paradox the book could have pushed further.",
+		"tags": [
+			"Book Review",
+			"Religious Activism",
+			"Togo",
+			"Benin",
+			"Publication",
+			"Islam",
+			"West Africa"
+		],
+		"panelType": "publication",
+		"heroImage": {
+			"src": "images/activities/africa-review-hero.webp",
+			"alt": "Cover of Africa: Journal of the International African Institute, Volume 96, Number 4, November 2026: orange cover with 'AFRICA' in bold black capitals at top, the subtitle in white, and the issue's table of contents ending with 'Reviews of books'."
+		},
+		"type": "publication",
+		"url": "https://doi.org/10.1017/S0001972026102241"
+	},
+	{
 		"id": "religious-activism-campuses-review-swagler-2026",
 		"title": "Matthew Swagler's review of 'Religious Activism on Campuses in Togo and Benin'",
 		"dateISO": "2026-10-08",
