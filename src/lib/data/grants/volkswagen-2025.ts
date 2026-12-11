@@ -15,7 +15,10 @@ export const volkswagen2025: Grant = {
 	currency: 'EUR',
 	status: 'Awarded',
 	coApplicants: ['Vincent Hiribarren'],
-	url: 'https://projektdatenbank.volkswagenstiftung.de/projekt/0200686'
+	url: 'https://projektdatenbank.volkswagenstiftung.de/projekt/0200686',
+	openAlexId: 'G9000452104',
+	funderAwardId: '0200686',
+	wikidataId: 'Q142471224'
 };
 
 export default volkswagen2025;

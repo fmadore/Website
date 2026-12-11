@@ -30,6 +30,7 @@ import {
 	compact,
 	jsonResponse
 } from '#lib/utils/apiPayload.ts';
+import { openAlexUrl } from '#lib/utils/jsonLdSchemas.ts';
 
 // Prerendered to build/api/cv.json alongside the rest of the site.
 export const prerender = true;
@@ -68,13 +69,17 @@ export const GET: RequestHandler = async () => {
 			appointments: appointmentsByDate.map((item) => compact({ ...item })),
 			education: educationByDate.map((item) => compact({ ...item })),
 			researchRoles: researchRolesByDate.map((item) => compact({ ...item })),
-			grants: grantsByDate.map((grant) =>
-				compact({
+			grants: grantsByDate.map((grant) => {
+				const oaUrl = grant.openAlexId ? openAlexUrl(grant.openAlexId) : undefined;
+				return compact({
 					...grant,
 					url: undefined,
-					links: buildLinks([{ label: 'Grant', url: grant.url }])
-				})
-			),
+					links: buildLinks([
+						{ label: 'Grant', url: grant.url },
+						{ label: 'OpenAlex', url: oaUrl && oaUrl !== grant.url ? oaUrl : undefined }
+					])
+				});
+			}),
 			awards: awardsByDate.map((award) =>
 				compact({
 					...award,

@@ -41,6 +41,14 @@ export const chartingNewTerritoryDigitalHumanitiesKiAfricanStudies: Publication 
 	project: 'Digital Humanities and AI in African Studies',
 	citedBy: [
 		{
+			authors: ['Antje Dietze', 'Matthias Middell', 'Kathleen Schlütter'],
+			year: 2026,
+			title: 'Digitale Propädeutik in den Area Histories',
+			source:
+				'Historische Propädeutik im Digitalen Zeitalter, edited by Daniel Burckhardt, Katharina Hering, Simone Lässig, et al. (De Gruyter Oldenbourg, 2026): 503–528',
+			url: 'https://doi.org/10.1515/9783112237779-021'
+		},
+		{
 			wikidataId: 'Q141697098',
 			authors: ['Susan Elizabeth Gagliardi'],
 			year: 2026,

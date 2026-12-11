@@ -166,7 +166,12 @@ function header(): string {
 	const postal = [address.institution, address.department, street, address.room]
 		.filter(Boolean)
 		.join(', ');
-	const profiles = [socialLinks.linkedIn, socialLinks.github, socialLinks.orcid]
+	const profiles = [
+		socialLinks.linkedIn,
+		socialLinks.github,
+		socialLinks.orcid,
+		socialLinks.openAlex
+	]
 		.map((profile) => link(profile.name, profile.url))
 		.join(', ');
 

@@ -15,7 +15,10 @@ export const bombardierMasters2010: Grant = {
 	dateISOEnd: '2011-08-31',
 	amount: 17500,
 	currency: 'CAD',
-	status: 'Awarded'
+	status: 'Awarded',
+	url: 'https://openalex.org/G2812531178',
+	openAlexId: 'G2812531178',
+	funderAwardId: '39285'
 };
 
 export default bombardierMasters2010;

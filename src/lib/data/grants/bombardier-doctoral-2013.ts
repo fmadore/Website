@@ -15,7 +15,10 @@ export const bombardierDoctoral2013: Grant = {
 	dateISOEnd: '2015-08-31',
 	amount: 105000,
 	currency: 'CAD',
-	status: 'Awarded'
+	status: 'Awarded',
+	url: 'https://openalex.org/G6396648954',
+	openAlexId: 'G6396648954',
+	funderAwardId: '46707'
 };
 
 export default bombardierDoctoral2013;

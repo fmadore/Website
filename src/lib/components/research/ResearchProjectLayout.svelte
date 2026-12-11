@@ -61,6 +61,7 @@ co-director, programme or grant simply drop those rows.
 		shortTitle,
 		cardTitle,
 		id,
+		wikidataId,
 		years,
 		current,
 		shortDescription,
@@ -183,6 +184,7 @@ co-director, programme or grant simply drop those rows.
 		buildResearchProjectGraph(
 			{
 				id,
+				wikidataId,
 				title,
 				shortTitle,
 				years,

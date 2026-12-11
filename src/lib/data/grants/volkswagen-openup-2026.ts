@@ -17,7 +17,10 @@ export const volkswagenOpenUp2026: Grant = {
 	currency: 'EUR',
 	status: 'Awarded',
 	coApplicants: ['Aksana Ismailbekova'],
-	url: 'https://projektdatenbank.volkswagenstiftung.de/projekt/0200839'
+	url: 'https://projektdatenbank.volkswagenstiftung.de/projekt/0200839',
+	openAlexId: 'G9000502704',
+	funderAwardId: '0200839',
+	wikidataId: 'Q142471222'
 };
 
 export default volkswagenOpenUp2026;

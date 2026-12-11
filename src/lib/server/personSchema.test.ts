@@ -48,10 +48,38 @@ describe('createFullPersonSchema', () => {
 		expect(full.alumniOf).toEqual([
 			{
 				'@type': 'EducationalOrganization',
+				'@id': 'https://www.wikidata.org/entity/Q1067935',
 				name: 'Université Laval',
-				url: 'https://www.ulaval.ca/en'
+				url: 'https://www.ulaval.ca/en',
+				identifier: {
+					'@type': 'PropertyValue',
+					propertyID: 'ROR',
+					value: 'https://ror.org/04sjchr03'
+				},
+				sameAs: ['https://ror.org/04sjchr03']
 			}
 		]);
+	});
+
+	it('emits typed ORCID, Wikidata, and OpenAlex identifiers and awards', () => {
+		expect(full.identifier).toEqual([
+			{
+				'@type': 'PropertyValue',
+				propertyID: 'ORCID',
+				value: 'https://orcid.org/0000-0003-0959-2092'
+			},
+			{
+				'@type': 'PropertyValue',
+				propertyID: 'Wikidata',
+				value: 'https://www.wikidata.org/entity/Q55725595'
+			},
+			{
+				'@type': 'PropertyValue',
+				propertyID: 'OpenAlex',
+				value: 'https://openalex.org/A5000010243'
+			}
+		]);
+		expect(full.award?.length).toBeGreaterThan(0);
 	});
 
 	it('derives hasCredential from education degrees with mapped levels', () => {

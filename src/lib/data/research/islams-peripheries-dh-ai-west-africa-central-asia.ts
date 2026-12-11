@@ -2,6 +2,7 @@ import type { ResearchProject } from '#lib/types/research.ts';
 
 export const islamsPeripheries: ResearchProject = {
 	id: 'islams-peripheries-dh-ai-west-africa-central-asia',
+	wikidataId: 'Q142471222',
 	title:
 		"Islam's 'Peripheries': Digital Humanities, Algorithmic Analysis, and AI in West Africa and Central Asia",
 	shortTitle: "Islam's 'Peripheries'",

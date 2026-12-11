@@ -90,7 +90,8 @@ export const address: Address = {
  */
 export const linkedData = {
 	person: {
-		wikidataId: 'Q55725595'
+		wikidataId: 'Q55725595',
+		openAlexId: 'A5000010243'
 	},
 	employer: {
 		name: address.institution,
@@ -106,7 +107,46 @@ export const linkedData = {
 	occupations: [
 		{ name: 'Historian', wikidataId: 'Q201788' },
 		{ name: 'Digital Humanist', wikidataId: 'Q107619185' }
-	]
+	],
+	alumni: {
+		'Université Laval': {
+			wikidataId: 'Q1067935',
+			rorId: '04sjchr03'
+		}
+	},
+	funders: {
+		volkswagen: {
+			matches: ['Volkswagen Foundation'],
+			wikidataId: 'Q1766743',
+			rorId: '03bsmfz84',
+			openAlexId: 'F4320320882',
+			url: 'https://www.volkswagenstiftung.de/en'
+		},
+		sshrc: {
+			matches: ['SSHRC', 'Social Sciences and Humanities Research Council of Canada (SSHRC)'],
+			wikidataId: 'Q2993802',
+			rorId: '04j5jqy92',
+			url: 'https://www.sshrc-crsh.gc.ca'
+		},
+		frqsc: {
+			matches: ['FRQSC', 'Fonds Québécois de la Recherche sur la Société et la Culture (FRQSC)'],
+			wikidataId: 'Q30293391',
+			rorId: '00shpc021',
+			url: 'https://frq.gouv.qc.ca'
+		},
+		dfg: {
+			matches: ['DFG Programme Point Sud'],
+			wikidataId: 'Q707283',
+			rorId: '018mejw64',
+			url: 'https://www.dfg.de/en/'
+		},
+		thyssen: {
+			matches: ['Fritz Thyssen Foundation'],
+			wikidataId: 'Q1287572',
+			rorId: '00f3sc705',
+			url: 'https://www.fritz-thyssen-stiftung.de/en/'
+		}
+	}
 } as const;
 
 /**
@@ -155,6 +195,12 @@ export const socialLinks = {
 		icon: 'academicons:orcid',
 		username: '0000-0003-0959-2092'
 	} as SocialLink,
+	openAlex: {
+		name: 'OpenAlex',
+		url: 'https://openalex.org/A5000010243',
+		icon: 'local:openalex',
+		username: 'A5000010243'
+	} as SocialLink,
 	googleScholar: {
 		name: 'Google Scholar',
 		url: 'https://scholar.google.com/citations?user=naUK0RQAAAAJ',
@@ -193,7 +239,12 @@ export const socialGroups: FooterGroup[] = [
 	},
 	{
 		title: 'Academic',
-		links: [socialLinks.googleScholar, socialLinks.orcid, socialLinks.researchGate]
+		links: [
+			socialLinks.googleScholar,
+			socialLinks.orcid,
+			socialLinks.openAlex,
+			socialLinks.researchGate
+		]
 	},
 	{
 		title: 'Social',

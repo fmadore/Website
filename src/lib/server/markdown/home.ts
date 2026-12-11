@@ -60,6 +60,7 @@ export function homeMarkdown(): string {
 					'Profiles',
 					[
 						socialLinks.orcid,
+						socialLinks.openAlex,
 						socialLinks.googleScholar,
 						socialLinks.github,
 						socialLinks.bluesky,

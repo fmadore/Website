@@ -9,7 +9,8 @@
 		{ name: 'Website', icon: 'mdi:web', url: website.url, displayUrl: website.domain },
 		{ ...socialLinks.linkedIn, displayUrl: 'LinkedIn' },
 		{ ...socialLinks.github, displayUrl: 'GitHub' },
-		{ ...socialLinks.orcid, displayUrl: 'ORCID' }
+		{ ...socialLinks.orcid, displayUrl: 'ORCID' },
+		{ ...socialLinks.openAlex, displayUrl: 'OpenAlex' }
 	];
 
 	/** The letterhead's marks, for `CVGlyphs` to define (or leave to the footer's sprite). */

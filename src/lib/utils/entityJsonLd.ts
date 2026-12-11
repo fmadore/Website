@@ -31,7 +31,9 @@ import type {
 	JsonLdNodeReference
 } from '#lib/types/jsonld.ts';
 import type { ResearchProject } from '#lib/types/research.ts';
-import { formatAuthor, formatAuthors, formatPlaces, formatJsonLdDate } from '#lib/types/jsonld.ts';
+import type { Person } from '#lib/types/person.ts';
+import { formatAuthor, formatPlaces, formatJsonLdDate } from '#lib/types/jsonld.ts';
+import { getContributorName, isPersonContributor } from '#lib/utils/contributor.ts';
 import { author, address, website } from '#lib/data/siteConfig.ts';
 import { siteUrl } from '#lib/utils/siteHelpers.ts';
 import {
@@ -89,9 +91,43 @@ function withSiteAuthorIdentity<T extends JsonLdAgent>(agents: T[]): (T | JsonLd
 	);
 }
 
-/** Format a complete contributor list without collapsing co-authors or co-editors. */
-function formatPeopleWithSiteIdentity(names: readonly Contributor[]): JsonLdAgent[] {
-	return withSiteAuthorIdentity(formatAuthors(names));
+/** Minimal identity fields from the people registry needed to link co-authors in JSON-LD. */
+export type PersonIdentity = Pick<Person, 'id' | 'name' | 'orcid' | 'url'>;
+
+export interface PublicationJsonLdOptions {
+	peopleById?: ReadonlyMap<string, PersonIdentity>;
+	fundingIds?: string[];
+}
+
+export interface CommunicationJsonLdOptions {
+	peopleById?: ReadonlyMap<string, PersonIdentity>;
+}
+
+/** Format a complete contributor list, linking the site owner and any registry co-author. */
+function formatPeopleWithSiteIdentity(
+	names: readonly Contributor[],
+	peopleById?: ReadonlyMap<string, PersonIdentity>
+): JsonLdAgent[] {
+	return names.map((contributor) => {
+		if (!isPersonContributor(contributor)) {
+			return { '@type': 'Organization', name: getContributorName(contributor).trim() };
+		}
+		const name = getContributorName(contributor).trim();
+		if (name === author.name) return siteAuthorIdentity();
+
+		const personId = typeof contributor === 'string' ? undefined : contributor.personId;
+		const record = personId ? peopleById?.get(personId) : undefined;
+		if (!record) return { '@type': 'Person', name };
+
+		const orcidUrl = record.orcid ? `https://orcid.org/${record.orcid}` : undefined;
+		const sameAs = [...new Set([orcidUrl, record.url].filter((v): v is string => Boolean(v)))];
+		return {
+			'@type': 'Person',
+			name,
+			...(record.url && { url: record.url }),
+			...(sameAs.length > 0 && { sameAs })
+		};
+	});
 }
 
 /**
@@ -185,7 +221,10 @@ function publicationSameAs(publication: Publication): string[] | undefined {
  * Extracted verbatim from `publications/[id]/+page.ts` so the loader stays a
  * thin lookup and the (pure) schema-construction logic can be unit-tested.
  */
-export function buildPublicationJsonLd(publication: PublicationWithSource): PublicationJsonLd {
+export function buildPublicationJsonLd(
+	publication: PublicationWithSource,
+	options?: PublicationJsonLdOptions
+): PublicationJsonLd {
 	const resolvedType = resolvePublicationJsonLdType(publication);
 
 	const jsonLdObject: Partial<PublicationJsonLd> = {
@@ -207,9 +246,9 @@ export function buildPublicationJsonLd(publication: PublicationWithSource): Publ
 		jsonLdObject.spatialCoverage = formatPlaces(publication.country);
 	}
 
-	// Format every contributor; only the site owner receives the canonical @id.
+	// Format every contributor; link the site owner and any registry co-author.
 	const finalAuthors = publication.authors
-		? formatPeopleWithSiteIdentity(publication.authors)
+		? formatPeopleWithSiteIdentity(publication.authors, options?.peopleById)
 		: undefined;
 
 	const formattedDatePublished = formatJsonLdDate(publication.dateISO);
@@ -277,6 +316,7 @@ export function buildPublicationJsonLd(publication: PublicationWithSource): Publ
 					articleData.isPartOf = {
 						'@type': publication.issue ? 'PublicationIssue' : 'Periodical',
 						name: publication.journal,
+						...(publication.issn && { issn: publication.issn }),
 						volumeNumber: publication.volume,
 						issueNumber: publication.issue
 					};
@@ -342,6 +382,18 @@ export function buildPublicationJsonLd(publication: PublicationWithSource): Publ
 			value: publication.doi
 		};
 	}
+	if (publication.pdfUrl) {
+		jsonLdObject.encoding = {
+			'@type': 'MediaObject',
+			encodingFormat: 'application/pdf',
+			contentUrl: /^https?:\/\//i.test(publication.pdfUrl)
+				? publication.pdfUrl
+				: siteUrl(publication.pdfUrl)
+		};
+	}
+	if (options?.fundingIds && options.fundingIds.length > 0) {
+		jsonLdObject.funding = options.fundingIds.map((id) => ({ '@id': id }));
+	}
 
 	return jsonLdObject as PublicationJsonLd;
 }
@@ -352,7 +404,10 @@ export function buildPublicationJsonLd(publication: PublicationWithSource): Publ
  * Academic presentations/talks are modelled as Events with the presenter(s)
  * as performers. Extracted verbatim from `communications/[id]/+page.ts`.
  */
-export function buildCommunicationJsonLd(communication: Communication): EventJsonLd {
+export function buildCommunicationJsonLd(
+	communication: Communication,
+	options?: CommunicationJsonLdOptions
+): EventJsonLd {
 	const jsonLdObject: Partial<EventJsonLd> = {
 		'@context': 'https://schema.org',
 		'@type': 'Event',
@@ -386,7 +441,10 @@ export function buildCommunicationJsonLd(communication: Communication): EventJso
 	}
 
 	if (communication.authors && communication.authors.length > 0) {
-		jsonLdObject.performer = formatPeopleWithSiteIdentity(communication.authors);
+		jsonLdObject.performer = formatPeopleWithSiteIdentity(
+			communication.authors,
+			options?.peopleById
+		);
 	}
 
 	const image = communication.heroImage?.src || communication.image;
@@ -551,6 +609,7 @@ export function buildResearchProjectJsonLd(
 	project: Pick<
 		ResearchProject,
 		| 'id'
+		| 'wikidataId'
 		| 'title'
 		| 'shortTitle'
 		| 'years'
@@ -594,6 +653,7 @@ export function buildResearchProjectJsonLd(
 		node.areaServed = project.regions.map((name) => ({ '@type': 'Place', name }));
 	}
 	if (project.seoKeywords) node.keywords = project.seoKeywords;
+	if (project.wikidataId) node.sameAs = [wikidataPageUrl(project.wikidataId)];
 	if (links.grantIds.length > 0) node.funding = links.grantIds.map((id) => ({ '@id': id }));
 
 	const outputs: JsonLdNodeReference[] = [

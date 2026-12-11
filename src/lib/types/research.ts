@@ -97,6 +97,8 @@ export interface ResearchProject {
 	seoDescription?: string;
 	/** SEO keywords, comma-separated. */
 	seoKeywords?: string;
+	/** Reconciled Wikidata item for this research project (`Q…`). */
+	wikidataId?: `Q${number}`;
 	/** Display order; lower first. Ties break on reverse chronology. */
 	order?: number;
 }

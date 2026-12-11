@@ -48,6 +48,7 @@ export interface JsonLdPerson {
 	'@id'?: string;
 	name: string;
 	url?: string;
+	sameAs?: string[];
 	jobTitle?: string | string[];
 	affiliation?: JsonLdOrganization;
 }
@@ -98,6 +99,14 @@ export interface BaseJsonLd {
 	spatialCoverage?: JsonLdPlace[];
 	/** schema.org's open-access flag. Emitted only when the work is free to read. */
 	isAccessibleForFree?: boolean;
+	/** MonetaryGrant `@id` references funding the work. */
+	funding?: Array<{ '@id': string }>;
+	/** Machine-readable file encoding (e.g., an open-access PDF). */
+	encoding?: {
+		'@type': 'MediaObject';
+		encodingFormat: string;
+		contentUrl: string;
+	};
 }
 
 // --- Publication-Specific Types ---
@@ -243,6 +252,8 @@ export interface PersonPageJsonLd {
 	alumniOf?: JsonLdOrganization[];
 	memberOf?: JsonLdOrganization[];
 	hasCredential?: JsonLdEducationalCredential[];
+	identifier?: JsonLdPropertyValue[];
+	award?: string[];
 	knowsLanguage?: string[];
 	sameAs?: string[];
 	knowsAbout?: string[];
@@ -311,6 +322,7 @@ export interface ResearchProjectJsonLd {
 	member: JsonLdPerson[];
 	areaServed?: { '@type': 'Place'; name: string }[];
 	keywords?: string;
+	sameAs?: string[];
 	funding?: { '@id': string }[];
 	subjectOf?: JsonLdNodeReference[];
 }

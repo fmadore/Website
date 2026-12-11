@@ -233,6 +233,7 @@ export function buildLlmsTxt(): string {
 	);
 	for (const profile of [
 		socialLinks.orcid,
+		socialLinks.openAlex,
 		socialLinks.googleScholar,
 		socialLinks.researchGate,
 		socialLinks.github,

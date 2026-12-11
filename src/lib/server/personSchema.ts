@@ -16,11 +16,17 @@ import type {
 	JsonLdOrganization,
 	JsonLdEducationalCredential
 } from '#lib/types/jsonld.ts';
-import { address, contact, researchTopics, linkedData } from '#lib/data/siteConfig.ts';
+import { address, contact, researchTopics, linkedData, socialLinks } from '#lib/data/siteConfig.ts';
 import { allEducation } from '#lib/data/education/index.ts';
+import { awardsByDate } from '#lib/data/awards/index.ts';
 import { languagesByProficiency } from '#lib/data/languages/index.ts';
 import { allAffiliations } from '#lib/data/affiliations/index.ts';
-import { createPersonSchema, wikidataEntityUrl } from '#lib/utils/jsonLdSchemas.ts';
+import {
+	createPersonSchema,
+	openAlexUrl,
+	rorUrl,
+	wikidataEntityUrl
+} from '#lib/utils/jsonLdSchemas.ts';
 
 /** Maps a degree-name prefix to a schema.org educationalLevel label. */
 const DEGREE_LEVELS: ReadonlyArray<readonly [prefix: string, level: string]> = [
@@ -56,10 +62,20 @@ export function createFullPersonSchema(
 	const alumniOf: JsonLdOrganization[] = [];
 	for (const degree of degrees) {
 		if (alumniOf.some((org) => org.name === degree.institution)) continue;
+		const linked = linkedData.alumni[degree.institution as keyof typeof linkedData.alumni];
 		alumniOf.push({
 			'@type': 'EducationalOrganization',
+			...(linked && { '@id': wikidataEntityUrl(linked.wikidataId) }),
 			name: degree.institution,
-			...(degree.institutionUrl && { url: degree.institutionUrl })
+			...(degree.institutionUrl && { url: degree.institutionUrl }),
+			...(linked && {
+				identifier: {
+					'@type': 'PropertyValue',
+					propertyID: 'ROR',
+					value: rorUrl(linked.rorId)
+				},
+				sameAs: [rorUrl(linked.rorId)]
+			})
 		});
 	}
 
@@ -111,6 +127,24 @@ export function createFullPersonSchema(
 		alumniOf,
 		memberOf,
 		hasCredential,
+		identifier: [
+			{
+				'@type': 'PropertyValue',
+				propertyID: 'ORCID',
+				value: socialLinks.orcid.url
+			},
+			{
+				'@type': 'PropertyValue',
+				propertyID: 'Wikidata',
+				value: wikidataEntityUrl(linkedData.person.wikidataId)
+			},
+			{
+				'@type': 'PropertyValue',
+				propertyID: 'OpenAlex',
+				value: openAlexUrl(linkedData.person.openAlexId)
+			}
+		],
+		award: awardsByDate.map((entry) => `${entry.title} (${entry.institution}, ${entry.year})`),
 		knowsLanguage: languagesByProficiency.map((language) => language.name),
 		sameAs: person.sameAs,
 		knowsAbout: [...researchTopics]

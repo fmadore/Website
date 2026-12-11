@@ -96,6 +96,14 @@ const microsoftStoreIcon = {
 	height: 24
 };
 
+// OpenAlex mark, drawn for this site in one ink (neither Academicons nor
+// Simple Icons ships it yet): the three linked nodes of the OpenAlex emblem.
+const openalexIcon = {
+	body: '<circle cx="12" cy="5.5" r="4" fill="currentColor"/><circle cx="5.7" cy="17.5" r="4" fill="currentColor"/><circle cx="18.3" cy="17.5" r="4" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9.6 9.5 7.9 13.4M14.4 9.5l1.7 3.9"/>',
+	width: 24,
+	height: 24
+};
+
 /**
  * Register all icons for string-based usage.
  * Call this once at app startup (in +layout.svelte).
@@ -120,9 +128,10 @@ export function registerIcons(): void {
 	addIcon('mdi:trending-up', mdiTrendingUp);
 	addIcon('mdi:web', mdiWeb);
 
-	// Simple Icons
+	// Simple Icons & local marks
 	addIcon('simple-icons:bluesky', blueskyIcon);
 	addIcon('local:microsoft-store', microsoftStoreIcon);
+	addIcon('local:openalex', openalexIcon);
 
 	// Academicons
 	addIcon('academicons:google-scholar', academiconsGoogleScholar);
@@ -183,9 +192,10 @@ export {
 	mdiFilePdfBox,
 	mdiWeb,
 	mdiTrendingUp,
-	// Simple Icons
+	// Simple Icons & local marks
 	blueskyIcon,
 	microsoftStoreIcon,
+	openalexIcon,
 	// Academicons
 	academiconsGoogleScholar,
 	academiconsOrcid,

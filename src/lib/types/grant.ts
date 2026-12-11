@@ -16,4 +16,10 @@ export interface Grant {
 	details?: string; // Optional extra details
 	coApplicants?: string[]; // Optional list of co-applicants
 	url?: string; // Optional link to funder or grant page
+	/** OpenAlex award id (`G…`), resolving at `https://openalex.org/G…`. */
+	openAlexId?: `G${number}`;
+	/** Funder's own award / project number (e.g., Volkswagen `0200839`, SSHRC `98798`). */
+	funderAwardId?: string;
+	/** Reconciled Wikidata item for the grant or funded research project (`Q…`). */
+	wikidataId?: `Q${number}`;
 }

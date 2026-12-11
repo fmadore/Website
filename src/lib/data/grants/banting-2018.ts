@@ -16,7 +16,9 @@ export const banting2018: Grant = {
 	amount: 140000,
 	currency: 'CAD',
 	status: 'Awarded',
-	url: 'https://app.dimensions.ai/details/grant/grant.8664929'
+	url: 'https://app.dimensions.ai/details/grant/grant.8664929',
+	openAlexId: 'G8259929138',
+	funderAwardId: '98798'
 };
 
 export default banting2018;

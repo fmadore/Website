@@ -5,6 +5,7 @@ import {
 	buildDhProjectJsonLd
 } from './entityJsonLd';
 import {
+	createMonetaryGrantSchema,
 	createPersonSchema,
 	createSectionBreadcrumbs,
 	createWebPageSchema,
@@ -196,6 +197,99 @@ describe('createPersonSchema', () => {
 			value: 'https://ror.org/0234wmv40'
 		});
 		expect(worksFor?.sameAs).toContain('https://ror.org/0234wmv40');
+	});
+
+	it('includes OpenAlex and Wikidata in sameAs', () => {
+		const { sameAs } = createPersonSchema();
+		expect(sameAs).toContain('https://openalex.org/A5000010243');
+		expect(sameAs).toContain('https://www.wikidata.org/wiki/Q55725595');
+	});
+});
+
+describe('createMonetaryGrantSchema', () => {
+	it('emits url, funderAwardId, enriched funder, and OpenAlex/Wikidata sameAs links', () => {
+		const grant = createMonetaryGrantSchema(
+			{
+				id: 'vw-test',
+				title: 'Open Up',
+				funder: 'Volkswagen Foundation',
+				startYear: 2026,
+				dateRangeString: '2026–2028',
+				dateISOStart: '2026-10-01',
+				status: 'Awarded',
+				url: 'https://projektdatenbank.volkswagenstiftung.de/projekt/0200839',
+				openAlexId: 'G9000502704',
+				funderAwardId: '0200839',
+				wikidataId: 'Q142471222'
+			},
+			`${website.url}/research/test`
+		);
+		expect(grant).toMatchObject({
+			identifier: '0200839',
+			url: 'https://projektdatenbank.volkswagenstiftung.de/projekt/0200839',
+			sameAs: ['https://openalex.org/G9000502704', 'https://www.wikidata.org/wiki/Q142471222'],
+			funder: {
+				'@type': 'Organization',
+				'@id': 'https://www.wikidata.org/entity/Q1766743',
+				name: 'Volkswagen Foundation',
+				identifier: {
+					'@type': 'PropertyValue',
+					propertyID: 'ROR',
+					value: 'https://ror.org/03bsmfz84'
+				},
+				sameAs: ['https://ror.org/03bsmfz84', 'https://openalex.org/F4320320882']
+			}
+		});
+	});
+});
+
+describe('buildPublicationJsonLd enhancements', () => {
+	it('links registry co-authors, journal ISSN, PDF encoding, and project funding', () => {
+		const peopleById = new Map([
+			[
+				'vincent-hiribarren',
+				{
+					id: 'vincent-hiribarren',
+					name: 'Vincent Hiribarren',
+					orcid: '0000-0002-8742-9576',
+					url: 'https://www.kcl.ac.uk/people/vincent-hiribarren'
+				}
+			]
+		]);
+		const result = buildPublicationJsonLd(
+			pub({
+				sourceDirType: 'articles',
+				type: 'article',
+				authors: [
+					'Frédérick Madore',
+					{ name: 'Vincent Hiribarren', personId: 'vincent-hiribarren' }
+				],
+				journal: 'Africa',
+				issn: '0001-9720',
+				pdfUrl: '/files/sample.pdf'
+			}),
+			{
+				peopleById,
+				fundingIds: [`${website.url}/research/test#grant-vw-test`]
+			}
+		);
+		const authors = (result as { author?: Array<Record<string, unknown>> }).author;
+		expect(authors?.[1]).toEqual({
+			'@type': 'Person',
+			name: 'Vincent Hiribarren',
+			url: 'https://www.kcl.ac.uk/people/vincent-hiribarren',
+			sameAs: [
+				'https://orcid.org/0000-0002-8742-9576',
+				'https://www.kcl.ac.uk/people/vincent-hiribarren'
+			]
+		});
+		expect((result as { isPartOf?: { issn?: string } }).isPartOf?.issn).toBe('0001-9720');
+		expect(result.encoding).toEqual({
+			'@type': 'MediaObject',
+			encodingFormat: 'application/pdf',
+			contentUrl: `${website.url}/files/sample.pdf`
+		});
+		expect(result.funding).toEqual([{ '@id': `${website.url}/research/test#grant-vw-test` }]);
 	});
 });
 

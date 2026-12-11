@@ -120,10 +120,7 @@ export interface MonetaryGrantSchema {
 	'@id'?: string;
 	name: string;
 	description?: string;
-	funder: {
-		'@type': 'Organization';
-		name: string;
-	};
+	funder: JsonLdOrganization;
 	startDate?: string;
 	endDate?: string;
 	amount?: {
@@ -132,6 +129,8 @@ export interface MonetaryGrantSchema {
 		currency: string;
 	};
 	identifier?: string;
+	url?: string;
+	sameAs?: string[];
 }
 
 // ============================================================================
@@ -143,7 +142,8 @@ const SITE_NAME = author.name;
 const SITE_DESCRIPTION = getDefaultDescription();
 export const wikidataEntityUrl = (id: string): string => `https://www.wikidata.org/entity/${id}`;
 export const wikidataPageUrl = (id: string): string => `https://www.wikidata.org/wiki/${id}`;
-const rorUrl = (id: string): string => `https://ror.org/${id}`;
+export const openAlexUrl = (id: string): string => `https://openalex.org/${id}`;
+export const rorUrl = (id: string): string => `https://ror.org/${id}`;
 
 /** `@id` of a page's WebPage node, for the page at this route path. */
 export function webPageId(path: string): string {
@@ -218,6 +218,7 @@ export function createPersonSchema(): PersonSchema {
 			socialLinks.linkedIn.url,
 			socialLinks.github.url,
 			socialLinks.orcid.url,
+			openAlexUrl(linkedData.person.openAlexId),
 			socialLinks.bluesky.url,
 			socialLinks.googleScholar.url,
 			socialLinks.researchGate.url,
@@ -332,6 +333,31 @@ export function createWebPageSchema(options: {
  * @param pageUrl - URL of the page containing the grant (used for @id)
  * @returns MonetaryGrant JSON-LD schema, or null if grant is not awarded
  */
+function resolveFunderOrganization(funderName: string): JsonLdOrganization {
+	const match = Object.values(linkedData.funders).find((entry) =>
+		(entry.matches as readonly string[]).includes(funderName)
+	);
+	if (!match) {
+		return { '@type': 'Organization', name: funderName };
+	}
+	const sameAs = [rorUrl(match.rorId)];
+	if ('openAlexId' in match && match.openAlexId) {
+		sameAs.push(openAlexUrl(match.openAlexId));
+	}
+	return {
+		'@type': 'Organization',
+		'@id': wikidataEntityUrl(match.wikidataId),
+		name: funderName,
+		url: match.url,
+		identifier: {
+			'@type': 'PropertyValue',
+			propertyID: 'ROR',
+			value: rorUrl(match.rorId)
+		},
+		sameAs
+	};
+}
+
 export function createMonetaryGrantSchema(
 	grant: Grant,
 	pageUrl: string
@@ -342,10 +368,7 @@ export function createMonetaryGrantSchema(
 		'@type': 'MonetaryGrant',
 		'@id': `${pageUrl}#grant-${grant.id}`,
 		name: grant.title,
-		funder: {
-			'@type': 'Organization',
-			name: grant.funder
-		}
+		funder: resolveFunderOrganization(grant.funder)
 	};
 
 	if (grant.projectTitle) {
@@ -368,8 +391,19 @@ export function createMonetaryGrantSchema(
 		};
 	}
 
-	if (grant.id) {
-		schema.identifier = grant.id;
+	if (grant.funderAwardId || grant.id) {
+		schema.identifier = grant.funderAwardId ?? grant.id;
+	}
+
+	if (grant.url) {
+		schema.url = grant.url;
+	}
+
+	const sameAs: string[] = [];
+	if (grant.openAlexId) sameAs.push(openAlexUrl(grant.openAlexId));
+	if (grant.wikidataId) sameAs.push(wikidataPageUrl(grant.wikidataId));
+	if (sameAs.length > 0) {
+		schema.sameAs = sameAs;
 	}
 
 	return schema;

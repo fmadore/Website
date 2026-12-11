@@ -2,6 +2,7 @@ import type { ResearchProject } from '#lib/types/research.ts';
 
 export const dhAiAfricanStudies: ResearchProject = {
 	id: 'dh-ai-african-studies',
+	wikidataId: 'Q142471224',
 	title: 'Digital Humanities and Artificial Intelligence in African Studies',
 	shortTitle: 'Digital Humanities and AI in African Studies',
 	cardTitle: 'Digital Humanities and AI in African Studies',
