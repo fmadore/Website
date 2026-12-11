@@ -172,7 +172,7 @@ Enfin, la dernière hypothèse postule que la maitrise du langage de l'État et 
 			title:
 				"God's Revenge on an “Unholy Regime”: Islamic Activists' Interpretations of Niger's Military Coup d'État of 26 July 2023",
 			source: 'Nsukka Journal of Religion and Cultural Studies 14, no. 2 (2026)',
-			url: 'https://doi.org/10.4314/njrcs.v14i2.1'
+			url: 'https://journal.njrcs.org/index.php/njrcs/article/view/125'
 		},
 		{
 			wikidataId: 'Q142346625',
