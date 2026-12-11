@@ -6,20 +6,6 @@ export const person: Person = {
 	affiliations: [
 		{
 			institution: 'South African Centre for Digital Language Resources (SADiLaR)',
-			years: [2024],
-			confidence: 'verified',
-			sources: [
-				{
-					url: 'https://github.com/DHCSSza/escalator-sadilar/blob/65d6f2113fbb44b0ab23f9e48086144e56b6a550/content/dh-ignite/contact.md',
-					label: 'Institutional website source',
-					quote: 'Menno van Zaanen (SADiLaR)'
-				}
-			],
-			reviewNote:
-				'The SADiLaR ESCALATOR programme website explicitly lists this person as SADiLaR. The pinned source revision is dated 2024-08-27. This is historical corroboration for 2024, not independent verification for the ECAS 2025 event or current employment.'
-		},
-		{
-			institution: 'South African Centre for Digital Language Resources (SADiLaR)',
 			years: [2025],
 			confidence: 'uncertain',
 			sources: [

@@ -57,32 +57,6 @@ export const person: Person = {
 		{
 			institution: 'Université Laval',
 			years: [2016],
-			confidence: 'uncertain',
-			sources: [
-				{
-					url: 'https://github.com/fmadore/Website/blob/250c6bce6209ccaee96e7c136251a969bfc97ae8/src/lib/data/communications/events/evolutions-nouvelles-formes-islam-afrique-ouest.ts',
-					label: 'Event record (this site’s data)',
-					quote: "{ name: 'Muriel Gomez-Perez', role: 'Panelist', affiliation: 'Université Laval' }"
-				},
-				{
-					url: 'https://api.crossref.org/works/10.1163%2F21540993-00702001',
-					label: 'Evidence from another year',
-					quote: 'Muriel Gomez-Perez — affiliation: Université Laval'
-				},
-				{
-					url: 'https://www.erudit.org/fr/revues/theologi/2013-v21-n2-theologi01684/1028465ar/',
-					label: 'Evidence from another year',
-					quote:
-						'citation_author: Gomez-Perez, Muriel; citation_author_institution: Sciences historiques, Université Laval (Canada)'
-				}
-			],
-			institutionId: 'universite-laval',
-			reviewNote:
-				'Affiliation exists in an event record. Publisher verification and exact publication-year coverage remain unconfirmed; no employment interval inferred. Crossref identifies the chapter authors but their affiliation arrays are empty. DOI/publisher HTML is a JSTOR challenge page, not chapter content. No publication-specific author institution was recovered.'
-		},
-		{
-			institution: 'Université Laval',
-			years: [2016],
 			confidence: 'verified',
 			sources: [
 				{

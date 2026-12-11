@@ -56,12 +56,6 @@ export const institutions: Institution[] = [
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=Ardhi+University&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'Ardhi University, Makongo Road, Makongo, Kinondoni Municipal, Dar es Salaam, Coastal Zone, 14112, Tanzania'
-			},
-			{
 				url: 'https://www.openstreetmap.org/way/364739419',
 				label: 'OpenStreetMap institutional feature',
 				quote: 'Ardhi University'
@@ -164,12 +158,6 @@ export const institutions: Institution[] = [
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=%C3%89cole+des+hautes+%C3%A9tudes+en+sciences+sociales&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					"Maison des Sciences de l'homme - EHESS - En réhabilitation, Boulevard Raspail, Quartier Notre-Dame-des-Champs, Paris 6e Arrondissement, Paris, Île-de-France, France métropolitaine, 75006, France"
-			},
-			{
 				url: 'https://www.openstreetmap.org/way/257636665',
 				label: 'OpenStreetMap institutional feature',
 				quote: "Maison des Sciences de l'homme - EHESS - En réhabilitation"
@@ -196,12 +184,6 @@ export const institutions: Institution[] = [
 			longitude: -84.3172378
 		},
 		sources: [
-			{
-				url: 'https://nominatim.openstreetmap.org/search?q=Emory+University&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'Emory University, 201, Springdale Road Northeast, Druid Hills, Atlanta, DeKalb County, Georgia, 30306, United States'
-			},
 			{
 				url: 'https://www.openstreetmap.org/relation/14642692',
 				label: 'OpenStreetMap institutional feature',
@@ -305,12 +287,6 @@ export const institutions: Institution[] = [
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=Indiana+University+Bloomington&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'Indiana University Bloomington, East Dekist Street, Green Acres, Bloomington, Monroe County, Indiana, 47408, United States'
-			},
-			{
 				url: 'https://www.openstreetmap.org/way/74173036',
 				label: 'OpenStreetMap institutional feature',
 				quote: 'Indiana University Bloomington'
@@ -355,12 +331,6 @@ export const institutions: Institution[] = [
 			longitude: 8.2371107
 		},
 		sources: [
-			{
-				url: 'https://nominatim.openstreetmap.org/search?q=Johannes+Gutenberg+University+Mainz&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'Johannes Gutenberg-Universität Mainz, Albert-Schweitzer-Straße, Zahlbach, Oberstadt, Mainz, Rheinland-Pfalz, 55128, Deutschland'
-			},
 			{
 				url: 'https://www.openstreetmap.org/relation/8061090',
 				label: 'OpenStreetMap institutional feature',
@@ -826,12 +796,6 @@ export const institutions: Institution[] = [
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=Universit%C3%A9+Laval&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					"Université Laval, 2325, Rue de l'Université, Cité-Universitaire, Sainte-Foy–Sillery–Cap-Rouge, Québec, Agglomération de Québec, Capitale-Nationale, Québec, G1V 0A6, Canada"
-			},
-			{
 				url: 'https://www.openstreetmap.org/relation/21100815',
 				label: 'OpenStreetMap institutional feature',
 				quote: 'Université Laval'
@@ -857,12 +821,6 @@ export const institutions: Institution[] = [
 			longitude: 2.3455085
 		},
 		sources: [
-			{
-				url: 'https://nominatim.openstreetmap.org/search?q=Universit%C3%A9+Paris+1+Panth%C3%A9on-Sorbonne&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'Université Paris 1 Panthéon-Sorbonne, 2, Rue Cujas, Quartier de la Sorbonne, Paris 5e Arrondissement, Paris, Île-de-France, France métropolitaine, 75005, France'
-			},
 			{
 				url: 'https://www.openstreetmap.org/way/791935185',
 				label: 'OpenStreetMap institutional feature',
@@ -985,12 +943,6 @@ export const institutions: Institution[] = [
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=University+of+Dar+es+Salaam&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'University of Dar es Salaam, Chief Kunambi Street, Chuo Kikuu, Ubungo, Ubungo Municipal, Dar es Salaam, Coastal Zone, 14112, Tanzania'
-			},
-			{
 				url: 'https://www.openstreetmap.org/way/798357475',
 				label: 'OpenStreetMap institutional feature',
 				quote: 'University of Dar es Salaam'
@@ -1031,28 +983,22 @@ export const institutions: Institution[] = [
 		city: 'Galway',
 		country: 'Ireland',
 		coordinates: {
-			latitude: 53.2936337,
-			longitude: -9.0750599
+			latitude: 53.2776849,
+			longitude: -9.0624594
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=University+of+Galway&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					"Ollscoil na Gaillimhe - University of Galway, University Road, Nun's Island, Cathair na Gaillimhe, County Galway, Connacht, H91 TK33, Éire / Ireland"
-			},
-			{
-				url: 'https://www.openstreetmap.org/relation/14086715',
+				url: 'https://www.openstreetmap.org/relation/13170686',
 				label: 'OpenStreetMap institutional feature',
-				quote: 'Ollscoil na Gaillimhe - University of Galway'
+				quote: "Quadrangle, University Road, Nun's Island, Galway"
 			}
 		],
-		coordinateQueriedOn: '2026-10-01',
+		coordinateQueriedOn: '2026-12-11',
 		coordinateSourceKind: 'reviewed-institutional-osm-feature',
 		osmFeature: {
 			type: 'relation',
-			id: 14086715,
-			category: 'amenity',
+			id: 13170686,
+			category: 'building',
 			featureType: 'university'
 		}
 	},
@@ -1101,29 +1047,23 @@ export const institutions: Institution[] = [
 		city: 'Urbana–Champaign',
 		country: 'United States',
 		coordinates: {
-			latitude: 40.0761545,
-			longitude: -88.2233134
+			latitude: 40.1093924,
+			longitude: -88.2272207
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=University+of+Illinois+Urbana-Champaign&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'University of Illinois Urbana-Champaign, Champaign County, Illinois, 61801, United States'
-			},
-			{
-				url: 'https://www.openstreetmap.org/relation/12299045',
+				url: 'https://www.openstreetmap.org/way/137475374',
 				label: 'OpenStreetMap institutional feature',
-				quote: 'University of Illinois Urbana-Champaign'
+				quote: 'Illini Union, 1401, West Green Street, Urbana, Illinois'
 			}
 		],
-		coordinateQueriedOn: '2026-10-01',
+		coordinateQueriedOn: '2026-12-11',
 		coordinateSourceKind: 'reviewed-institutional-osm-feature',
 		osmFeature: {
-			type: 'relation',
-			id: 12299045,
-			category: 'amenity',
-			featureType: 'university'
+			type: 'way',
+			id: 137475374,
+			category: 'building',
+			featureType: 'public'
 		}
 	},
 	{
@@ -1195,11 +1135,6 @@ export const institutions: Institution[] = [
 		},
 		sources: [
 			{
-				url: 'https://nominatim.openstreetmap.org/search?q=University+of+Oslo&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote: 'Universitetet i Oslo, Sørkedalsveien, Majorstuen, Frogner, Oslo, 0368, Norge'
-			},
-			{
 				url: 'https://www.openstreetmap.org/relation/7757342',
 				label: 'OpenStreetMap institutional feature',
 				quote: 'Universitetet i Oslo'
@@ -1225,12 +1160,6 @@ export const institutions: Institution[] = [
 			longitude: -75.6833904
 		},
 		sources: [
-			{
-				url: 'https://nominatim.openstreetmap.org/search?q=University+of+Ottawa&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'University of Ottawa, 75, Laurier Avenue East, Sandy Hill, Rideau-Vanier, Ottawa, Eastern Ontario, Ontario, K1N 6N5, Canada'
-			},
 			{
 				url: 'https://www.openstreetmap.org/way/351751481',
 				label: 'OpenStreetMap institutional feature',
@@ -1261,12 +1190,6 @@ export const institutions: Institution[] = [
 			longitude: -83.9308819
 		},
 		sources: [
-			{
-				url: 'https://nominatim.openstreetmap.org/search?q=University+of+Tennessee+Knoxville&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'University of Tennessee, Knoxville, Third Creek Greenway, Fort Sanders, Knoxville, Knox County, East Tennessee, Tennessee, 37996, United States'
-			},
 			{
 				url: 'https://www.openstreetmap.org/way/376167113',
 				label: 'OpenStreetMap institutional feature',
@@ -1376,12 +1299,6 @@ export const institutions: Institution[] = [
 			longitude: 17.6294616
 		},
 		sources: [
-			{
-				url: 'https://nominatim.openstreetmap.org/search?q=Uppsala+University&format=jsonv2&addressdetails=1&limit=3',
-				label: 'Nominatim institutional search, queried 2026-10-01',
-				quote:
-					'Uppsala universitet, Sankt Olofsgatan, Främre Luthagen, Fjärdingen, Uppsala, Uppsala kommun, Uppsala län, 753 11, Sverige'
-			},
 			{
 				url: 'https://www.openstreetmap.org/node/6539308336',
 				label: 'OpenStreetMap institutional feature',

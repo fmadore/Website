@@ -27,21 +27,6 @@ export const person: Person = {
 		{
 			institution: 'University of Münster',
 			years: [2021],
-			confidence: 'uncertain',
-			sources: [
-				{
-					url: 'https://github.com/fmadore/Website/blob/250c6bce6209ccaee96e7c136251a969bfc97ae8/src/lib/data/communications/panels/asa-2019.ts',
-					label: 'Evidence from another year',
-					quote: "authors: [{ name: 'Dorothea E. Schulz', affiliation: 'University of Münster' }]"
-				}
-			],
-			institutionId: 'university-of-munster',
-			reviewNote:
-				'Publisher issue-page request returned HTTP405. University of Münster is only documented in the existing 2019 panel record; no 2021 affiliation is inferred.'
-		},
-		{
-			institution: 'University of Münster',
-			years: [2021],
 			confidence: 'verified',
 			sources: [
 				{
