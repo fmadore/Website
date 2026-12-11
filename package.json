@@ -22,6 +22,7 @@
 		"gen:summaries": "node scripts/generate/generate-summaries.mjs",
 		"gen:analysis": "node scripts/generate/generate-analysis-summaries.mjs",
 		"gen:prose": "node scripts/generate/generate-research-prose.mjs",
+		"gen:og-cards": "node scripts/generate/generate-og-cards.mjs",
 		"gen:posters": "node scripts/generate/generate-slide-posters.mjs",
 		"shot": "node scripts/tools/screenshot.mjs",
 		"check:links": "node scripts/checks/check-links.mjs",
@@ -61,7 +62,7 @@
 		"sync:sections": "node scripts/vault/sync-sections-to-vault.mjs",
 		"sync:teaching": "node scripts/vault/sync-teaching-to-vault.mjs",
 		"audit:publications": "node scripts/vault/audit-publications.mjs",
-		"check:generated": "node scripts/generate/generate-reference-index.mjs --check && node scripts/generate/generate-summaries.mjs --check && node scripts/generate/generate-analysis-summaries.mjs --check && node scripts/generate/generate-research-prose.mjs --check",
+		"check:generated": "node scripts/generate/generate-reference-index.mjs --check && node scripts/generate/generate-summaries.mjs --check && node scripts/generate/generate-analysis-summaries.mjs --check && node scripts/generate/generate-research-prose.mjs --check && node scripts/generate/generate-og-cards.mjs --check",
 		"test:timezones": "node scripts/tools/test-timezones.mjs",
 		"test:lifecycle": "tsc --project tests-lifecycle/tsconfig.json --noEmit && vitest run --config vitest.lifecycle.config.ts --coverage",
 		"verify": "node scripts/tools/verify.mjs"

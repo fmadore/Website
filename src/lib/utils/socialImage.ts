@@ -21,6 +21,7 @@ import {
 	imageVariantManifest,
 	type ImageVariantManifestEntry
 } from '#lib/data/imageVariants.generated.ts';
+import { OG_CARD_HEIGHT, OG_CARD_WIDTH, ogCardManifest } from '#lib/data/ogCards.generated.ts';
 import { author, website } from '#lib/data/siteConfig.ts';
 import { VARIANT_WIDTHS } from '#lib/utils/imageVariants.ts';
 
@@ -41,6 +42,8 @@ export interface SocialImage {
 	card: TwitterCard;
 	/** True when the page's own image could not be used and the default stands in. */
 	fallback: boolean;
+	/** True when a generated 1200×630 Ink + Signal card stands in for this route. */
+	generated?: boolean;
 }
 
 const IMAGES_PREFIX = '/images/';
@@ -97,12 +100,27 @@ function onSite(
 export function socialImage(
 	src: string | undefined,
 	pageUrl: string,
-	manifest: Readonly<Record<string, ImageVariantManifestEntry>> = imageVariantManifest
+	manifest: Readonly<Record<string, ImageVariantManifestEntry>> = imageVariantManifest,
+	ogCards: Readonly<Record<string, string>> = ogCardManifest
 ): SocialImage {
-	const fallback = (): SocialImage => ({
-		...onSite(DEFAULT_SOCIAL_IMAGE, manifest)!,
-		fallback: true
-	});
+	const fallback = (): SocialImage => {
+		const pathname = new URL(pageUrl).pathname.replace(/\/+$/, '') || '/';
+		const generatedPath = ogCards[pathname];
+		if (generatedPath) {
+			return {
+				url: `${website.url}${generatedPath}`,
+				width: OG_CARD_WIDTH,
+				height: OG_CARD_HEIGHT,
+				card: 'summary_large_image',
+				fallback: false,
+				generated: true
+			};
+		}
+		return {
+			...onSite(DEFAULT_SOCIAL_IMAGE, manifest)!,
+			fallback: true
+		};
+	};
 	if (!src) return fallback();
 
 	const url = new URL(src, pageUrl);

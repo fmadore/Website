@@ -16,7 +16,7 @@
 	// read `type` through the shared label map ("Podcast", "News"). One record,
 	// one kind, one label — the map.
 	import SEO from '#lib/SEO.svelte';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { assetHref, basePrefix } from '#lib/utils/paths.ts';
 	import { buildSrcset, resolveImagePath } from '#lib/utils/imageVariants.ts';
 	import RecordLayout, { type EyebrowToken } from '#lib/components/common/RecordLayout.svelte';
@@ -177,9 +177,7 @@
 	description={seoDescription}
 	keywords={seoKeywords}
 	type="article"
-	ogImage={activity.heroImage?.src
-		? assetHref(activity.heroImage.src)
-		: asset('images/Profile-picture.webp')}
+	ogImage={activity.heroImage?.src ? assetHref(activity.heroImage.src) : undefined}
 	ogImageAlt={activity.heroImage?.src ? activity.heroImage.alt : undefined}
 	article={{
 		publishedTime: activity.dateISO,

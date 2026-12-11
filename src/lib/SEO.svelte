@@ -111,8 +111,14 @@
 	 * portrait image, which the large card would crop.
 	 */
 	const card = $derived(socialImage(ogImage, canonicalUrl));
-	/** The page's own alt, unless the default image stood in for its image. */
-	const cardAlt = $derived(card.fallback || !ogImage ? DEFAULT_SOCIAL_IMAGE_ALT : ogImageAlt);
+	/** The page's own alt, a title card alt when generated, or the portrait alt on fallback. */
+	const cardAlt = $derived(
+		card.generated
+			? `${socialTitle} — ${author.name}`
+			: card.fallback || !ogImage
+				? DEFAULT_SOCIAL_IMAGE_ALT
+				: ogImageAlt
+	);
 
 	/**
 	 * The page's Markdown twin, for agents (llms.txt v2): `/publications/x` →

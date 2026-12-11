@@ -61,6 +61,21 @@ describe('socialImage', () => {
 		expect(socialImage('https://example.org/a.svg', PAGE, manifest).fallback).toBe(true);
 	});
 
+	it('uses a generated 1200×630 card when available and no usable raster is given', () => {
+		const cards = { '/communications/some-talk': '/og/communications/some-talk.webp' };
+		expect(socialImage(undefined, PAGE, manifest, cards)).toEqual({
+			url: `${website.url}/og/communications/some-talk.webp`,
+			width: 1200,
+			height: 630,
+			card: 'summary_large_image',
+			fallback: false,
+			generated: true
+		});
+		expect(socialImage('../images/communications/logo.svg', PAGE, manifest, cards).generated).toBe(
+			true
+		);
+	});
+
 	it('finds the default card in the real manifest', () => {
 		expect(imageVariantManifest[DEFAULT_SOCIAL_IMAGE]).toBeDefined();
 	});
