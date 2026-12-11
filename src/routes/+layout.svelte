@@ -8,6 +8,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { motionDuration } from '#lib/utils/motion.ts';
 	import Footer from '#lib/components/common/Footer.svelte';
+	import BackToTop from '#lib/components/common/BackToTop.svelte';
 	import Header from '#lib/components/menu/Header.svelte';
 	import PWAUpdatePrompt from '#lib/components/common/PWAUpdatePrompt.svelte';
 	import NetworkStatusIndicator from '#lib/components/atoms/NetworkStatusIndicator.svelte';
@@ -133,6 +134,7 @@
 	</main>
 
 	<Footer />
+	<BackToTop />
 	<PWAUpdatePrompt />
 </div>
 

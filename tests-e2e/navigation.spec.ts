@@ -118,3 +118,18 @@ test('Enter on an inline citation opens the cited record', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/(publications|communications)\/[^/]+$/);
 });
+
+test('back-to-top button appears after scrolling and returns to the top', async ({ page }) => {
+	await page.goto('/cv');
+	await ready(page);
+
+	const button = page.getByRole('button', { name: 'Back to top' });
+	await expect(button).toHaveCount(0);
+
+	await page.evaluate(() => window.scrollTo(0, 1200));
+	await expect(button).toBeVisible();
+
+	await button.click();
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+	await expect(button).toHaveCount(0);
+});
