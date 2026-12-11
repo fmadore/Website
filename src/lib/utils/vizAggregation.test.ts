@@ -6,6 +6,7 @@ import {
 	buildProjectTimeline,
 	buildProjectYearMatrix,
 	buildTagPeriods,
+	buildCitationsByWorkYear,
 	splitYearPeriods,
 	buildLocationData,
 	buildStackedByYear,
@@ -382,5 +383,55 @@ describe('stackedTableRows', () => {
 			{ label: '2020', value: 3, cells: [1, 2] },
 			{ label: '2021', value: 0, cells: [0, 0] }
 		]);
+	});
+});
+
+describe('buildCitationsByWorkYear', () => {
+	it('fills empty years, excludes uncited works, and orders by total then publication year', () => {
+		const table = buildCitationsByWorkYear([
+			{ id: 'uncited', title: 'Uncited', year: 2022, citedBy: [] },
+			{
+				id: 'older',
+				title: 'Older Work',
+				year: 2018,
+				citedBy: [{ year: 2020 }, { year: 2022 }]
+			},
+			{
+				id: 'newer',
+				title: 'Newer Work',
+				year: 2020,
+				citedBy: [{ year: 2022 }, { year: 2022 }]
+			},
+			{
+				id: 'top',
+				title: 'Most Cited',
+				year: 2016,
+				citedBy: [{ year: 2020 }, { year: 2020 }, { year: 2022 }]
+			}
+		]);
+
+		expect(table.columns).toEqual([
+			{ key: '2020', total: 3 },
+			{ key: '2021', total: 0 },
+			{ key: '2022', total: 4 }
+		]);
+		expect(table.rows).toEqual([
+			{ key: 'top', total: 3, cells: [2, 0, 1] },
+			{ key: 'newer', total: 2, cells: [0, 0, 2] },
+			{ key: 'older', total: 2, cells: [1, 0, 1] }
+		]);
+		expect(table.maxCell).toBe(2);
+		expect(table.maxRowTotal).toBe(3);
+		expect(table.total).toBe(7);
+	});
+
+	it('returns an empty cross-tab when no publication has citations', () => {
+		expect(buildCitationsByWorkYear([{ id: 'a', title: 'A', year: 2020 }])).toEqual({
+			rows: [],
+			columns: [],
+			maxCell: 0,
+			maxRowTotal: 0,
+			total: 0
+		});
 	});
 });

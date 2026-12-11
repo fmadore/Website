@@ -220,6 +220,30 @@ test('ranked bars print every count and link a key to its filtered index', async
 	expect(new URL(href!, 'https://example.org/').searchParams.get('type')).toBeTruthy();
 });
 
+test('countries studied and citations by work render on publication visualisations', async ({
+	page
+}) => {
+	await page.goto('/publications/visualisations');
+	await ready(page);
+
+	const countries = page.locator('section#countries-studied');
+	await countries.scrollIntoViewIfNeeded();
+	const list = countries.getByRole('list', { name: 'Publications by country studied' });
+	await expect(list).toBeVisible();
+	const firstCountryHref = await list.getByRole('link').first().getAttribute('href');
+	expect(
+		new URL(firstCountryHref!, 'https://example.org/').searchParams.get('country')
+	).toBeTruthy();
+
+	const citations = page.locator('section#citations-by-work');
+	await citations.scrollIntoViewIfNeeded();
+	const table = citations.getByRole('table');
+	await expect(table).toBeVisible();
+	expect(await table.locator('tbody tr').count()).toBeGreaterThan(10);
+	const firstWorkHref = await table.locator('a.crosstab-row-link').first().getAttribute('href');
+	expect(firstWorkHref).toMatch(/\/publications\/[^/]+$/);
+});
+
 test('searching a network dims marks without moving them', async ({ page }) => {
 	// Regression guard for the ECharts behaviour this replaced: every option
 	// change discarded the node positions and restarted the force simulation,

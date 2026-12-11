@@ -24,12 +24,14 @@ string: a screen reader reads it as what it is.
 		caption,
 		rowHeading,
 		totalLabel = 'All',
+		rowLabel = (key: string) => key,
 		columnLabel = (key: string) => key,
 		rowHref = undefined,
 		cellHref = undefined,
 		itemSingular = 'item',
 		itemPlural = 'items',
-		fit = false
+		fit = false,
+		compact = false
 	}: {
 		table: CrossTab;
 		/** Read out before the rows; the section heading already shows it. */
@@ -38,6 +40,7 @@ string: a screen reader reads it as what it is.
 		rowHeading: string;
 		/** Head of the totals row: "All projects". */
 		totalLabel?: string;
+		rowLabel?: (key: string) => string;
 		columnLabel?: (key: string) => string;
 		/** Where a row head links, e.g. the index filtered to that project. */
 		rowHref?: (row: string) => string;
@@ -51,6 +54,8 @@ string: a screen reader reads it as what it is.
 		 * its figures; fitted, the eye goes straight across.
 		 */
 		fit?: boolean;
+		/** Narrow numeric columns (e.g. a multi-year citation matrix). */
+		compact?: boolean;
 	} = $props();
 
 	const noun = (n: number) => (n === 1 ? itemSingular : itemPlural);
@@ -69,7 +74,7 @@ string: a screen reader reads it as what it is.
 </script>
 
 <div class="crosstab-scroll">
-	<table class="crosstab" class:crosstab--fit={fit}>
+	<table class="crosstab" class:crosstab--fit={fit} class:crosstab--compact={compact}>
 		<caption class="sr-only">{caption}</caption>
 		<thead>
 			<tr>
@@ -86,9 +91,11 @@ string: a screen reader reads it as what it is.
 				<tr>
 					<th scope="row" class="crosstab-row">
 						{#if rowHref}
-							<a class="crosstab-row-link" rel="nofollow" href={rowHref(row.key)}>{row.key}</a>
+							<a class="crosstab-row-link" rel="nofollow" href={rowHref(row.key)}>
+								{rowLabel(row.key)}
+							</a>
 						{:else}
-							{row.key}
+							{rowLabel(row.key)}
 						{/if}
 					</th>
 					{#each row.cells as n, i (table.columns[i]!.key)}
@@ -104,7 +111,7 @@ string: a screen reader reads it as what it is.
 									style="--ink: {ink(n)}%"
 									rel="nofollow"
 									href={cellHref(row.key, column)}
-									aria-label="{n} {noun(n)}: {row.key}, {columnLabel(column)}"
+									aria-label="{n} {noun(n)}: {rowLabel(row.key)}, {columnLabel(column)}"
 								>
 									{n}
 								</a>
@@ -167,6 +174,20 @@ string: a screen reader reads it as what it is.
 	.crosstab--fit {
 		width: auto;
 		min-width: 0;
+	}
+
+	.crosstab--compact .crosstab-col {
+		width: 2.75rem;
+		min-width: 2.5rem;
+	}
+
+	.crosstab--compact .crosstab-row {
+		min-width: 14rem;
+		max-width: 22rem;
+	}
+
+	.crosstab--compact .crosstab-total-head {
+		width: 6.5rem;
 	}
 
 	/* The document `th`/`td` is a filled band closed by a box edge

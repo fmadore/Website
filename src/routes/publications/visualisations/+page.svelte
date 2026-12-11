@@ -35,6 +35,7 @@
 		groupByKey,
 		buildProjectTimeline,
 		buildTagPeriods,
+		buildCitationsByWorkYear,
 		buildStackedByYear,
 		fillYearSeries,
 		stackedTableRows
@@ -89,6 +90,29 @@
 		tallyBy(allPublications, (pub) =>
 			pub.citedBy?.flatMap((citation) => (Array.isArray(citation.authors) ? citation.authors : []))
 		).map(({ key, count }) => ({ author: key, count }))
+	);
+
+	// Citations by work and year: a compact cross-tab of every cited publication
+	// against the years its citations appeared.
+	const citationsByWorkYear = $derived(buildCitationsByWorkYear(allPublications));
+	const publicationById = $derived(new Map(allPublications.map((pub) => [pub.id, pub])));
+	const citedWorkLabel = (id: string) => {
+		const pub = publicationById.get(id);
+		return pub ? `${pub.title} (${pub.year})` : id;
+	};
+	const citedWorkHref = (id: string) => resolve('/publications/[id]', { id });
+
+	// Countries studied: ranked by the number of publications covering each
+	// country, each row linking to the bibliography filtered to it.
+	const countriesStudied = $derived(
+		tallyBy(allPublications, (pub) => pub.country)
+			.sort((a, b) => b.count - a.count || a.key.localeCompare(b.key))
+			.map(({ key, count }) => ({
+				id: key,
+				label: key,
+				value: count,
+				href: `${publicationsIndex}?${new URLSearchParams({ country: key })}`
+			}))
 	);
 
 	// Split comma-separated languages and count each one
@@ -461,9 +485,15 @@
 			title: 'Research projects, over time',
 			count: countOf(projectTimelineData.length, 'project')
 		},
+		countriesStudied: {
+			id: 'countries-studied',
+			no: '§ 12',
+			title: 'Countries studied',
+			count: countOf(countriesStudied.length, 'country', 'countries')
+		},
 		locations: {
 			id: 'publisher-locations',
-			no: '§ 12',
+			no: '§ 13',
 			title: 'Publisher and collaborator locations',
 			count:
 				locations.dataset === 'collaborators'
@@ -476,13 +506,19 @@
 		},
 		citationsPerYear: {
 			id: 'citations-per-year',
-			no: '§ 13',
+			no: '§ 14',
 			title: 'Citations per year',
 			count: countOf(totalCitations, 'citation')
 		},
+		citationsByWork: {
+			id: 'citations-by-work',
+			no: '§ 15',
+			title: 'Citations by work and year',
+			count: countOf(citationsByWorkYear.rows.length, 'cited work', 'cited works')
+		},
 		citingAuthors: {
 			id: 'citing-authors',
-			no: '§ 14',
+			no: '§ 16',
 			title: 'Authors citing the work most often',
 			count: countOf(citedAuthorsData.length, 'author')
 		}
@@ -838,6 +874,25 @@
 		{/if}
 	</VizSection>
 
+	<VizSection
+		{...sections.countriesStudied}
+		description="The countries the publications study, rather than where they were published. A comparative work covering more than one country is counted once in each. Select a country to open the bibliography filtered to it."
+	>
+		{#if countriesStudied.length > 0}
+			<RankedBars
+				rows={countriesStudied}
+				label="Publications by country studied"
+				itemSingular="publication"
+				itemPlural="publications"
+			/>
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No countries studied recorded.</p>
+			</div>
+		{/if}
+	</VizSection>
+
 	<VizSection {...sections.locations} description={locationDescription}>
 		<CollaboratorExplorer
 			bind:dataset={locations.dataset}
@@ -860,6 +915,10 @@
 		years={citationsPerYearData}
 		authors={citedAuthorsData}
 		yearSection={sections.citationsPerYear}
+		workYears={citationsByWorkYear}
+		workSection={sections.citationsByWork}
+		workLabel={citedWorkLabel}
+		workHref={citedWorkHref}
 		authorSection={sections.citingAuthors}
 	/>
 </div>

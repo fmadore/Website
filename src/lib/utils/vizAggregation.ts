@@ -253,6 +253,64 @@ export function buildTagPeriods<T>(
 	};
 }
 
+/**
+ * Citations by work and year: a row per cited publication (ordered by total
+ * citations descending, then publication year descending, then title), and a
+ * column per citation year from the first to the last without a gap. Row keys
+ * are publication IDs so callers can resolve links cleanly and supply titles
+ * via `rowLabel`.
+ */
+export function buildCitationsByWorkYear(
+	publications: readonly {
+		id: string;
+		title: string;
+		year: number;
+		citedBy?: readonly { year: number }[];
+	}[]
+): CrossTab {
+	const cited = publications
+		.map((pub) => ({
+			id: pub.id,
+			title: pub.title,
+			year: pub.year,
+			years: (pub.citedBy ?? []).map((c) => c.year).filter((y) => Number.isFinite(y))
+		}))
+		.filter((pub) => pub.years.length > 0);
+
+	const allYears = yearRange(cited.flatMap((pub) => pub.years));
+	const columnTotals = allYears.map(() => 0);
+	const yearIndex = new Map(allYears.map((y, i) => [y, i]));
+
+	const rows = cited
+		.map((pub) => {
+			const cells = allYears.map(() => 0);
+			for (const y of pub.years) {
+				const i = yearIndex.get(y);
+				if (i !== undefined) {
+					cells[i]! += 1;
+					columnTotals[i]! += 1;
+				}
+			}
+			return {
+				key: pub.id,
+				total: pub.years.length,
+				cells,
+				pubYear: pub.year,
+				title: pub.title
+			};
+		})
+		.sort((a, b) => b.total - a.total || b.pubYear - a.pubYear || a.title.localeCompare(b.title))
+		.map(({ key, total, cells }) => ({ key, total, cells }));
+
+	return {
+		rows,
+		columns: allYears.map((y, i) => ({ key: String(y), total: columnTotals[i]! })),
+		maxCell: Math.max(0, ...rows.flatMap((row) => row.cells)),
+		maxRowTotal: Math.max(0, ...rows.map((row) => row.total)),
+		total: rows.reduce((sum, row) => sum + row.total, 0)
+	};
+}
+
 export interface ProjectTimelineItem {
 	title: string;
 	year: number;

@@ -1,10 +1,12 @@
 <script lang="ts">
 	import YearColumns from './YearColumns.svelte';
 	import RankedBars from './RankedBars.svelte';
+	import CrossTabTable from './CrossTabTable.svelte';
 	import VizSection from './VizSection.svelte';
 	import Pagination from '#lib/components/molecules/Pagination.svelte';
 	import { usePagination } from '#lib/utils/pagination.svelte.ts';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
+	import type { CrossTab } from '#lib/utils/vizAggregation.ts';
 	type YearCount = { year: number; count: number };
 	type AuthorCount = { author: string; count: number };
 	type Section = { id: string; no: string; title: string; count: string };
@@ -12,12 +14,20 @@
 		years,
 		authors,
 		yearSection,
-		authorSection
+		authorSection,
+		workYears = undefined,
+		workSection = undefined,
+		workLabel = undefined,
+		workHref = undefined
 	}: {
 		years: YearCount[];
 		authors: AuthorCount[];
 		yearSection: Section;
 		authorSection: Section;
+		workYears?: CrossTab;
+		workSection?: Section;
+		workLabel?: (id: string) => string;
+		workHref?: (id: string) => string;
 	} = $props();
 	const perPage = 15;
 	const pagination = usePagination(() => authors, perPage);
@@ -51,6 +61,32 @@
 		</div>
 	{/if}
 </VizSection>
+
+{#if workSection && workYears}
+	<VizSection
+		{...workSection}
+		description="Every cited publication against the years its citations appeared, ordered by total citations. Select a title to open the publication record and its list of citing works."
+	>
+		{#if workYears.rows.length > 0}
+			<CrossTabTable
+				table={workYears}
+				compact
+				caption="Recorded citations by publication and citation year, with each work's total and the yearly total across all works."
+				rowHeading="Work"
+				totalLabel="All cited works"
+				rowLabel={workLabel}
+				rowHref={workHref}
+				itemSingular="citation"
+				itemPlural="citations"
+			/>
+		{:else}
+			<div class="viz-empty">
+				<span class="dateline">No data</span>
+				<p>No citations recorded.</p>
+			</div>
+		{/if}
+	</VizSection>
+{/if}
 
 <!-- Paginated, on one scale: every page draws its bars against the most-citing
      author of all pages, so a bar keeps its length from one page to the next. -->
