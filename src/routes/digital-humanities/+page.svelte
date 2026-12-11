@@ -184,7 +184,7 @@
 
 <SEO
 	title={pageTitle('Digital Humanities & Software')}
-	description="Digital humanities projects and open-source research software by Frédérick Madore, including the Islam West Africa Collection (IWAC), AI-assisted workflows, data visualisation, and the Windows apps Kalamu and Live Translation and Subtitles."
+	description="Digital humanities projects and open-source research software by Frédérick Madore, including the Islam West Africa Collection (IWAC), AI-assisted workflows, data visualisation, and the desktop apps Kalamu and Live Translation and Subtitles."
 	keywords="digital humanities, research software, IWAC, Islam West Africa Collection, AI, OCR, transcription, data visualisation, Kalamu, Frédérick Madore"
 	{breadcrumbs}
 	pageType="CollectionPage"

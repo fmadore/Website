@@ -558,7 +558,7 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 		"id": "kalamu",
 		"title": "Kalamu",
 		"years": "2026-",
-		"shortDescription": "A free, open-source app for researchers on Windows and macOS: read scanned and handwritten documents, transcribe interviews and analyse texts with Gemini, OpenAI, Claude or Mistral, or offline with Whisper and local models, check every result against its source, and gather the sources into projects to search and screen. In the Microsoft Store and, for Mac, on GitHub.",
+		"shortDescription": "A free, open-source app for researchers on Windows and macOS: read scanned and handwritten documents, transcribe interviews and analyse texts with Gemini, OpenAI, Claude, Mistral, your own server or offline local models, check every result against its source, and gather the sources into searchable projects. In the Microsoft Store and, for Mac, on GitHub.",
 		"imageUrl": "/images/digital-humanities/kalamu.webp",
 		"order": 1,
 		"application": {
@@ -621,6 +621,10 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			"semantic search",
 			"ALTO XML",
 			"PAGE XML",
+			"REFI-QDA",
+			"IIIF",
+			"Ollama",
+			"pseudonymisation",
 			"speech to text",
 			"Whisper",
 			"Gemini",
@@ -641,12 +645,12 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 		"id": "live-translation",
 		"title": "Live Translation and Subtitles",
 		"years": "2026-",
-		"shortDescription": "A free app for Windows and macOS that puts live captions and translations over meetings, video calls and slides, offline with Whisper or through Gemini, OpenAI, DeepL and Mistral, and can send them into Zoom. Built for a bilingual workshop at STIAS, now in the Microsoft Store.",
+		"shortDescription": "A free app for Windows, macOS and Linux that puts live captions and translations over meetings, video calls and slides, offline with Whisper or Cohere Transcribe or through Gemini, Qwen, OpenAI, DeepL and Mistral, and can send them into Zoom. Built for a bilingual workshop at STIAS, now in the Microsoft Store and on GitHub.",
 		"imageUrl": "/images/digital-humanities/live-translation.webp",
 		"order": 2,
 		"application": {
 			"status": "released",
-			"operatingSystem": "Windows 11, macOS 15+",
+			"operatingSystem": "Windows 11, macOS 15+, Linux (x64)",
 			"architectures": [
 				"x64",
 				"ARM64"
@@ -717,12 +721,15 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			"OpenAI",
 			"Mistral Voxtral",
 			"DeepL",
+			"Qwen LiveTranslate",
 			"Whisper",
+			"Cohere Transcribe",
 			"offline transcription",
 			"Zoom captions",
 			"Microsoft Store",
 			"Windows",
 			"macOS",
+			"Linux",
 			"digital humanities",
 			"African studies"
 		]
