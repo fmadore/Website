@@ -1035,6 +1035,19 @@ export const cvPublications: CvPublication[] = [
 				"language": "English",
 				"url": "https://doi.org/10.1093/ahr/rhag129",
 				"excerpt": "Ultimately, the book’s sweeping account of religious associations on West African campuses stands as an important resource for historians of contemporary religion, higher education, and politics."
+			},
+			{
+				"wikidataId": "Q142466327",
+				"author": "Enock Gbonsou",
+				"year": 2026,
+				"title": "Frédérick Madore, Religious Activism on Campuses in Togo and Benin: Christian and Muslim Students Navigating Authoritarianism and Laïcité, 1970–2023, ZMO-Studien 48. Berlin and Boston MA: De Gruyter and Edition Klaus Schwarz (hb £82 – 978 3 1114 2790 4). 2025, 281 pp.",
+				"journal": "Africa",
+				"volume": "96",
+				"issue": "4",
+				"pages": "692-694",
+				"language": "English",
+				"url": "https://doi.org/10.1017/S0001972026102241",
+				"excerpt": "The book’s foremost achievement is a significant reorientation of scholarly perspective. Where existing literature has overwhelmingly analysed African student activism through a secular and Marxist-inflected lens, Madore recovers the density of faith-based militancy long marginalized in academic analysis. The enquiry is grounded in a resolutely ethnographic and historical approach, and its empirical richness is genuine."
 			}
 		]
 	},
