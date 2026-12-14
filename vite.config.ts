@@ -109,19 +109,26 @@ const svelteEventReplayHash =
  * page ever fetched. Each resolves to a stub instead; should a future generator
  * start calling one of those methods, the stub throws a message naming this
  * file rather than failing somewhere inside jsPDF.
+ *
+ * Each stub's source is a literal, written out in full: `load` only looks code
+ * up and nothing ever builds a module source from a string (CodeQL
+ * js/bad-code-sanitization flags even a constant name spliced into one).
  */
-const JSPDF_UNUSED_OPTIONAL_DEPS = new Set(['html2canvas', 'canvg', 'dompurify']);
+const JSPDF_UNUSED_OPTIONAL_DEPS: ReadonlyMap<string, string> = new Map([
+	[
+		'html2canvas',
+		"export default function unbundled() { throw new Error('html2canvas is not bundled: see JSPDF_UNUSED_OPTIONAL_DEPS in vite.config.ts'); }"
+	],
+	[
+		'canvg',
+		"export default function unbundled() { throw new Error('canvg is not bundled: see JSPDF_UNUSED_OPTIONAL_DEPS in vite.config.ts'); }"
+	],
+	[
+		'dompurify',
+		"export default function unbundled() { throw new Error('dompurify is not bundled: see JSPDF_UNUSED_OPTIONAL_DEPS in vite.config.ts'); }"
+	]
+]);
 const STUB_PREFIX = '\0unbundled-optional-dep:';
-// The stub source is built once per known name, so `load` only looks code up
-// and never splices part of a module id into what it returns.
-const STUB_SOURCES = new Map(
-	[...JSPDF_UNUSED_OPTIONAL_DEPS].map((name) => [
-		name,
-		`export default function unbundled() { throw new Error(${JSON.stringify(
-			`${name} is not bundled: see JSPDF_UNUSED_OPTIONAL_DEPS in vite.config.ts`
-		)}); }`
-	])
-);
 
 function stubUnusedOptionalDeps(): Plugin {
 	return {
@@ -134,7 +141,7 @@ function stubUnusedOptionalDeps(): Plugin {
 		},
 		load(id) {
 			if (!id.startsWith(STUB_PREFIX)) return null;
-			return STUB_SOURCES.get(id.slice(STUB_PREFIX.length)) ?? null;
+			return JSPDF_UNUSED_OPTIONAL_DEPS.get(id.slice(STUB_PREFIX.length)) ?? null;
 		}
 	};
 }

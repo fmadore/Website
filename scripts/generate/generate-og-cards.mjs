@@ -314,7 +314,7 @@ function renderManifest(cards) {
 		.map((c, i) => {
 			const comma = i < cards.length - 1 ? ',' : '';
 			const single = `\t'${c.route}': '/og/${c.file}'${comma}`;
-			const visualLength = single.replace('\t', '  ').length;
+			const visualLength = single.replaceAll('\t', '  ').length;
 			return visualLength > 100 ? `\t'${c.route}':\n\t\t'/og/${c.file}'${comma}` : single;
 		})
 		.join('\n');
