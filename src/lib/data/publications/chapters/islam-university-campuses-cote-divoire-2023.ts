@@ -44,6 +44,15 @@ export const islamUniversityCampusesCoteDIvoire: Publication = {
 	project: "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 	citedBy: [
 		{
+			wikidataId: 'Q142564852',
+			authors: ["N'Dri, Octavien Marc Aurèle"],
+			year: 2025,
+			title:
+				"Les prédicateurs de la Jama at Tabligh en Côte d'Ivoire : entre intégration et rejet dans l'espace religieux (1964-2005)",
+			source: 'Revue Internationale Dônni 5, no. 2 (2025): 569-84',
+			url: 'https://doi.org/10.83999/rid.v5i2.2025.44'
+		},
+		{
 			wikidataId: 'Q140912844',
 			authors: ["N'Dri, Octavien Marc Aurèle"],
 			year: 2025,

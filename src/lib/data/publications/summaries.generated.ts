@@ -1136,7 +1136,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "Drawing on the case of the Association des Élèves et Étudiants Musulmans de Côte d’Ivoire (AEEMCI), the main Muslim student association in Côte d’Ivoire, we examine how Islamic activism on campus has changed since the 197",
-		"citedByCount": 2,
+		"citedByCount": 3,
 		"tocAuthors": [],
 		"sourceDirType": "chapters"
 	},
@@ -2170,7 +2170,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "This article examines recent developments of Salafism in Côte d'Ivoire by exploring how the movement has evolved over the last 25 years through its main national associations and leaders. Although the situation with regar",
-		"citedByCount": 28,
+		"citedByCount": 29,
 		"tocAuthors": [],
 		"sourceDirType": "articles"
 	},
