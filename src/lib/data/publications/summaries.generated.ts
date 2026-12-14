@@ -2301,7 +2301,7 @@ export const publicationSummaries: PublicationSummary[] = [
 			}
 		],
 		"abstractExcerpt": "L'islam a connu une progression fulgurante au Burkina Faso depuis les dernières décennies. Ce pays, autrefois qualifié de \"fille aimée de l'Église\", compte aujourd'hui plus de 60 % de musulmans. Outre leur importance numé",
-		"citedByCount": 18,
+		"citedByCount": 19,
 		"tocAuthors": [],
 		"sourceDirType": "books"
 	},

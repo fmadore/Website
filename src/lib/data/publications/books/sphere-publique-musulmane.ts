@@ -105,6 +105,14 @@ Frédérick Madore montre comment l'islam peut constituer un vecteur d'autonomis
 	],
 	citedBy: [
 		{
+			authors: ['Sibiri Bamba', 'Sékou Traoré'],
+			year: 2025,
+			title:
+				"Le pouvoir aux savants : retour sur une génération d'intellectuels musulmans sous l'administration coloniale en Côte d'Ivoire",
+			source: 'Revue Internationale Dônni 5, no. 2 (2025): 517-31',
+			url: 'https://doi.org/10.83999/rid.v5i2.2025.41'
+		},
+		{
 			wikidataId: 'Q113524571',
 			authors: ['Maud Saint-Lary'],
 			year: 2019,
