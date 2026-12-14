@@ -105,6 +105,7 @@ Frédérick Madore montre comment l'islam peut constituer un vecteur d'autonomis
 	],
 	citedBy: [
 		{
+			wikidataId: 'Q142564991',
 			authors: ['Sibiri Bamba', 'Sékou Traoré'],
 			year: 2025,
 			title:
