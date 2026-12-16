@@ -146,7 +146,7 @@
 			 * a round trip later. Without matching metrics that replacement moves
 			 * every line below it: measured at 375px, the home page's first
 			 * paragraph jumped 36px, the publications ledger 259px, and the CV
-			 * document 2174px. These three faces re-cut the system fallback to the
+			 * document 2174px. These faces re-cut the system fallback to the
 			 * webfont's own proportions — outlines scaled by `size-adjust`, box
 			 * fixed by the ascent/descent overrides — so the swap changes the
 			 * shapes and not the layout. The ratios were measured with a canvas
@@ -155,13 +155,38 @@
 			 *
 			 * `local()` only: nothing is downloaded, and a platform without the
 			 * named face simply fails this rule and falls through to the next
-			 * entry in the stack (variables.css). */
+			 * entry in the stack (variables.css), which also explains the suffixed
+			 * cuts for Apple, Android and Linux. */
 			@font-face {
 				font-family: 'Newsreader Fallback';
 				src: local('Georgia');
 				size-adjust: 102.6%;
 				ascent-override: 71.6%;
 				descent-override: 25.8%;
+				line-gap-override: 0%;
+			}
+			@font-face {
+				font-family: 'Newsreader Fallback Times';
+				src: local('Times New Roman'), local('Liberation Serif');
+				size-adjust: 99.8%;
+				ascent-override: 73.6%;
+				descent-override: 26.6%;
+				line-gap-override: 0%;
+			}
+			@font-face {
+				font-family: 'Newsreader Fallback Noto';
+				src: local('Noto Serif'), local('Noto Serif Regular'), local('NotoSerif-Regular');
+				size-adjust: 86.7%;
+				ascent-override: 84.8%;
+				descent-override: 30.6%;
+				line-gap-override: 0%;
+			}
+			@font-face {
+				font-family: 'Newsreader Fallback DejaVu';
+				src: local('DejaVu Serif');
+				size-adjust: 79.9%;
+				ascent-override: 92%;
+				descent-override: 33.2%;
 				line-gap-override: 0%;
 			}
 			@font-face {
@@ -173,11 +198,51 @@
 				line-gap-override: 0%;
 			}
 			@font-face {
+				font-family: 'Archivo Fallback Arial';
+				src: local('Arial'), local('Liberation Sans');
+				size-adjust: 98.7%;
+				ascent-override: 89%;
+				descent-override: 21.3%;
+				line-gap-override: 0%;
+			}
+			@font-face {
+				font-family: 'Archivo Fallback Roboto';
+				src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular');
+				size-adjust: 99.8%;
+				ascent-override: 88%;
+				descent-override: 21%;
+				line-gap-override: 0%;
+			}
+			@font-face {
+				font-family: 'Archivo Fallback DejaVu';
+				src: local('DejaVu Sans');
+				size-adjust: 88.3%;
+				ascent-override: 99.4%;
+				descent-override: 23.8%;
+				line-gap-override: 0%;
+			}
+			@font-face {
 				font-family: 'Spline Sans Mono Fallback';
 				src: local('Consolas');
 				size-adjust: 109.1%;
 				ascent-override: 96.4%;
 				descent-override: 24.1%;
+				line-gap-override: 0%;
+			}
+			@font-face {
+				font-family: 'Spline Sans Mono Fallback Menlo';
+				src: local('Menlo Regular'), local('DejaVu Sans Mono');
+				size-adjust: 99.7%;
+				ascent-override: 96.6%;
+				descent-override: 23.7%;
+				line-gap-override: 0%;
+			}
+			@font-face {
+				font-family: 'Spline Sans Mono Fallback Courier';
+				src: local('Courier New'), local('Liberation Mono'), local('Droid Sans Mono');
+				size-adjust: 100%;
+				ascent-override: 96.4%;
+				descent-override: 23.7%;
 				line-gap-override: 0%;
 			}
 

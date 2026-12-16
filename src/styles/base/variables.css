@@ -235,14 +235,34 @@
 	 * mono stack it sits *after* Newsreader, not before: Consolas does carry the
 	 * Yoruba underdots, so putting it ahead of Newsreader would hand ẹ and ọ to
 	 * a terminal face permanently — exactly the drop the splice above exists to
-	 * prevent. A platform without the named local face falls straight through. */
+	 * prevent. A platform without the named local face falls straight through.
+	 *
+	 * Georgia, Segoe UI and Consolas cover Windows (and Georgia Apple), but
+	 * Android, Linux and the Linux Chromium that PageSpeed Insights runs have
+	 * none of them. There the stack fell through to an unmatched face and the
+	 * swap moved the home page's lede: CLS 0.207 on PSI mobile, 0.21–0.24
+	 * reproduced with DejaVu-only, Liberation-only and Android (Roboto, Noto
+	 * Serif, Droid Sans Mono) font sets, 0.012 after. The suffixed cuts
+	 * (`… Fallback Times`, `Noto`, `DejaVu`, `Arial`, `Roboto`, `Menlo`,
+	 * `Courier`) cover those platforms; a rule with several `local()` names
+	 * lists metric-compatible faces (Arial and Liberation Sans), which share
+	 * one set of ratios. Their size-adjust is the webfont's width over the
+	 * fallback's on the site's own prose at 18px, body size, where Newsreader's
+	 * optical sizing sits at its default (its width grows with size, so a
+	 * ratio taken at display size runs wide in body text); ascent and descent
+	 * are the webfont's own metrics divided by size-adjust. Archivo is matched
+	 * at wght 400 / wdth 100: the nameplate's wdth 116–123 cut is wider than any
+	 * system face, so a long heading can still wrap one line later. */
 	--font-family-serif:
-		'Newsreader', 'Newsreader Fallback', 'Georgia', 'Cambria', 'Times New Roman', Times, serif;
+		'Newsreader', 'Newsreader Fallback', 'Newsreader Fallback Times', 'Newsreader Fallback Noto',
+		'Newsreader Fallback DejaVu', 'Georgia', 'Cambria', 'Times New Roman', Times, serif;
 	--font-family-display:
-		'Archivo', 'Archivo Fallback', 'system-ui', 'Segoe UI', 'Helvetica Neue', 'Arial', sans-serif;
+		'Archivo', 'Archivo Fallback', 'Archivo Fallback Arial', 'Archivo Fallback Roboto',
+		'Archivo Fallback DejaVu', 'system-ui', 'Segoe UI', 'Helvetica Neue', 'Arial', sans-serif;
 	--font-family-mono:
-		'Spline Sans Mono', 'Newsreader', 'Spline Sans Mono Fallback', 'SF Mono', 'Consolas', 'Monaco',
-		'Courier New', monospace;
+		'Spline Sans Mono', 'Newsreader', 'Spline Sans Mono Fallback',
+		'Spline Sans Mono Fallback Menlo', 'Spline Sans Mono Fallback Courier', 'SF Mono', 'Consolas',
+		'Monaco', 'Courier New', monospace;
 
 	/* Archivo width-axis presets, one per tier of the display hierarchy in
 	 * DESIGN.md. The nameplate/section heads are set on a wide, heavy cut (a
