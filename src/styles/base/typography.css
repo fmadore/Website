@@ -204,7 +204,7 @@ a:hover:not(:where(.btn)) {
 		.project-prose,
 		.abstract,
 		.apparatus-text,
-		.audio-description,
+		.section-note,
 		.embed-desc
 	)
 	a:not(.btn):not(.no-underline):not(.site-header *) {
@@ -225,7 +225,7 @@ a:hover:not(:where(.btn)) {
 		.project-prose,
 		.abstract,
 		.apparatus-text,
-		.audio-description,
+		.section-note,
 		.embed-desc
 	)
 	a:not(.btn):not(.no-underline):not(.site-header *):is(:hover, :focus-visible) {
@@ -244,7 +244,7 @@ a:hover:not(:where(.btn)) {
 			.project-prose,
 			.abstract,
 			.apparatus-text,
-			.audio-description,
+			.section-note,
 			.embed-desc
 		)
 		a:not(.btn):not(.no-underline):not(.site-header *) {

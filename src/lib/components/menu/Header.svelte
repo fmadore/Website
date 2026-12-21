@@ -250,9 +250,8 @@
 
 	/* The masthead hangs on the page's rail, so it takes the global `.container`
 	 * unaltered rather than declaring a cap and a padding of its own. Those
-	 * overrides put the wordmark 8px inside every page's content at 768/1024/1440
-	 * and 136px outside it above --2xl, where the page took --container-2xl and
-	 * the header stayed capped at --container-xl. One rail, one rule. */
+	 * overrides put the wordmark 8px inside every page's content. One rail, one
+	 * rule. */
 
 	.header-inner {
 		display: flex;

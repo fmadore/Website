@@ -17,6 +17,8 @@ separate data table and no description string. The Gantt's hover list of
 titles is gone with it: a figure's link opens those titles instead.
 -->
 <script lang="ts">
+	import '#styles/components/count-table.css';
+	import CountCell from './CountCell.svelte';
 	import { buildProjectYearMatrix, type ProjectTimelineEntry } from '#lib/utils/vizAggregation.ts';
 	import { periodLabel } from '#lib/utils/projectPeriod.ts';
 
@@ -45,12 +47,6 @@ titles is gone with it: a figure's link opens those titles instead.
 	const matrix = $derived(buildProjectYearMatrix(data));
 	const noun = (n: number) => (n === 1 ? itemSingular : itemPlural);
 
-	/** Ink behind a cell: the cross-tab's ramp and its contrast ceiling. */
-	function ink(n: number): number {
-		if (n === 0 || matrix.maxCell === 0) return 0;
-		return Math.round(8 + (n / matrix.maxCell) * 30);
-	}
-
 	function cellLabel(n: number, project: string, year: number, inPeriod: boolean): string {
 		const where = inPeriod ? 'within the recorded period' : 'outside the recorded period';
 		const when = year > buildYear ? `${year}, forthcoming` : String(year);
@@ -58,12 +54,12 @@ titles is gone with it: a figure's link opens those titles instead.
 	}
 </script>
 
-<div class="matrix-scroll">
-	<table class="project-matrix">
+<div class="count-scroll">
+	<table class="count-table project-matrix">
 		<caption class="sr-only">{caption}</caption>
 		<thead>
 			<tr>
-				<th scope="col" class="matrix-corner">Project</th>
+				<th scope="col" class="count-key matrix-key-col">Project</th>
 				{#each matrix.years as year (year)}
 					<th scope="col" class="matrix-year" class:forthcoming={year > buildYear}>
 						{year}{#if year > buildYear}<span class="sr-only"> (forthcoming)</span>{/if}
@@ -77,9 +73,9 @@ titles is gone with it: a figure's link opens those titles instead.
 		<tbody>
 			{#each matrix.rows as { entry, cells } (entry.name)}
 				<tr>
-					<th scope="row" class="matrix-row">
+					<th scope="row" class="count-key count-row matrix-key-col">
 						{#if rowHref}
-							<a class="matrix-row-link" rel="nofollow" href={rowHref(entry.name)}>{entry.name}</a>
+							<a class="count-row-link" rel="nofollow" href={rowHref(entry.name)}>{entry.name}</a>
 						{:else}
 							{entry.name}
 						{/if}
@@ -90,30 +86,19 @@ titles is gone with it: a figure's link opens those titles instead.
 						<td class="matrix-cell" class:in-period={inPeriod}>
 							{#if n === 0}
 								<span class="sr-only">0</span>
-							{:else if cellHref}
-								<a
-									class="matrix-fill"
-									class:forthcoming={year > buildYear}
-									style="--ink: {ink(n)}%"
-									rel="nofollow"
-									href={cellHref(entry.name, year)}
-									aria-label={cellLabel(n, entry.name, year, inPeriod)}
-								>
-									{n}
-								</a>
 							{:else}
-								<span
-									class="matrix-fill"
-									class:forthcoming={year > buildYear}
-									style="--ink: {ink(n)}%"
-								>
-									{n}
-								</span>
+								<CountCell
+									count={n}
+									max={matrix.maxCell}
+									href={cellHref?.(entry.name, year)}
+									label={cellLabel(n, entry.name, year, inPeriod)}
+									forthcoming={year > buildYear}
+								/>
 							{/if}
 						</td>
 					{/each}
 					<td class="matrix-total">
-						<span class="matrix-total-figure">{entry.items.length}</span>
+						<span class="count-total-figure">{entry.items.length}</span>
 						<span
 							class="hbar"
 							style="--pct: {((entry.items.length / matrix.maxRowTotal) * 100).toFixed(1)}%"
@@ -127,12 +112,14 @@ titles is gone with it: a figure's link opens those titles instead.
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<tfoot>
 			<tr>
-				<th scope="row" class="matrix-row matrix-row--total">All projects</th>
+				<th scope="row" class="count-key count-row count-row--total matrix-key-col">
+					All projects
+				</th>
 				{#each matrix.columnTotals as n, i (matrix.years[i])}
-					<td class="matrix-foot">{n || ''}<span class="sr-only">{n ? '' : '0'}</span></td>
+					<td class="count-foot">{n || ''}<span class="sr-only">{n ? '' : '0'}</span></td>
 				{/each}
 				<td class="matrix-total">
-					<span class="matrix-total-figure">{matrix.total}</span>
+					<span class="count-total-figure">{matrix.total}</span>
 				</td>
 				<td class="matrix-outside">
 					{data.reduce((sum, entry) => sum + entry.outsidePeriod, 0)}
@@ -155,54 +142,11 @@ titles is gone with it: a figure's link opens those titles instead.
 </p>
 
 <style>
-	/*
-	 * Twenty-odd year columns are wider than the reading column on any screen,
-	 * so the table scrolls inside its own box, as the cross-tab does: `contain:
-	 * inline-size` keeps its width out of the box's own, and `position:
-	 * relative` holds the `sr-only` zeros inside the scroll box's clip.
-	 */
-	.matrix-scroll {
-		position: relative;
-		overflow-x: auto;
-		contain: inline-size;
-	}
-
+	/* The shared ledger of figures is count-table.css; what is here is the year
+	 * columns, the period rule and the key that names it. The cells touch, with
+	 * no padding between years, so the rule under them runs unbroken. */
 	.project-matrix {
-		width: 100%;
-		margin: 0;
-		border-collapse: collapse;
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-xs);
-		font-variant-numeric: tabular-nums;
-	}
-
-	/* The document `th`/`td` is a filled band closed by a box edge
-	 * (typography.css); a ledger wants a hairline between entries instead. */
-	.project-matrix th,
-	.project-matrix td {
-		background: transparent;
-		border: 0;
-		border-top: var(--rule-hairline) solid var(--color-hairline);
-		padding: var(--space-1) 0;
-		vertical-align: middle;
-	}
-
-	.project-matrix thead th {
-		border-top: 0;
-		border-bottom: var(--rule-hairline) solid var(--color-hairline);
-		padding-bottom: var(--space-2);
-		vertical-align: bottom;
-	}
-
-	.matrix-corner,
-	.matrix-year,
-	.matrix-total-head {
-		font-size: var(--font-size-2xs);
-		font-weight: var(--font-weight-semibold);
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
-		line-height: var(--line-height-snug);
-		color: var(--color-text-light);
+		--count-cell-pad: var(--space-1) 0;
 	}
 
 	/* A year is four figures: set close, never rotated. */
@@ -216,60 +160,20 @@ titles is gone with it: a figure's link opens those titles instead.
 		color: var(--color-text-muted);
 	}
 
-	.matrix-total-head {
-		text-align: left;
-	}
-
-	/*
-	 * The project: a title, so it takes the document voice, with its period in
-	 * the data voice beneath. The column stays put while the years scroll under
-	 * it, on the page ground so they pass beneath rather than through.
-	 */
-	.project-matrix .matrix-corner,
-	.project-matrix .matrix-row {
-		position: sticky;
-		left: 0;
-		z-index: 1;
+	/* The project, with its period in the data voice beneath. */
+	.matrix-key-col {
 		min-width: 11rem;
 		max-width: 16rem;
 		padding-inline-end: var(--space-md);
-		background: var(--color-background);
-		text-align: left;
 	}
 
 	/* On a phone the sticky column must leave room for the years beside it. */
 	@media (--sm-down) {
-		.project-matrix .matrix-corner,
-		.project-matrix .matrix-row {
+		.matrix-key-col {
 			min-width: 8.5rem;
 			max-width: 8.5rem;
 			padding-inline-end: var(--space-sm);
 		}
-	}
-
-	.matrix-row {
-		font-family: var(--font-family-serif);
-		font-size: var(--font-size-sm);
-		font-weight: var(--font-weight-normal);
-		line-height: var(--line-height-snug);
-		color: var(--color-text-emphasis);
-	}
-
-	.matrix-row-link {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.matrix-row-link:hover {
-		color: var(--color-accent);
-		text-decoration: underline;
-		text-decoration-thickness: var(--border-width-thin);
-		text-underline-offset: 0.2em;
-	}
-
-	.matrix-row-link:focus-visible {
-		outline: var(--focus-outline);
-		outline-offset: var(--focus-outline-offset);
 	}
 
 	.matrix-period {
@@ -281,14 +185,13 @@ titles is gone with it: a figure's link opens those titles instead.
 		color: var(--color-text-light);
 	}
 
-	/*
-	 * The recorded period: a 3px ink rule along the foot of the years it
-	 * covers. The cells touch, so consecutive years draw one unbroken rule.
-	 */
+	/* A figure is a tile inside its year, with a sliver of paper either side. */
 	.matrix-cell {
 		position: relative;
+		padding-inline: var(--space-0-5);
 	}
 
+	/* The recorded period: a 3px ink rule along the foot of the years it covers. */
 	.matrix-cell.in-period::after {
 		content: '';
 		position: absolute;
@@ -298,84 +201,17 @@ titles is gone with it: a figure's link opens those titles instead.
 		background: var(--color-primary);
 	}
 
-	/* A figure is a tile inside its year, with a sliver of paper either side. */
-	.matrix-fill {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-height: var(--space-8);
-		margin-inline: var(--space-0-5);
-		background: color-mix(in srgb, var(--color-primary) var(--ink, 0%), transparent);
-		color: var(--color-text-emphasis);
-		font-weight: var(--font-weight-semibold);
-		text-decoration: none;
-	}
-
-	/* Forthcoming work is drawn in outline, as on the year charts. */
-	.matrix-fill.forthcoming {
-		background: transparent;
-		box-sizing: border-box;
-		border: var(--border-width-thin) solid var(--color-border);
-	}
-
-	a.matrix-fill:hover {
-		outline: var(--focus-outline);
-		outline-offset: var(--focus-outline-inset);
-	}
-
-	a.matrix-fill:focus-visible {
-		outline: var(--focus-outline);
-		outline-offset: var(--focus-outline-inset);
-	}
-
-	@media (--touch) {
-		.matrix-fill {
-			min-height: 44px;
-		}
-	}
-
-	/* Scoped to the table so they outrank its `th`/`td` padding reset. */
-	.project-matrix .matrix-total-head,
-	.project-matrix .matrix-total,
-	.project-matrix .matrix-outside {
+	.matrix-total-head,
+	.matrix-total,
+	.matrix-outside {
 		padding-inline-start: var(--space-md);
 	}
 
-	.project-matrix .matrix-total {
+	.matrix-total {
 		min-width: 7rem;
 	}
 
-	.matrix-total .hbar {
-		display: block;
-		margin-top: var(--space-1);
-	}
-
-	.matrix-total-figure {
-		font-weight: var(--font-weight-semibold);
-		color: var(--color-text-emphasis);
-	}
-
 	.matrix-outside {
-		color: var(--color-text-soft);
-	}
-
-	.project-matrix tfoot th,
-	.project-matrix tfoot td {
-		padding-block: var(--space-2);
-	}
-
-	.matrix-row--total {
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-2xs);
-		font-weight: var(--font-weight-semibold);
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
-		color: var(--color-text-light);
-	}
-
-	.matrix-foot {
-		text-align: center;
-		font-weight: var(--font-weight-semibold);
 		color: var(--color-text-soft);
 	}
 
@@ -415,13 +251,7 @@ titles is gone with it: a figure's link opens those titles instead.
 	}
 
 	@media print {
-		.matrix-scroll {
-			overflow: visible;
-		}
-
-		.matrix-fill,
 		.matrix-cell.in-period::after,
-		.project-matrix .hbar,
 		.matrix-key-rule,
 		.matrix-key-fill {
 			print-color-adjust: exact;

@@ -34,7 +34,8 @@
  *   theme-only changes (e.g. resolved colors read inside the callback) do NOT
  *   retrigger it — recoloring happens via the `onStyleReady` path instead.
  *   A change made while the map is still loading tiles runs at the next
- *   `idle`; only the latest pending change runs.
+ *   `idle`; only the latest pending change runs. It does not run for data
+ *   `onStyleReady` has already drawn, so the first load draws once.
  */
 
 import { untrack } from 'svelte';
@@ -50,6 +51,20 @@ import {
 import { applyBasemapPaint } from '#lib/utils/basemapTheme.ts';
 
 export const MAP_STYLE_TIMEOUT_MS = 15000;
+
+/** Nothing drawn yet: equal to no value `watchData` can return. */
+const NOTHING = Symbol('nothing drawn');
+
+/** Same value, or lists of the same values: `watchData` may build its list anew. */
+function sameData(a: unknown, b: unknown): boolean {
+	if (Object.is(a, b)) return true;
+	return (
+		Array.isArray(a) &&
+		Array.isArray(b) &&
+		a.length === b.length &&
+		a.every((value, i) => Object.is(value, b[i]))
+	);
+}
 
 export interface UseMapLibreOptions {
 	/** Returns the container element (may be undefined during initial render). */
@@ -68,7 +83,10 @@ export interface UseMapLibreOptions {
 	 * theme-driven `setStyle`. Register sources/layers/markers here.
 	 */
 	onStyleReady: (map: MapLibreMap, gl: MapLibreModule) => void;
-	/** Reactive dependency for data updates (e.g. `() => data`). */
+	/**
+	 * Reactive dependency for data updates (e.g. `() => data`, or a list of
+	 * several: `() => [data, mode]`).
+	 */
 	watchData?: () => unknown;
 	/** Runs (untracked) when `watchData()` changes after the map has loaded. */
 	onDataChange?: (map: MapLibreMap, gl: MapLibreModule) => void;
@@ -111,6 +129,14 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 	// The style currently applied to the map; compared against isDark() to
 	// decide when a setStyle is actually needed.
 	let currentThemeIsDark: boolean | null = null;
+	// The data now on the map, so that the data effect, which also runs when the
+	// map finishes loading, does not redraw what `onStyleReady` just drew.
+	let drawnData: unknown = NOTHING;
+	const drawStyle = (m: MapLibreMap, gl: MapLibreModule) =>
+		untrack(() => {
+			drawnData = watchData?.();
+			onStyleReady(m, gl);
+		});
 
 	// Initialization + cleanup. Deliberately tracks only the container — theme
 	// and data are handled by the dedicated effects below, and everything else
@@ -185,7 +211,7 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 					importError = null;
 					isMapLoaded = true;
 					applyBasemapPaint(mapInstance);
-					untrack(() => onStyleReady(mapInstance, gl));
+					drawStyle(mapInstance, gl);
 				});
 
 				mapInstance.on('error', (e) => {
@@ -206,6 +232,7 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 			clearTimeout(styleTimer);
 			isMapLoaded = false;
 			currentThemeIsDark = null;
+			drawnData = NOTHING;
 			onCleanup?.();
 			if (map) {
 				map.remove();
@@ -226,7 +253,7 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 		m.setStyle(dark ? MAP_STYLES.dark : MAP_STYLES.light);
 		const ready = () => {
 			applyBasemapPaint(m);
-			untrack(() => onStyleReady(m, gl));
+			drawStyle(m, gl);
 		};
 		m.once('style.load', ready);
 		return () => {
@@ -244,11 +271,15 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 	// while the table beside it showed the new one. A newer change replaces the
 	// pending one, and the callback reads the data current when it runs.
 	$effect(() => {
-		watchData?.();
+		const data = watchData?.();
 		const m = map;
 		const gl = maplibregl;
-		if (!m || !gl || !isMapLoaded) return;
-		const apply = () => untrack(() => onDataChange?.(m, gl));
+		if (!m || !gl || !isMapLoaded || sameData(data, drawnData)) return;
+		const apply = () =>
+			untrack(() => {
+				drawnData = watchData?.();
+				onDataChange?.(m, gl);
+			});
 		if (m.isStyleLoaded()) {
 			apply();
 			return;

@@ -7,6 +7,7 @@
 	import { createSectionBreadcrumbs } from '#lib/utils/jsonLdSchemas.ts';
 	import ActivityItem from '#lib/components/activities/ActivityItem.svelte';
 	import Pagination from '#lib/components/molecules/Pagination.svelte';
+	import { usePagination } from '#lib/utils/pagination.svelte.ts';
 	import { activityFilters } from '#lib/data/activities/filters.svelte.ts';
 	import FacetCombobox from '#lib/components/entity-index/FacetCombobox.svelte';
 	import EntityFilterSummary from '#lib/components/entity-index/EntityFilterSummary.svelte';
@@ -101,27 +102,21 @@
 	const visibleTags = $derived(visibleFacetOptions(rankedTags, PRIMARY_TAGS, af.tags));
 
 	// --- Type facet (aside): the activity kinds, labelled, with counts over the
-	// filtered set — same convention as the entity-index facet grids. ---
-	const typeOptions = filters.filterOptions.types;
+	// filtered set — same convention as the entity-index facet grids. Ordered by
+	// the log's own tally, commonest first, so the chips hold their places while
+	// their counts follow the filters. ---
+	const typeTally = (type: string) => activities.filter((a) => a.type === type).length;
+	const typeOptions = [...filters.filterOptions.types].sort((a, b) => typeTally(b) - typeTally(a));
 
-	// --- Pagination over the flat filtered list; reset to page 1 on filter change. ---
-	let currentPage = $state(1);
-	$effect(() => {
-		void filtered;
-		currentPage = 1;
-	});
+	const pagination = usePagination(() => filtered, PER_PAGE);
+
 	// The page belongs to the history entry: Back from an activity returns to
 	// it (see /publications); a shared link never carries one.
 	snapshot({
 		id: 'activities-log-page',
-		capture: () => currentPage,
-		restore: (value: number) => {
-			const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-			currentPage = Math.min(Math.max(1, Math.trunc(value) || 1), pages);
-		}
+		capture: () => pagination.page,
+		restore: (value: number) => (pagination.page = value)
 	});
-	const pageStart = $derived((currentPage - 1) * PER_PAGE);
-	const paged = $derived(filtered.slice(pageStart, pageStart + PER_PAGE));
 
 	// Group the current page's entries by year, newest year first, preserving the
 	// store's within-year date order. Each group also reports its total count in
@@ -130,7 +125,7 @@
 		const order: number[] = [];
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local grouping, not reactive state
 		const byYear = new Map<number, ActivitySummary[]>();
-		for (const a of paged) {
+		for (const a of pagination.items) {
 			if (!byYear.has(a.year)) {
 				byYear.set(a.year, []);
 				order.push(a.year);
@@ -162,7 +157,7 @@
 />
 
 <div class="py-8" use:urlFilterSync={{ system: filters, search: filters.search, years: false }}>
-	<div class="max-w-6xl mx-auto activities-page">
+	<div class="activities-page">
 		<!-- HERO — mono log eyebrow (tally + span), Archivo masthead, serif
 		     standfirst, all opened by the 4px rule the two sibling indexes open on.
 		     The year distribution is not drawn here as a bar strip: the aside's
@@ -356,10 +351,10 @@
 					{/each}
 
 					<Pagination
-						page={currentPage}
+						page={pagination.page}
 						perPage={PER_PAGE}
 						total={filtered.length}
-						onchange={(p) => (currentPage = p)}
+						onchange={(p) => (pagination.page = p)}
 						scrollTargetId="activities-log"
 					/>
 				{/if}

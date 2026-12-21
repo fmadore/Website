@@ -9,7 +9,7 @@ test('BibTeX export contains the selected record', async ({ page }) => {
 	await page.goto('/publications/beninese-imam-election-2022');
 	await ready(page);
 	const downloaded = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Download BibTeX', exact: true }).click();
+	await page.getByRole('link', { name: 'Download BibTeX', exact: true }).click();
 	const file = await downloaded;
 	expect(file.suggestedFilename()).toBe('beninese-imam-election-2022.bib');
 	const text = await readFile((await file.path())!, 'utf8');

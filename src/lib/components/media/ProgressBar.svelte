@@ -54,9 +54,11 @@
 	};
 </script>
 
-<div class="progress-container">
+<div class="progress">
+	<span class="time">{formatTime(currentTime)}</span>
 	<div
 		class="progress-bar"
+		style:--progress={duration > 0 ? currentTime / duration : 0}
 		bind:this={progressBar}
 		onclick={handleProgressClick}
 		onkeydown={handleProgressKeydown}
@@ -67,40 +69,43 @@
 		aria-valuemax={duration}
 		aria-valuenow={currentTime}
 		aria-valuetext="{formatTime(currentTime)} of {formatTime(duration)}"
-	>
-		<div class="progress-fill" style:--progress={duration > 0 ? currentTime / duration : 0}></div>
-		<div
-			class="progress-thumb"
-			style="left: {duration > 0 ? (currentTime / duration) * 100 : 0}%"
-		></div>
-	</div>
-	<div class="time-display">
-		<span class="current-time">{formatTime(currentTime)}</span>
-		<span class="duration">{formatTime(duration)}</span>
-	</div>
+	></div>
+	<span class="time">{duration > 0 ? formatTime(duration) : '––:––'}</span>
 </div>
 
 <style>
-	.progress-container {
+	.progress {
+		flex: 1;
+		min-width: 0;
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		margin-bottom: var(--space-4);
+		align-items: center;
+		gap: var(--space-md);
 	}
 
-	/* Flat archival seek bar: ink track, pine fill, square, no glow. */
+	/* The track is drawn inside a taller box, so the target clears 24px while the
+	 * mark stays a rule. */
 	.progress-bar {
 		position: relative;
-		height: var(--space-2);
-		background: color-mix(in srgb, var(--color-text) calc(var(--opacity-15) * 100%), transparent);
-		border-radius: 0;
+		flex: 1;
+		min-width: 0;
+		height: var(--space-6);
 		cursor: pointer;
-		transition: background-color var(--duration-normal) var(--ease-out);
-		overflow: hidden;
 	}
 
-	.progress-bar:hover {
-		background: color-mix(in srgb, var(--color-text) calc(var(--opacity-20) * 100%), transparent);
+	.progress-bar::before,
+	.progress-bar::after {
+		content: '';
+		position: absolute;
+		inset: calc(50% - 2px) 0 auto;
+		height: 4px;
+		background: color-mix(in srgb, var(--color-text) 25%, transparent);
+	}
+
+	/* Pine: the position in the recording is the current thing. */
+	.progress-bar::after {
+		background: var(--color-accent);
+		transform: scaleX(var(--progress));
+		transform-origin: left center;
 	}
 
 	.progress-bar:focus-visible {
@@ -108,90 +113,27 @@
 		outline-offset: var(--focus-outline-offset);
 	}
 
-	.progress-fill {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
-		background: var(--color-accent);
-		border-radius: 0;
-		transform: scaleX(var(--progress));
-		transform-origin: left center;
-		transition: transform var(--duration-instant) ease;
-	}
-
-	.progress-thumb {
-		position: absolute;
-		top: 50%;
-		width: var(--space-3);
-		height: var(--space-3);
-		background: var(--color-accent);
-		border: var(--border-width-medium) solid var(--color-surface-elevated);
-		border-radius: 0;
-		transform: translate(-50%, -50%);
-		opacity: 0;
-		transition:
-			opacity var(--duration-normal) var(--ease-out),
-			transform var(--duration-normal) var(--ease-out);
-	}
-
-	.progress-bar:hover .progress-thumb {
-		opacity: 1;
-		transform: translate(-50%, -50%);
-	}
-
-	.time-display {
-		display: flex;
-		justify-content: space-between;
+	.time {
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-sm);
-		color: var(--color-text-light);
-
-		/* Academic precision aesthetic */
+		font-variant-numeric: tabular-nums;
 		letter-spacing: var(--tracking-figures);
-		font-weight: var(--font-weight-medium);
-
-		/* Enhanced typography */
-		line-height: 1;
-
-		/* No resting dim: at 0.8 the figures fell to 4.06:1 on the surface. */
-		transition: color var(--duration-normal) var(--ease-out);
+		color: var(--color-text-soft);
 	}
 
-	.progress-container:hover .time-display {
-		color: var(--color-text);
-	}
-
-	/* Responsive design */
-	@media (--md) {
-		.progress-container {
-			margin-bottom: var(--space-5);
-		}
-	}
-
-	/* Respect user motion preferences */
-	@media (prefers-reduced-motion: reduce) {
-		.progress-bar,
-		.progress-fill,
-		.progress-thumb {
-			transition: none;
-		}
-	}
-
-	/* High contrast mode support */
-	@media (--high-contrast) {
+	@media (--touch) {
 		.progress-bar {
-			background: color-mix(in srgb, var(--color-text) calc(var(--opacity-50) * 100%), transparent);
+			height: var(--space-11);
+		}
+	}
+
+	@media (--high-contrast) {
+		.progress-bar::before {
+			background: color-mix(in srgb, var(--color-text) 50%, transparent);
 		}
 
-		.progress-fill {
+		.progress-bar::after {
 			background: var(--color-text-emphasis);
 		}
-	}
-
-	/* Dark mode: the pine signal reads bright on the film ground. */
-	:global(html.dark) .progress-fill {
-		background: var(--color-accent);
 	}
 </style>

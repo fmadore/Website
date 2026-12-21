@@ -118,6 +118,15 @@ function truncateText(text: string, maxLength: number = 300): string {
 // ============================================================================
 
 /**
+ * Makes the site-relative `href` and `src` of an HTML body absolute. The site
+ * writes its internal links from the root, and a feed reader has no page to
+ * resolve them against. Protocol-relative addresses are left alone.
+ */
+function absolutiseLinks(html: string, siteUrl: string): string {
+	return html.replace(/\b(href|src)=(["'])\/(?!\/)/g, `$1=$2${siteUrl}/`);
+}
+
+/**
  * Converts an Activity to an RSS item
  */
 export function activityToRSSItem(activity: Activity, siteUrl: string): RSSItem {
@@ -139,7 +148,7 @@ export function activityToRSSItem(activity: Activity, siteUrl: string): RSSItem 
 		guid: `${siteUrl}/activities/${activity.id}`,
 		creators: [author.name],
 		categories: activity.tags || [],
-		content: activity.content
+		content: activity.content && absolutiseLinks(activity.content, siteUrl)
 	};
 }
 

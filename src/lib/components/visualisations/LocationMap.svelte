@@ -24,7 +24,8 @@ shown as markers while preserving the reader's country-shading preference.
 		type CountryBoundaryCollection
 	} from '#lib/utils/choropleth.ts';
 	import { toRgbString } from '#lib/utils/colorContrast.ts';
-	import { prefersReducedMotion, type MapLibreModule } from '#lib/utils/maplibre.ts';
+	import type { MapLibreModule } from '#lib/utils/maplibre.ts';
+	import { prefersReducedMotion } from '#lib/utils/motion.ts';
 	import { useMapLibre } from '#lib/utils/useMapLibre.svelte.ts';
 	import { createContainedPopup } from '#lib/utils/mapPopups.ts';
 	import {
@@ -280,8 +281,13 @@ shown as markers while preserving the reader's country-shading preference.
 		}
 	}
 
+	// The data the camera was last fitted to. A theme swap or a change of view
+	// redraws the same places, and must not throw away the reader's own framing.
+	let fittedData: LocationDatum[] | null = null;
+
 	function fitDataBounds(activeMap: MapLibreMap, gl: MapLibreModule) {
-		if (mappableData.length === 0) return;
+		if (mappableData.length === 0 || fittedData === mappableData) return;
+		fittedData = mappableData;
 		const bounds = new gl.LngLatBounds();
 		for (const datum of mappableData) {
 			const coords = locationCoordinates(datum, precisePoints);
@@ -297,7 +303,7 @@ shown as markers while preserving the reader's country-shading preference.
 	}
 
 	// Add the default proportional-marker view.
-	function addMarkers(fitBounds = true) {
+	function addMarkers() {
 		const activeMap = ml.map;
 		const gl = ml.maplibregl;
 		if (!activeMap || !gl) return;
@@ -363,7 +369,7 @@ shown as markers while preserving the reader's country-shading preference.
 			markers.set(datum.id ?? datum.country, marker);
 		});
 
-		if (fitBounds) fitDataBounds(activeMap, gl);
+		fitDataBounds(activeMap, gl);
 	}
 
 	async function addChoropleth(renderId: number) {
@@ -521,9 +527,10 @@ shown as markers while preserving the reader's country-shading preference.
 			m.on('sourcedata', labelAttributionLinks);
 		},
 		onStyleReady: () => renderMapView(),
-		watchData: () => ({ data, activeViewMode, precisePoints }),
+		watchData: () => [data, activeViewMode, precisePoints],
 		onDataChange: () => renderMapView(),
 		onCleanup: () => {
+			fittedData = null;
 			viewRenderId++;
 			clearActivePopup();
 			clearMarkers();
@@ -892,8 +899,6 @@ shown as markers while preserving the reader's country-shading preference.
 		margin: var(--space-xs) 0 0 0;
 		max-height: 200px;
 		overflow-y: auto;
-		/* Layout formerly inherited from the global panels.css .item-list rule
-		 * (now route-scoped to the panel components). */
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-md);

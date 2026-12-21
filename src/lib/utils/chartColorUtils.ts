@@ -7,7 +7,7 @@
  */
 
 import { getTheme } from '#lib/stores/themeStore.svelte.ts';
-import { contrastRatio, pickContrastColor } from '#lib/utils/colorContrast.ts';
+import { pickContrastColor } from '#lib/utils/colorContrast.ts';
 
 /**
  * Gets the computed value of a CSS custom property from the document root.
@@ -16,7 +16,7 @@ import { contrastRatio, pickContrastColor } from '#lib/utils/colorContrast.ts';
  * @param variableName - CSS variable name (e.g., '--color-primary')
  * @returns The computed value of the CSS variable, or empty string
  */
-export function getCSSVariableValue(variableName: string): string {
+function getCSSVariableValue(variableName: string): string {
 	if (typeof window === 'undefined') return '';
 	const computedStyle = getComputedStyle(document.documentElement);
 	const value = computedStyle.getPropertyValue(variableName).trim();
@@ -68,17 +68,6 @@ export function resolveColor(color: string): string {
 }
 
 /**
- * Checks if the user prefers reduced motion.
- * Useful for disabling chart animations.
- *
- * @returns True if user prefers reduced motion
- */
-export function prefersReducedMotion(): boolean {
-	if (typeof window === 'undefined') return false;
-	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/**
  * Converts a resolved color (hex or rgb) to rgba with the given opacity.
  * Use this instead of CSS color-mix() where a literal colour is needed: an
  * SVG attribute that the PNG export must carry, or a MapLibre paint value.
@@ -115,7 +104,7 @@ const LABEL_INK = '#191509';
 const LABEL_PAPER = '#faf7ef';
 
 /** Contrast-aware label style for text on a computed fill. */
-export interface ContrastLabelStyle {
+interface ContrastLabelStyle {
 	color: string;
 	textBorderColor: string;
 	textBorderWidth: number;
@@ -143,26 +132,20 @@ export function getContrastLabelStyle(fill: string, target: number = 4.5): Contr
 	};
 }
 
-/** Contrast ratio between two resolved colours (re-exported for chart code). */
-export { contrastRatio };
-
 /**
  * Base chart colors from the design system.
  * Fallbacks match the Ink + Signal palette in variables.css: warm paper +
- * ink, one pine (warm teal) accent. `accent`/`highlight` resolve to the
- * pine so the "current / emphasised" series reads as the signal colour.
+ * ink, one pine (warm teal) accent, which the "current / emphasised" series
+ * takes so that it reads as the signal colour. Only the colours a chart or a
+ * map reads are here.
  */
 export const CHART_COLOR_FALLBACKS = {
 	primary: '#191509', // ink (--color-primary) — dominant structural series colour
-	primaryDark: '#0e0b04', // ink-deep (--color-primary-dark)
 	text: '#191509', // ink (--color-text)
 	textLight: '#5c5442', // muted ink (--color-text-light) — 7.0:1 on paper
 	border: '#c9c0aa', // border (--color-border)
 	surface: '#f3eee0', // paper-surface (--color-surface)
-	surfaceRgb: '250, 247, 239', // warm paper #faf7ef (--color-surface-rgb is unset, so this fallback renders)
-	white: '#ffffff',
 	accent: '#1e6a56', // pine — the signal accent (--color-accent)
-	highlight: '#1e6a56', // pine (--color-highlight)
 	// The --sys-viz-* series, resolved from OKLCH to literal hex. Keep in step
 	// with variables.css; designTokenParity.test.ts converts the tokens and
 	// fails if these drift.
@@ -171,7 +154,6 @@ export const CHART_COLOR_FALLBACKS = {
 	sage: '#566c38', // --sys-viz-3 oklch(0.5 0.08 128)
 	slateBlue: '#5584b4', // --sys-viz-2 oklch(0.6 0.09 250)
 	ochre: '#b1864f', // --sys-viz-4 oklch(0.65 0.09 72)
-	umber: '#714a43', // --sys-viz-7 oklch(0.45 0.055 30)
 	fontFamily: "'Spline Sans Mono', 'SF Mono', 'Consolas', monospace"
 } as const;
 
@@ -182,49 +164,39 @@ export const CHART_COLOR_FALLBACKS = {
  * falls through to the daylight record above. The viz series is the reason
  * this exists: `dark.css` re-steps `--sys-viz-*` for the film ground, and a
  * renderer that missed the computed value would otherwise paint the daylight
- * seven on the film ground — the exact regression the midnight step fixes.
+ * series on the film ground — the exact regression the midnight step fixes.
  */
 export const CHART_COLOR_FALLBACKS_DARK: Partial<
 	Record<keyof typeof CHART_COLOR_FALLBACKS, string>
 > = {
 	primary: '#efe7d6', // cream (--color-primary → --sys-color-cream)
-	primaryDark: '#fffdf7', // paper-raised (--color-primary-dark)
 	text: '#efe7d6', // cream (--color-text)
 	textLight: '#b3a88d', // muted cream (--color-text-light)
 	border: '#2a433d', // film border (--color-border)
 	surface: '#0c1e1a', // film-100 (--color-surface)
-	surfaceRgb: '8, 23, 19', // film ground #081713
 	accent: '#4fbb99', // pine-bright (--color-accent)
-	highlight: '#4fbb99', // pine-bright (--color-highlight)
 	plum: '#a185c3', // --sys-viz-6 oklch(0.665 0.095 305)
 	mauve: '#8e516f', // --sys-viz-5 oklch(0.515 0.09 350)
 	sage: '#536d2e', // --sys-viz-3 oklch(0.5 0.095 128)
 	slateBlue: '#5587ba', // --sys-viz-2 oklch(0.61 0.095 250)
-	ochre: '#b68b53', // --sys-viz-4 oklch(0.665 0.09 72)
-	umber: '#965449' // --sys-viz-7 oklch(0.52 0.09 30)
+	ochre: '#b68b53' // --sys-viz-4 oklch(0.665 0.09 72)
 };
 
 /**
  * Type for resolved chart colors
  */
-export interface ResolvedChartColors {
+interface ResolvedChartColors {
 	primary: string;
-	primaryDark: string;
 	text: string;
 	textLight: string;
 	border: string;
 	surface: string;
-	surfaceElevated: string;
-	surfaceRgb: string;
-	white: string;
 	accent: string;
-	highlight: string;
 	plum: string;
 	mauve: string;
 	sage: string;
 	slateBlue: string;
 	ochre: string;
-	umber: string;
 	fontFamily: string;
 	currentTheme: string;
 }
@@ -246,16 +218,11 @@ export function getResolvedChartColors(): ResolvedChartColors {
 			: CHART_COLOR_FALLBACKS;
 	return {
 		primary: getCSSVariableValueWithFallback('--color-primary', fb.primary),
-		primaryDark: getCSSVariableValueWithFallback('--color-primary-dark', fb.primaryDark),
 		text: getCSSVariableValueWithFallback('--color-text', fb.text),
 		textLight: getCSSVariableValueWithFallback('--color-text-light', fb.textLight),
 		border: getCSSVariableValueWithFallback('--color-border', fb.border),
 		surface: getCSSVariableValueWithFallback('--color-surface', fb.surface),
-		surfaceElevated: getCSSVariableValueWithFallback('--color-surface-elevated', fb.surface),
-		surfaceRgb: getCSSVariableValueWithFallback('--color-surface-rgb', fb.surfaceRgb),
-		white: getCSSVariableValueWithFallback('--color-white', fb.white),
 		accent: getCSSVariableValueWithFallback('--color-accent', fb.accent),
-		highlight: getCSSVariableValueWithFallback('--color-highlight', fb.highlight),
 		// Ink + Signal viz companions, read from the OKLCH-anchored --sys-viz-*
 		// tokens so charts recolour with the theme instead of the retired
 		// plum/mauve/sage/slate-blue system hues.
@@ -264,7 +231,6 @@ export function getResolvedChartColors(): ResolvedChartColors {
 		sage: getCSSVariableValueWithFallback('--sys-viz-3', fb.sage),
 		slateBlue: getCSSVariableValueWithFallback('--sys-viz-2', fb.slateBlue),
 		ochre: getCSSVariableValueWithFallback('--sys-viz-4', fb.ochre),
-		umber: getCSSVariableValueWithFallback('--sys-viz-7', fb.umber),
 		// Chart chrome speaks the data voice: Spline Sans Mono.
 		fontFamily: getCSSVariableValueWithFallback('--font-family-mono', fb.fontFamily),
 		// Include theme to make $derived reactive to theme changes

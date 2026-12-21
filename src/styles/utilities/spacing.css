@@ -1,16 +1,5 @@
 /* Spacing utilities - normalized around semantic space tokens */
 
-/* Margin X (left & right) - Most commonly used */
-.mx-auto {
-	margin-left: auto;
-	margin-right: auto;
-}
-
-/* Margin Top - Essential values */
-.mt-4 {
-	margin-top: var(--space-md);
-}
-
 /* Margin Bottom - Most used values */
 .mb-8 {
 	margin-bottom: var(--space-xl);

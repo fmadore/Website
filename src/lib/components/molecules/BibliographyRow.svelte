@@ -211,7 +211,7 @@
 	// proportions under the CSS `width: auto`.
 	function glyphViewBox(name: string): string {
 		const icon = getIcon(name);
-		if (!icon) throw new Error(`BibliographyRow: "${name}" is not registered in icons.ts`);
+		if (!icon) throw new Error(`BibliographyRow: "${name}" is not listed in iconSet.ts`);
 		return `${icon.left} ${icon.top} ${icon.width} ${icon.height}`;
 	}
 </script>

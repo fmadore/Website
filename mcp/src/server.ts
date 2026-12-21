@@ -386,7 +386,7 @@ export function createWebsiteServer(): McpServer {
 		'list_dh_projects',
 		{
 			title: 'List digital humanities projects and software',
-			description: `Digital archives, datasets, tools and standalone applications built by ${author.name}, including the Islam West Africa Collection (IWAC) and open-source desktop applications for researchers, with skills, awards, the article describing each and its published reviews. Each record's \`group\` is 'project' (a digital humanities project) or 'software' (an application, which also carries \`application\`: status, operating system, architectures, licence); pass \`group\` to list one of them. Descriptions and embeds are omitted here; use get_dh_project for those.`,
+			description: `Digital archives, datasets, tools and standalone applications built by ${author.name}, including the Islam West Africa Collection (IWAC) and open-source desktop applications for researchers, with skills, awards, the article describing each and its published reviews. Each record's \`group\` is 'project' (a digital humanities project) or 'software' (an application, which also carries \`application\`: status, operating systems with the processors each supports, licence); pass \`group\` to list one of them. Descriptions and embeds are omitted here; use get_dh_project for those.`,
 			inputSchema: z
 				.object({
 					group: z

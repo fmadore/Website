@@ -66,8 +66,7 @@
 />
 
 <div class="py-8">
-	<div class="max-w-6xl mx-auto">
-		<!-- The section masthead, on the index tier: /teaching is a sibling of
+	<!-- The section masthead, on the index tier: /teaching is a sibling of
 		     /research and /publications and opens on the same rule and the same
 		     display size. The eyebrow states what the page holds, counted off
 		     the dataset the ledger below renders.
@@ -77,126 +76,124 @@
 		     one is exactly the decoration the brief forbids. The empty half of
 		     the hero closes instead — `.page-intro` already caps the standfirst
 		     at `--measure-standfirst`, so the measure is the module's width. -->
-		<PageHeader
-			tier="index"
-			title="Teaching"
-			typeBadgeText="Courses"
-			date="{courses.length} entries"
-		/>
+	<PageHeader
+		tier="index"
+		title="Teaching"
+		typeBadgeText="Courses"
+		date="{courses.length} entries"
+	/>
 
-		<PageIntro>
-			Teaching interests: African History (pre-modern and modern periods), Islam in sub-Saharan
-			Africa, Digital Humanities, West African history.
-		</PageIntro>
+	<PageIntro>
+		Teaching interests: African History (pre-modern and modern periods), Islam in sub-Saharan
+		Africa, Digital Humanities, West African history.
+	</PageIntro>
 
-		<!-- COURSES — a pure ledger: term key + level status left, serif title,
+	<!-- COURSES — a pure ledger: term key + level status left, serif title,
 		     institution and description right, mono syllabus action in the meta
 		     column. The section opens on the 3px rule, which is the page's own
 		     hierarchy: two modules under the masthead, courses then lectures. -->
-		<section class="section section--flush">
-			<div class="section-head">
-				<h2 class="section-title">Courses taught</h2>
-				{#if courses.length > 0}
-					<span class="dateline">
-						{courses.length}
-						{courses.length === 1 ? 'entry' : 'entries'} · {courseSpan}
-					</span>
-				{/if}
-			</div>
+	<section class="section section--flush">
+		<div class="section-head">
+			<h2 class="section-title">Courses taught</h2>
+			{#if courses.length > 0}
+				<span class="dateline">
+					{courses.length}
+					{courses.length === 1 ? 'entry' : 'entries'} · {courseSpan}
+				</span>
+			{/if}
+		</div>
 
-			{#if courses.length === 0}
-				<p class="dateline teaching-empty">No courses on record.</p>
-			{:else}
-				<div class="ledger ledger--ruled course-ledger">
-					{#each courses as course (course.id)}
-						<div class="ledger-row ledger-row--meta">
-							<span class="ledger-key">
-								{course.period ?? course.year}
-								<span class="ledger-status">
-									{course.level}{#if course.sections}
-										· {course.sections}{/if}
-								</span>
+		{#if courses.length === 0}
+			<p class="dateline teaching-empty">No courses on record.</p>
+		{:else}
+			<div class="ledger ledger--ruled course-ledger">
+				{#each courses as course (course.id)}
+					<div class="ledger-row ledger-row--meta">
+						<span class="ledger-key">
+							{course.period ?? course.year}
+							<span class="ledger-status">
+								{course.level}{course.sections ? ` · ${course.sections}` : ''}
 							</span>
+						</span>
 
-							<span class="ledger-content">
-								<span class="ledger-title">{typesetQuotes(course.title)}</span>
-								<span class="course-institution">{course.institution}</span>
-								{#if course.description}
-									<span class="ledger-desc">{course.description}</span>
-								{/if}
-							</span>
+						<span class="ledger-content">
+							<span class="ledger-title">{typesetQuotes(course.title)}</span>
+							<span class="course-institution">{course.institution}</span>
+							{#if course.description}
+								<span class="ledger-desc">{course.description}</span>
+							{/if}
+						</span>
 
-							<span class="ledger-meta">
-								{#if course.syllabusUrl}
-									<!-- eslint-disable svelte/no-navigation-without-resolve -- base-prefixed static asset -->
-									<!-- Named for the record it belongs to: two rows carry the same
+						<span class="ledger-meta">
+							{#if course.syllabusUrl}
+								<!-- eslint-disable svelte/no-navigation-without-resolve -- base-prefixed static asset -->
+								<!-- Named for the record it belongs to: two rows carry the same
 								     visible stamp, and a link list that reads "Syllabus PDF"
 								     twice names neither course. The visible label leads the
 								     accessible name, so speech input still matches it. -->
-									<a
-										class="ledger-action"
-										href={assetHref(course.syllabusUrl)}
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label={`Syllabus PDF: ${course.title} (opens in new tab)`}
-									>
-										Syllabus PDF<span aria-hidden="true">&nbsp;↗</span>
-									</a>
-									<!-- eslint-enable svelte/no-navigation-without-resolve -->
-								{/if}
-							</span>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</section>
+								<a
+									class="ledger-action"
+									href={assetHref(course.syllabusUrl)}
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label={`Syllabus PDF: ${course.title} (opens in new tab)`}
+								>
+									Syllabus PDF<span aria-hidden="true">&nbsp;↗</span>
+								</a>
+								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							{/if}
+						</span>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</section>
 
-		<!-- GUEST LECTURES — the second view of the same section. Indexed by host
+	<!-- GUEST LECTURES — the second view of the same section. Indexed by host
 		     rather than listed: years, institution and count are all counted off
 		     the dataset the full list renders, so the two cannot disagree. -->
-		<section class="section">
-			<div class="section-head">
-				<h2 class="section-title">Guest lectures and workshops</h2>
-				{#if data.lectures.length > 0}
-					<span class="dateline">
-						{data.lectures.length}
-						{data.lectures.length === 1 ? 'entry' : 'entries'} · {lectureSpan}
-					</span>
-				{/if}
+	<section class="section">
+		<div class="section-head">
+			<h2 class="section-title">Guest lectures and workshops</h2>
+			{#if data.lectures.length > 0}
+				<span class="dateline">
+					{data.lectures.length}
+					{data.lectures.length === 1 ? 'entry' : 'entries'} · {lectureSpan}
+				</span>
+			{/if}
+		</div>
+
+		<p class="section-note">
+			Lectures and workshops given in colleagues’ courses, seminars and training programmes, indexed
+			here by host institution.
+		</p>
+
+		{#if hosts.length === 0}
+			<p class="dateline teaching-empty">No guest lectures on record.</p>
+		{:else}
+			<div class="ledger ledger--ruled host-ledger">
+				{#each hosts as host (host.institution)}
+					<div class="ledger-row ledger-row--meta">
+						<span class="ledger-key">
+							{hostPeriod(host)}
+						</span>
+						<span class="ledger-content">
+							<span class="ledger-title">{host.institution}</span>
+						</span>
+						<span class="ledger-meta">
+							{host.count}
+							{host.count === 1 ? 'entry' : 'entries'}
+						</span>
+					</div>
+				{/each}
 			</div>
 
-			<p class="section-note">
-				Lectures and workshops given in colleagues’ courses, seminars and training programmes,
-				indexed here by host institution.
-			</p>
-
-			{#if hosts.length === 0}
-				<p class="dateline teaching-empty">No guest lectures on record.</p>
-			{:else}
-				<div class="ledger ledger--ruled host-ledger">
-					{#each hosts as host (host.institution)}
-						<div class="ledger-row ledger-row--meta">
-							<span class="ledger-key">
-								{hostPeriod(host)}
-							</span>
-							<span class="ledger-content">
-								<span class="ledger-title">{host.institution}</span>
-							</span>
-							<span class="ledger-meta">
-								{host.count}
-								{host.count === 1 ? 'entry' : 'entries'}
-							</span>
-						</div>
-					{/each}
-				</div>
-
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved URL -->
-				<a class="ledger-action ledger-action--standalone" href={guestLecturesHref}>
-					All {data.lectures.length} lectures and workshops <span aria-hidden="true">→</span>
-				</a>
-			{/if}
-		</section>
-	</div>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved URL -->
+			<a class="ledger-action ledger-action--standalone" href={guestLecturesHref}>
+				All {data.lectures.length} lectures and workshops <span aria-hidden="true">→</span>
+			</a>
+		{/if}
+	</section>
 </div>
 
 <style>

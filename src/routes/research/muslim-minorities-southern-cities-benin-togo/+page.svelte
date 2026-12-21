@@ -1,11 +1,12 @@
 <script lang="ts">
 	import ResearchProjectLayout from '#lib/components/research/ResearchProjectLayout.svelte';
-	import { researchProject } from '#lib/data/research/index.ts';
 	import RelevantGrants from '#lib/components/panels/RelevantGrants.svelte';
 	import ItemReference from '#lib/components/reference/ItemReference.svelte';
+
+	let { data } = $props();
 </script>
 
-<ResearchProjectLayout {...researchProject('muslim-minorities-southern-cities-benin-togo')}>
+<ResearchProjectLayout {...data}>
 	<p>
 		Muslims in Benin and Togo rarely make international headlines, except when warnings are issued
 		about jihadist groups from the Sahel region encroaching on the Gulf of Guinea. This project
@@ -44,5 +45,5 @@
 		and belonging in one of the most religiously diverse areas of West Africa.
 	</p>
 
-	<RelevantGrants projectName="Muslim Minorities in Southern Cities of Benin and Togo" />
+	<RelevantGrants grants={data.grants} />
 </ResearchProjectLayout>

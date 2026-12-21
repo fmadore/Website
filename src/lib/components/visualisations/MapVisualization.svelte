@@ -15,13 +15,14 @@
 	import { resolve } from '$app/paths';
 	import { assetHref } from '#lib/utils/paths.ts';
 	import { escapeMapText } from '#lib/utils/locationMapContent.ts';
+	import { markersAtSamePoint } from '#lib/utils/mapPoints.ts';
 	import { getTheme } from '#lib/stores/themeStore.svelte.ts';
 	import {
 		getCSSVariableValueWithFallback,
 		getResolvedChartColors
 	} from '#lib/utils/chartColorUtils.ts';
 	import { toRgbString } from '#lib/utils/colorContrast.ts';
-	import { prefersReducedMotion } from '#lib/utils/maplibre.ts';
+	import { prefersReducedMotion } from '#lib/utils/motion.ts';
 	import { useMapLibre } from '#lib/utils/useMapLibre.svelte.ts';
 	import { createContainedPopup } from '#lib/utils/mapPopups.ts';
 	import type { GeoJSONSource, Popup } from 'maplibre-gl';
@@ -30,22 +31,11 @@
 	// Map configuration props with defaults using Svelte 5 $props() rune
 	let {
 		markersData = [],
-		initialView = [20, 0] as [number, number],
-		initialZoom = 2,
-		maxZoom = 19,
-		preferDarkMode = null as boolean | null,
-		showLegend = false,
-		noun = 'talk'
+		showLegend = false
 	}: {
 		markersData?: MarkerData[];
-		initialView?: [number, number];
-		initialZoom?: number;
-		maxZoom?: number;
-		preferDarkMode?: boolean | null;
 		/** When true, renders a colour legend for the activity-type markers. */
 		showLegend?: boolean;
-		/** Reader-facing noun for the honest state when the map cannot load. */
-		noun?: string;
 	} = $props();
 
 	const SOURCE_ID = 'activities';
@@ -93,12 +83,6 @@
 	// State
 	let activePopup: Popup | null = null;
 
-	// Derived value for dark mode detection - reactive to theme store changes
-	let darkModeDetected = $derived.by(() => {
-		if (preferDarkMode !== null) return preferDarkMode;
-		return getTheme() === 'dark';
-	});
-
 	// Function to create popup content
 	function createPopupContent(item: MarkerData): string {
 		const linkUrl = resolve('/communications/[id]', { id: item.id });
@@ -117,6 +101,55 @@
 		`;
 	}
 
+	// Several talks given at one place share one point, and no zoom level parts
+	// them: the popup lists them all, as year and title.
+	function createSharedPopupContent(items: MarkerData[]): string {
+		const rows = [...items]
+			.sort((a, b) => (b.year ?? 0) - (a.year ?? 0))
+			.map((item) => {
+				const linkUrl = resolve('/communications/[id]', { id: item.id });
+				return `
+					<li>
+						<a href="${linkUrl}" target="_self" class="map-popup-link">
+							<span class="map-popup-year">${item.year ?? ''}</span>
+							<strong>${escapeMapText(item.title)}</strong>
+						</a>
+					</li>`;
+			})
+			.join('');
+		return `
+			<div class="map-popup-shared">
+				<p class="map-popup-count">${items.length} talks here</p>
+				<ul>${rows}</ul>
+			</div>
+		`;
+	}
+
+	function openPopupAt(id: string) {
+		const map = ml.map;
+		const maplibregl = ml.maplibregl;
+		// Read from the props rather than the rendered feature: a tile rounds its
+		// coordinates, and gives back only the talks it happened to draw.
+		const items = markersAtSamePoint(markersData, id);
+		const [first] = items;
+		if (!map || !maplibregl || !first) return;
+
+		activePopup?.remove();
+		const { longitude, latitude } = first.coordinates;
+		const popup = createContainedPopup(
+			maplibregl,
+			map,
+			mapContainer,
+			{ lngLat: [longitude, latitude], className: 'map-popup', offset: 12, maxWidth: '280px' },
+			items.length === 1 ? createPopupContent(first) : createSharedPopupContent(items)
+		);
+		popup.on('close', () => {
+			if (activePopup === popup) activePopup = null;
+		});
+		popup.addTo(map);
+		activePopup = popup;
+	}
+
 	// Build a GeoJSON FeatureCollection from marker data.
 	function buildFeatureCollection(data: MarkerData[]): GeoJSON.FeatureCollection {
 		return {
@@ -131,12 +164,9 @@
 					},
 					properties: {
 						id: item.id,
-						title: item.title,
-						// Nulls are safer than undefined here: MapLibre's GeoJSON worker
+						// Null is safer than undefined here: MapLibre's GeoJSON worker
 						// drops properties with undefined values, which breaks `['get', ...]`.
-						year: item.year ?? null,
-						activityType: item.activityType ?? null,
-						image: item.image ?? null
+						activityType: item.activityType ?? null
 					}
 				}))
 		};
@@ -249,11 +279,11 @@
 	let interactionsBound = false;
 	function bindLayerInteractions() {
 		const map = ml.map;
-		const maplibregl = ml.maplibregl;
-		if (!map || !maplibregl || interactionsBound) return;
+		if (!map || interactionsBound) return;
 		interactionsBound = true;
 
-		// Cluster click: smoothly zoom to the expansion level.
+		// Cluster click: list the talks if they all share one point, else zoom to
+		// the level that parts them.
 		map.on('click', CLUSTER_LAYER, async (e) => {
 			if (!map) return;
 			const features = map.queryRenderedFeatures(e.point, { layers: [CLUSTER_LAYER] });
@@ -264,6 +294,13 @@
 			const source = map.getSource(SOURCE_ID) as GeoJSONSource | undefined;
 			if (!source) return;
 			try {
+				const count = Number(feature.properties?.point_count ?? 0);
+				const leaves = await source.getClusterLeaves(clusterId, count, 0);
+				const id = String(leaves[0]?.properties?.id);
+				if (markersAtSamePoint(markersData, id).length === leaves.length) {
+					openPopupAt(id);
+					return;
+				}
 				const zoom = await source.getClusterExpansionZoom(clusterId);
 				map.easeTo({
 					center: feature.geometry.coordinates as [number, number],
@@ -275,40 +312,11 @@
 			}
 		});
 
-		// Unclustered point click: open a popup anchored at the feature.
+		// Unclustered point click. Past the clustering zoom, talks at one place are
+		// drawn on top of one another, so the topmost stands for them all.
 		map.on('click', POINT_LAYER, (e) => {
-			if (!map || !maplibregl) return;
-			const feature = e.features?.[0];
-			if (!feature || feature.geometry.type !== 'Point') return;
-
-			const coords = (feature.geometry.coordinates as [number, number]).slice() as [number, number];
-			const props = feature.properties ?? {};
-			const item: MarkerData = {
-				id: String(props.id),
-				title: String(props.title),
-				coordinates: { longitude: coords[0], latitude: coords[1] },
-				year: typeof props.year === 'number' ? props.year : undefined,
-				activityType: typeof props.activityType === 'string' ? props.activityType : undefined,
-				image: typeof props.image === 'string' ? props.image : undefined
-			};
-
-			if (activePopup) {
-				activePopup.remove();
-				activePopup = null;
-			}
-
-			const popup = createContainedPopup(
-				maplibregl,
-				map,
-				mapContainer,
-				{ lngLat: coords, className: 'map-popup', offset: 12, maxWidth: '280px' },
-				createPopupContent(item)
-			);
-			popup.on('close', () => {
-				if (activePopup === popup) activePopup = null;
-			});
-			popup.addTo(map);
-			activePopup = popup;
+			const id = e.features?.[0]?.properties?.id;
+			if (id !== undefined) openPopupAt(String(id));
 		});
 
 		// Cursor feedback.
@@ -322,7 +330,11 @@
 		}
 	}
 
-	// Push data into the existing source + fit the camera.
+	// The data the camera was last fitted to: a theme swap redraws the same talks
+	// and must not throw away the reader's own framing.
+	let fittedData: MarkerData[] | null = null;
+
+	// Push data into the existing source + fit the camera to new data.
 	function pushMarkersToSource(data: MarkerData[]) {
 		const map = ml.map;
 		const maplibregl = ml.maplibregl;
@@ -338,7 +350,8 @@
 		source.setData(buildFeatureCollection(data));
 
 		const validPoints = data.filter((item) => item.coordinates);
-		if (validPoints.length === 0) return;
+		if (validPoints.length === 0 || fittedData === data) return;
+		fittedData = data;
 
 		const bounds = new maplibregl.LngLatBounds();
 		validPoints.forEach((item) => {
@@ -362,15 +375,15 @@
 	const ml = useMapLibre({
 		getContainer: () => mapContainer,
 		getMapOptions: () => ({
-			center: [initialView[1] ?? 0, initialView[0] ?? 20],
-			zoom: initialZoom ?? 2,
-			maxZoom: maxZoom ?? 19,
+			center: [0, 20],
+			zoom: 2,
+			maxZoom: 19,
 			minZoom: 1,
 			// The credits stay open as a line of text rather than folding into
 			// an "i" on narrow plates: they are a licence requirement.
 			attributionControl: { compact: false }
 		}),
-		isDark: () => darkModeDetected,
+		isDark: () => getTheme() === 'dark',
 		onStyleReady: () => {
 			setupClusterLayers();
 			pushMarkersToSource(markersData);
@@ -379,6 +392,7 @@
 		onDataChange: () => pushMarkersToSource(markersData),
 		onCleanup: () => {
 			interactionsBound = false;
+			fittedData = null;
 			if (activePopup) {
 				activePopup.remove();
 				activePopup = null;
@@ -392,7 +406,7 @@
 	{#if importError}
 		<div class="state-note map-state-note" role="status">
 			<span class="dateline">Map unavailable</span>
-			<p>The map could not be loaded. The {noun} records on this page are unaffected.</p>
+			<p>The map could not be loaded. The talk records on this page are unaffected.</p>
 			<RecoveryActions retry={ml.retry} label="Retry map" />
 		</div>
 	{/if}
@@ -452,16 +466,6 @@
 	:global(.maplibregl-ctrl-bottom-right),
 	:global(.maplibregl-ctrl-bottom-left) {
 		z-index: calc(var(--z-above) + 7) !important;
-	}
-
-	/* Hide map elements when mobile menu is open */
-	:global(body.mobile-menu-open .map-container) {
-		z-index: var(--z-base);
-	}
-
-	:global(body.mobile-menu-open .maplibregl-ctrl),
-	:global(body.mobile-menu-open .maplibregl-popup) {
-		visibility: hidden !important;
 	}
 
 	/* Marker-colour legend (shown on the conference-activity map). Flat
@@ -541,11 +545,6 @@
 		}
 	}
 
-	/* Hide legend while the mobile menu is open (consistent with other overlays). */
-	:global(body.mobile-menu-open) .map-legend {
-		visibility: hidden;
-	}
-
 	/* The honest state fills the plate the map would have occupied; the panel
 	 * itself is the shared `.state-note` idiom (ink-signal.css). A failed fetch
 	 * is not the reader's mistake, so it is set in apparatus ink, not danger. */
@@ -568,6 +567,8 @@
 		overflow: hidden;
 		max-height: calc(100% - var(--space-4));
 		border: var(--border-width-thin) solid var(--color-border);
+		/* MapLibre sets its own sans; a title is the document voice. */
+		font-family: var(--font-family-serif);
 	}
 
 	:global(.map-popup .maplibregl-popup-tip) {
@@ -617,6 +618,7 @@
 	}
 
 	:global(.map-popup .map-popup-link strong) {
+		font-weight: var(--font-weight-medium);
 		color: var(--color-primary);
 	}
 
@@ -629,6 +631,40 @@
 		font-size: 0.9em;
 		opacity: 0.85;
 		color: var(--color-text-light);
+	}
+
+	/* Several talks at one point: a small ledger, year then title. */
+	:global(.map-popup .map-popup-shared) {
+		padding: var(--space-2) var(--space-3);
+		font-size: var(--font-size-sm);
+		line-height: var(--line-height-normal);
+	}
+
+	:global(.map-popup .map-popup-count) {
+		margin: 0;
+		padding-right: var(--space-6);
+		padding-bottom: var(--space-2);
+		font-family: var(--font-family-mono);
+		font-size: var(--font-size-xs);
+		color: var(--color-text-light);
+	}
+
+	:global(.map-popup .map-popup-shared ul) {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	:global(.map-popup .map-popup-shared li) {
+		margin: 0;
+		border-top: var(--rule-hairline) solid var(--color-hairline);
+	}
+
+	:global(.map-popup .map-popup-shared .map-popup-link) {
+		display: grid;
+		grid-template-columns: 4ch 1fr;
+		gap: var(--space-3);
+		padding: var(--space-2) 0;
 	}
 
 	/* Dark mode adjustments for popup tip */

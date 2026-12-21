@@ -17,8 +17,6 @@ import { buildResearchProjectJsonLd } from '#lib/utils/entityJsonLd.ts';
 import { combineSchemas, createMonetaryGrantSchemas } from '#lib/utils/jsonLdSchemas.ts';
 import { siteUrl } from '#lib/utils/siteHelpers.ts';
 
-export const RESEARCH_PROJECT_SCRIPT_ID = 'research-project-json-ld';
-
 type ProjectRecord = Parameters<typeof buildResearchProjectJsonLd>[0] &
 	Pick<ResearchProject, 'projectName'>;
 

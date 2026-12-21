@@ -166,7 +166,7 @@ test('the project matrix sets each project against its years and opens the work'
 		expect(await table.locator('td.in-period').count()).toBeGreaterThan(0);
 
 		// A figure opens the index filtered to its project and year.
-		const href = await table.locator('a.matrix-fill').first().getAttribute('href');
+		const href = await table.locator('a.count-fill').first().getAttribute('href');
 		const query = new URL(href!, 'https://example.org/').searchParams;
 		expect(query.get('project')).toBeTruthy();
 		expect(query.get('year_min')).toBe(query.get('year_max'));
@@ -193,7 +193,7 @@ test('tags by period set each tag against the periods of the record', async ({ p
 		expect(await table.locator('tbody tr').count()).toBeGreaterThan(5);
 
 		// A figure opens the index filtered to its tag and period.
-		const href = await table.locator('a.crosstab-fill').first().getAttribute('href');
+		const href = await table.locator('a.count-fill').first().getAttribute('href');
 		const query = new URL(href!, 'https://example.org/').searchParams;
 		expect(query.get('tag')).toBeTruthy();
 		expect(Number(query.get('year_max'))).toBeGreaterThanOrEqual(Number(query.get('year_min')));
@@ -240,7 +240,7 @@ test('countries studied and citations by work render on publication visualisatio
 	const table = citations.getByRole('table');
 	await expect(table).toBeVisible();
 	expect(await table.locator('tbody tr').count()).toBeGreaterThan(10);
-	const firstWorkHref = await table.locator('a.crosstab-row-link').first().getAttribute('href');
+	const firstWorkHref = await table.locator('a.count-row-link').first().getAttribute('href');
 	expect(firstWorkHref).toMatch(/\/publications\/[^/]+$/);
 });
 

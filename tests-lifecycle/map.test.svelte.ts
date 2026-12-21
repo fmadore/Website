@@ -85,6 +85,24 @@ it('updates data and theme without rebuilding, and removes pending style listene
 	expect(mocks.load).toHaveBeenCalledOnce();
 });
 
+it('draws once per load and per theme swap, and again only for new data', async () => {
+	const s = setup();
+	await vi.waitFor(() => expect(s.hook.map).not.toBeNull());
+	s.handlers.get('load')!();
+	flushSync();
+	expect(s.styleReady).toHaveBeenCalledOnce();
+	expect(s.dataChanged).not.toHaveBeenCalled();
+	s.state.dark = true;
+	flushSync();
+	s.handlers.get('style.load')!();
+	flushSync();
+	expect(s.styleReady).toHaveBeenCalledTimes(2);
+	expect(s.dataChanged).not.toHaveBeenCalled();
+	s.state.data = 2;
+	flushSync();
+	expect(s.dataChanged).toHaveBeenCalledOnce();
+});
+
 it('defers a data change made while tiles load to the next idle, keeping only the latest', async () => {
 	const s = setup();
 	await vi.waitFor(() => expect(s.hook.map).not.toBeNull());

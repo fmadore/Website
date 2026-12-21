@@ -1,10 +1,11 @@
 <script lang="ts">
 	import ResearchProjectLayout from '#lib/components/research/ResearchProjectLayout.svelte';
-	import { researchProject } from '#lib/data/research/index.ts';
 	import ItemReference from '#lib/components/reference/ItemReference.svelte';
+
+	let { data } = $props();
 </script>
 
-<ResearchProjectLayout {...researchProject('digital-research-environment')}>
+<ResearchProjectLayout {...data}>
 	<p>
 		The Digital Research Environment (DRE) is the digital infrastructure unit of the <a
 			href="https://www.africamultiple.uni-bayreuth.de/"

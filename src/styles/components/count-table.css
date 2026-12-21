@@ -1,0 +1,171 @@
+/*
+ * COUNT TABLE — a table of counts, each figure printed on a tile whose ink is
+ * its size: projects by year (`ProjectYearMatrix`) and the two-way tallies
+ * (`CrossTabTable`). Imported by those two components rather than bundled
+ * globally. The tile itself is `CountCell`; what is particular to one table
+ * (its column widths, the period rule) stays in its component.
+ *
+ * Set the cell padding with `--count-cell-pad`.
+ */
+
+/*
+ * The table is wider than its column on a phone, and the year matrix wider
+ * than any, so it scrolls inside its own box rather than pushing the page
+ * sideways. `contain: inline-size` keeps the table's width out of the box's
+ * own, and `position: relative` makes the box the containing block of the
+ * `sr-only` zeros in the empty cells: absolutely positioned against the page
+ * instead, they escaped the scroll box's clip and widened the page on a phone.
+ */
+.count-scroll {
+	position: relative;
+	overflow-x: auto;
+	contain: inline-size;
+}
+
+.count-table {
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+	font-family: var(--font-family-mono);
+	font-size: var(--font-size-xs);
+	font-variant-numeric: tabular-nums;
+}
+
+/* The document `th`/`td` is a filled band closed by a box edge
+ * (typography.css); a ledger wants a hairline between entries instead. */
+.count-table th,
+.count-table td {
+	background: transparent;
+	border: 0;
+	border-top: var(--rule-hairline) solid var(--color-hairline);
+	padding: var(--count-cell-pad, var(--space-1));
+	vertical-align: middle;
+}
+
+/* Column heads: data voice, wrapped to the column rather than rotated. */
+.count-table thead th {
+	border-top: 0;
+	border-bottom: var(--rule-hairline) solid var(--color-hairline);
+	padding-bottom: var(--space-2);
+	vertical-align: bottom;
+	font-size: var(--font-size-2xs);
+	font-weight: var(--font-weight-semibold);
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	line-height: var(--line-height-snug);
+	color: var(--color-text-light);
+}
+
+/* Totals close the table, in the data voice, like a ledger's foot. */
+.count-table tfoot th,
+.count-table tfoot td {
+	padding-block: var(--space-2);
+}
+
+/* The key column stays put while the figures scroll under it, on the page
+ * ground so they pass beneath rather than through. */
+.count-table .count-key {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	background: var(--color-background);
+}
+
+/* A row's key is a title (a project, a work, a tag): the document voice. */
+.count-row {
+	font-family: var(--font-family-serif);
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-normal);
+	line-height: var(--line-height-snug);
+	color: var(--color-text-emphasis);
+}
+
+.count-row-link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.count-row-link:hover {
+	color: var(--color-accent);
+	text-decoration: underline;
+	text-decoration-thickness: var(--border-width-thin);
+	text-underline-offset: 0.2em;
+}
+
+.count-row-link:focus-visible {
+	outline: var(--focus-outline);
+	outline-offset: var(--focus-outline-offset);
+}
+
+.count-row--total {
+	font-family: var(--font-family-mono);
+	font-size: var(--font-size-2xs);
+	font-weight: var(--font-weight-semibold);
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--color-text-light);
+}
+
+/*
+ * A figure is a fixed-height tile inside its row, so a key that wraps to three
+ * lines makes the row taller without making its ink heavier. The cell padding
+ * is the gap between tiles.
+ */
+.count-fill {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: var(--space-8);
+	background: color-mix(in srgb, var(--color-primary) var(--ink, 0%), transparent);
+	color: var(--color-text-emphasis);
+	font-weight: var(--font-weight-semibold);
+	text-decoration: none;
+}
+
+/* Forthcoming work is drawn in outline, as on the year charts. */
+.count-fill--forthcoming {
+	background: transparent;
+	box-sizing: border-box;
+	border: var(--border-width-thin) solid var(--color-border);
+}
+
+a.count-fill:hover,
+a.count-fill:focus-visible {
+	outline: var(--focus-outline);
+	outline-offset: var(--focus-outline-inset);
+}
+
+/* A tile is a link, so on a touch screen it takes the 44px floor. */
+@media (--touch) {
+	.count-fill {
+		min-height: 44px;
+	}
+}
+
+/* Row total: the figure, then a bar against the busiest row. */
+.count-total-figure {
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-text-emphasis);
+}
+
+.count-table .hbar {
+	display: block;
+	margin-top: var(--space-1);
+}
+
+.count-foot {
+	text-align: center;
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-text-soft);
+}
+
+@media print {
+	.count-scroll {
+		overflow: visible;
+	}
+
+	.count-fill,
+	.count-table .hbar {
+		print-color-adjust: exact;
+	}
+}

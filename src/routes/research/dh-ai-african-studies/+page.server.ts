@@ -1,5 +1,9 @@
 import { citedReferences } from '#lib/server/references.ts';
+import { researchProjectPage } from '#lib/server/researchProjectPage.ts';
 import type { PageServerLoad } from './$types';
 
-/** The project cites publications and talks inline: send just those entries. */
-export const load: PageServerLoad = citedReferences;
+/** The dossier's rows, and the reference-index entries its prose cites. */
+export const load: PageServerLoad = (event) => ({
+	...citedReferences(event),
+	...researchProjectPage('dh-ai-african-studies')
+});

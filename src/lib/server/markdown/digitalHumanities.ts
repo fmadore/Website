@@ -5,11 +5,7 @@
  */
 import type { DigitalHumanitiesProject } from '#lib/types/digitalHumanities.ts';
 import { author } from '#lib/data/siteConfig.ts';
-import {
-	applicationPlatform,
-	applicationStatusLabel,
-	splitProjectGroups
-} from '#lib/utils/projectGroups.ts';
+import { applicationStatusLabel, splitProjectGroups } from '#lib/utils/projectGroups.ts';
 import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 import { htmlToMarkdown } from './htmlToMarkdown';
 import { bullets, document, entries, fields, inline, link, section } from './markdown';
@@ -54,7 +50,7 @@ function applicationFields(project: DigitalHumanitiesProject): [string, string |
 	const app = project.application;
 	if (!app) return [];
 	return [
-		['Application', inline(applicationPlatform(app))],
+		['Application', inline(app.operatingSystem)],
 		['Status', inline(applicationStatusLabel(app.status))],
 		['Licence', app.licence && inline(app.licence)],
 		[

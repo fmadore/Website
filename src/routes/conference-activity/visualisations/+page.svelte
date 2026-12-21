@@ -1,11 +1,5 @@
 <script lang="ts">
-	import SEO from '#lib/SEO.svelte';
-	import { pageTitle } from '#lib/utils/siteHelpers.ts';
-	import PageHeader from '#lib/components/common/PageHeader.svelte';
-	import PageIntro from '#lib/components/common/PageIntro.svelte';
-	import Breadcrumb from '#lib/components/molecules/Breadcrumb.svelte';
 	import { resolve } from '$app/paths';
-	import { basePrefix } from '#lib/utils/paths.ts';
 	// The charts and networks tally fields, never prose: the committed
 	// projection (no abstracts) carries everything they read, `papers`
 	// included — the co-presenter and institution networks are built from it.
@@ -14,11 +8,6 @@
 		communicationSummariesByType as communicationsByType,
 		communicationSummariesByProject as communicationsByProject
 	} from '#lib/data/communications/summaries.ts';
-	import JsonLd from '#lib/components/common/JsonLd.svelte';
-	import {
-		buildBreadcrumbJsonLd,
-		createSubsectionBreadcrumbs
-	} from '#lib/utils/breadcrumbJsonLd.ts';
 	import RankedBars, { type RankedBarRow } from '#lib/components/visualisations/RankedBars.svelte';
 	import StackedYearBars from '#lib/components/visualisations/StackedYearBars.svelte';
 	import InstitutionNetworkSection from '#lib/components/visualisations/InstitutionNetworkSection.svelte';
@@ -26,27 +15,27 @@
 	import NetworkArcDiagram from '#lib/components/visualisations/NetworkArcDiagram.svelte';
 	import CrossTabTable from '#lib/components/visualisations/CrossTabTable.svelte';
 	import ProjectYearMatrix from '#lib/components/visualisations/ProjectYearMatrix.svelte';
+	import KeyTermsCloud from '#lib/components/visualisations/KeyTermsCloud.svelte';
+	import LanguageShares from '#lib/components/visualisations/LanguageShares.svelte';
+	import VizEmpty from '#lib/components/visualisations/VizEmpty.svelte';
+	import VizPage from '#lib/components/visualisations/VizPage.svelte';
 	import VizSection from '#lib/components/visualisations/VizSection.svelte';
 	import VizDataTable from '#lib/components/visualisations/VizDataTable.svelte';
 	import CollaboratorExplorer from '#lib/components/visualisations/CollaboratorExplorer.svelte';
 	import { buildCommunicationCollaborators } from '#lib/utils/collaboratorAggregation.ts';
-	import ContentsLedger from '#lib/components/common/ContentsLedger.svelte';
 	import {
 		buildLocationData,
 		tallyBy,
 		buildCrossTab,
 		buildTagPeriods,
 		buildProjectTimeline,
-		buildStackedByYear,
-		stackedTableRows
+		buildStackedByYear
 	} from '#lib/utils/vizAggregation.ts';
 	import { allResearchProjects } from '#lib/data/research/index.ts';
 	import { parseProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { CollaboratorLocations } from '#lib/utils/collaboratorLocations.svelte.ts';
 	import LocationMapPlate from '#lib/components/visualisations/LocationMapPlate.svelte';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
-	// Shared page layout for the two visualisation routes.
-	import '#styles/components/viz-page.css';
 	import {
 		buildCommunicationCoPresenterNetwork,
 		buildCooccurrenceNetwork,
@@ -55,52 +44,29 @@
 	import type { NetworkEdgeKind } from '#lib/utils/networkAggregation.ts';
 	import NetworkControls from '#lib/components/visualisations/NetworkControls.svelte';
 	import type { LocationDatum } from '#lib/data/geo.ts';
-	import type { Communication } from '#lib/types/communication.ts';
 	import { author } from '#lib/data/siteConfig.ts';
+	import {
+		arcHeight,
+		countOf,
+		indexLinks,
+		languageShares,
+		locationsCount,
+		networkRoster,
+		numberSections,
+		typeColors,
+		typeLabeller,
+		yearsCovered,
+		yearTableRows
+	} from '#lib/utils/vizPage.ts';
 	import { scaleKeyTerms } from '#lib/utils/keyTerms.ts';
 	import { COMMUNICATION_TYPE_CHART_LABELS } from '#lib/utils/typeUtils.ts';
 
-	// ---------- Shared types for derived data ----------
+	// The talks index, which every ranked row, matrix row and figure links into.
+	const talksIndex = resolve('/conference-activity');
 
-	type LanguageCount = { language: string; count: number };
-
-	// ---------- Helpers ----------
-
-	const formatTypeLabel = (type: string): string =>
-		COMMUNICATION_TYPE_CHART_LABELS[type] ?? type.charAt(0).toUpperCase() + type.slice(1);
-
-	function normaliseLanguages(value: Communication['language']): string[] {
-		if (!value) return [];
-		if (Array.isArray(value)) return value.map((v) => v.trim()).filter(Boolean);
-		return value
-			.split(',')
-			.map((v) => v.trim())
-			.filter(Boolean);
-	}
-
-	// ---------- Derived data for each visualisation ----------
-
-	const communicationTypes = $derived(Object.keys(communicationsByType).sort());
-	const formattedTypes = $derived(communicationTypes.map(formatTypeLabel));
-
-	/**
-	 * Categorical colours for the activity stack, keyed by the same label the
-	 * rows carry. The order is corpus size descending (conference paper, guest
-	 * lecture, workshop, event organised, panel organised, poster, podcast at the
-	 * time of writing), ties broken on the raw type key so a rebuild never
-	 * reshuffles the plate. Seven is the palette's length; anything beyond it
-	 * folds into "Other" inside the chart. This map is the communications' own —
-	 * the publication types are a different entity with a different ranking, and
-	 * sharing one map between them coloured neither honestly.
-	 */
-	const communicationTypeColors = $derived(
-		Object.fromEntries(
-			Object.entries(communicationsByType)
-				.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-				.slice(0, 7)
-				.map(([type], i) => [formatTypeLabel(type), `var(--sys-viz-${i + 1})`])
-		)
-	);
+	const formatTypeLabel = typeLabeller(COMMUNICATION_TYPE_CHART_LABELS);
+	const communicationTypes = Object.keys(communicationsByType).sort();
+	const formattedTypes = communicationTypes.map(formatTypeLabel);
 
 	// 1. Communications per year by type (stacked bar) via the shared aggregator.
 	const perYearStackedData = $derived(
@@ -112,9 +78,6 @@
 		})
 	);
 
-	// The talks index, which every ranked row, matrix row and figure links into.
-	const talksIndex = resolve('/conference-activity');
-
 	// 2. Communications by type, ranked. A ranked bar reads the near-ties a
 	// doughnut hid: two slices at 31.65% and 31.64% are the same arc to the eye.
 	const typeDistribution = $derived<RankedBarRow[]>(
@@ -123,37 +86,13 @@
 				id: type,
 				label: formatTypeLabel(type),
 				value: communicationsByType[type]?.length ?? 0,
-				href: `${talksIndex}?${new URLSearchParams({ type })}`
+				href: links.where({ type })
 			}))
 			.sort((a, b) => b.value - a.value)
 	);
 
-	// 3. Language shares. Communications may declare a single language, a
-	// comma-separated string, or an array — normaliseLanguages flattens all three
-	// before the shared tally.
-	const languageData = $derived<LanguageCount[]>(
-		tallyBy(allCommunications, (comm) => normaliseLanguages(comm.language)).map(
-			({ key, count }) => ({ language: key, count })
-		)
-	);
-
-	/**
-	 * Language shares as `.hbar` proportion rows — the sanctioned proportion
-	 * meter, replacing a two-slice doughnut. A bilingual activity is counted once
-	 * in each language, so the denominator is the language tally rather than the
-	 * activity count.
-	 */
-	const languageShares = $derived.by(() => {
-		const total = languageData.reduce((sum, d) => sum + d.count, 0);
-		if (total === 0) return [];
-		return [...languageData]
-			.sort((a, b) => b.count - a.count || a.language.localeCompare(b.language))
-			.map((d) => ({
-				language: d.language,
-				count: d.count,
-				pct: (d.count / total) * 100
-			}));
-	});
+	// 3. Language shares.
+	const languages = languageShares(allCommunications);
 
 	// 4. Communications by country (horizontal bar).
 	const countryData = $derived<RankedBarRow[]>(
@@ -161,7 +100,7 @@
 			id: key,
 			label: key,
 			value: count,
-			href: `${talksIndex}?${new URLSearchParams({ country: key })}`
+			href: links.where({ country: key })
 		}))
 	);
 
@@ -182,45 +121,21 @@
 			getTags: (item) => item.tags
 		})
 	);
-	const tagPeriodByKey = $derived(new Map(tagPeriods.periods.map((p) => [p.key, p])));
-	const tagHref = (tag: string) => `${talksIndex}?${new URLSearchParams({ tag })}`;
-	const tagPeriodHref = (tag: string, key: string) => {
-		const period = tagPeriodByKey.get(key);
-		const query: Record<string, string> = period
-			? { tag, year_min: String(period.start), year_max: String(period.end) }
-			: { tag };
-		return `${talksIndex}?${new URLSearchParams(query)}`;
-	};
+	const links = $derived(indexLinks(talksIndex, tagPeriods.periods));
 
 	// 7. Co-presenter network — anchored on Frédérick Madore, radiating out to
 	// every co-author, panel participant, and paper author.
 	const copresenterNetwork = $derived(
 		buildCommunicationCoPresenterNetwork(allCommunications, author.name)
 	);
-	const copresenterCount = $derived(
-		copresenterNetwork.nodes.filter((n) => n.kind !== 'center').length
+	const copresenters = $derived(
+		networkRoster(copresenterNetwork, [{ kind: 'peer', label: 'Co-presenter' }])
 	);
-	const copresenterEdgeOptions = $derived(
-		[{ kind: 'peer', label: 'Co-presenter' } as const]
-			.map((o) => ({
-				...o,
-				count: copresenterNetwork.edges.filter((e) => e.kind === o.kind).length
-			}))
-			.filter((o) => o.count > 0)
-	);
-	const copresenterSuggestions = $derived(
-		copresenterNetwork.nodes.filter((n) => n.kind !== 'center').map((n) => n.id)
-	);
+	const copresenterCount = $derived(copresenters.people.length);
 
 	let copresenterTopN = $state(20);
 	let copresenterVisibleKinds = $state<NetworkEdgeKind[]>(['peer']);
 	let copresenterSearch = $state('');
-	// A cap, not a size (VizChartCard): the ledger is as tall as its rows, plus
-	// room for the toolbar and a legend that wraps on a phone; past ~30 rows the
-	// plate scrolls instead.
-	const copresenterArcHeight = $derived(
-		Math.round(Math.min(Math.min(copresenterTopN, copresenterCount) * 24 + 260, 1050))
-	);
 
 	// Institution network: institutions linked when their members appeared in the
 	// same panel, workshop, or event. Small affiliation corpus, so thresholds stay
@@ -248,13 +163,6 @@
 			(comm) => comm.type ?? 'other'
 		)
 	);
-	const projectHref = (project: string) => `${talksIndex}?${new URLSearchParams({ project })}`;
-	const projectTypeHref = (project: string, type: string) =>
-		`${talksIndex}?${new URLSearchParams({ project, type })}`;
-	const projectYearHref = (project: string, year: number) =>
-		`${talksIndex}?${new URLSearchParams({ project, year_min: String(year), year_max: String(year) })}`;
-	const totalProjects = $derived(projectTypeTable.rows.length);
-
 	// 9. Locations map — aggregate communications by country and list the
 	// individual titles (with their city as the subtitle) in the popup.
 	const locationMapData: LocationDatum[] = $derived(
@@ -264,11 +172,8 @@
 			(comm) => ({ id: comm.id, title: comm.title, subtitle: comm.location, type: comm.type })
 		)
 	);
-	const totalMapped = $derived(locationMapData.reduce((sum, loc) => sum + loc.count, 0));
+	const covered = yearsCovered(allCommunications);
 
-	const collaborationYears = $derived(
-		[...new Set(allCommunications.map((talk) => talk.year))].sort((a, b) => b - a)
-	);
 	// The locations section: the dataset toggle, the registries the collaborator
 	// view resolves, and the lazily loaded map (CollaboratorLocations).
 	const locations = new CollaboratorLocations({
@@ -313,12 +218,7 @@
 	 * a reader who wants the number for 2019 reads it rather than hovering for
 	 * it, and the two can never disagree.
 	 */
-	const perYearTableRows = $derived(
-		stackedTableRows(perYearStackedData, formattedTypes).map((row) => ({
-			...row,
-			label: Number(row.label) > buildYear ? `${row.label} (forthcoming)` : row.label
-		}))
-	);
+	const perYearTableRows = $derived(yearTableRows(perYearStackedData, formattedTypes, buildYear));
 
 	/*
 	 * The map plate, loaded when it is about to be read — the same gate the
@@ -335,161 +235,102 @@
 
 	// ---------- The record, in numbers ----------
 
-	const activityYears = $derived(allCommunications.map((comm) => comm.year));
-	const firstYear = $derived(Math.min(...activityYears));
-	const lastYear = $derived(Math.max(...activityYears));
-	const yearSpan = $derived(lastYear - firstYear + 1);
-
-	type CorpusStat = { label: string; value: string; accent?: boolean };
-
-	const corpusStats = $derived<CorpusStat[]>([
-		{ label: 'Talks', value: String(allCommunications.length), accent: true },
-		{ label: 'Years covered', value: `${firstYear}–${lastYear}` },
-		{ label: 'Countries', value: String(countryData.length) },
-		{ label: 'Co-presenters', value: String(copresenterCount) },
-		{ label: 'Institutions', value: String(institutionNetwork.nodes.length) },
-		{ label: 'Research projects', value: String(totalProjects) }
+	const figures = $derived([
+		{ label: 'Talks', value: allCommunications.length },
+		{ label: 'Years covered', value: `${covered.first}–${covered.last}` },
+		{ label: 'Countries', value: countryData.length },
+		{ label: 'Co-presenters', value: copresenterCount },
+		{ label: 'Institutions', value: institutionNetwork.nodes.length },
+		{ label: 'Research projects', value: projectTypeTable.rows.length }
 	]);
 
 	// ---------- Section register ----------
-
-	/** `12 talks`, or an empty string when there is nothing to count. */
-	const countOf = (n: number, singular: string, plural = `${singular}s`) =>
-		n > 0 ? `${n} ${n === 1 ? singular : plural}` : '';
 
 	/**
 	 * One entry per section, in page order. `ContentsLedger` renders it as the
 	 * contents ledger and each entry is spread into its own `VizSection`, so the
 	 * ledger and the section heads can never drift apart.
 	 */
-	const sections = $derived({
-		perYear: {
-			id: 'per-year',
-			no: '§ 1',
-			title: 'Talks per year, by type',
-			count: countOf(allCommunications.length, 'talk')
-		},
-		byType: {
-			id: 'by-type',
-			no: '§ 2',
-			title: 'Talks by type',
-			count: countOf(typeDistribution.length, 'type')
-		},
-		languages: {
-			id: 'languages',
-			no: '§ 3',
-			title: 'Talks by language',
-			count: countOf(languageData.length, 'language')
-		},
-		countries: {
-			id: 'countries',
-			no: '§ 4',
-			title: 'Talks by country',
-			count: countOf(countryData.length, 'country', 'countries')
-		},
-		tags: {
-			id: 'tags',
-			no: '§ 5',
-			title: 'Tags, by frequency',
-			count: countOf(tagCounts.length, 'tag')
-		},
-		tagMatrix: {
-			id: 'tag-matrix',
-			no: '§ 6',
-			title: 'Tag co-occurrence matrix',
-			count: countOf(tagNetwork.nodes.length, 'tag')
-		},
-		tagPeriods: {
-			id: 'tags-by-period',
-			no: '§ 7',
-			title: 'Tags by period',
-			count: countOf(tagPeriods.rows.length, 'tag')
-		},
-		copresenters: {
-			id: 'co-presenters',
-			no: '§ 8',
-			title: 'Co-presenter network',
-			count: countOf(copresenterCount, 'co-presenter')
-		},
-		institutions: {
-			id: 'institutions',
-			no: '§ 9',
-			title: 'Institution network',
-			count: countOf(institutionNetwork.nodes.length, 'institution')
-		},
-		projects: {
-			id: 'projects',
-			no: '§ 10',
-			title: 'Talks by research project',
-			count: countOf(totalProjects, 'project')
-		},
-		locations: {
-			id: 'venue-locations',
-			no: '§ 11',
-			title: 'Venue and collaborator locations',
-			count:
-				locations.dataset === 'collaborators'
-					? locations.affiliationStatus === 'ready'
-						? countOf(locations.collaborators.mappedPeople, 'collaborator')
-						: ''
-					: locationMapData.length > 0
-						? `${countOf(locationMapData.length, 'country', 'countries')}, ${countOf(totalMapped, 'talk')}`
-						: ''
-		},
-		timeline: {
-			id: 'project-timeline',
-			no: '§ 12',
-			title: 'Research projects, over time',
-			count: countOf(projectTimelineData.length, 'project')
-		}
-	});
-
-	const contentsItems = $derived(Object.values(sections));
-
-	// ---------- Breadcrumbs + SEO ----------
-
-	const breadcrumbItems = createSubsectionBreadcrumbs(
-		basePrefix(),
-		'Talks & Events',
-		'/conference-activity',
-		'Visualisations',
-		'/conference-activity/visualisations'
+	const sections = $derived(
+		numberSections({
+			perYear: {
+				id: 'per-year',
+				title: 'Talks per year, by type',
+				count: countOf(allCommunications.length, 'talk')
+			},
+			byType: {
+				id: 'by-type',
+				title: 'Talks by type',
+				count: countOf(typeDistribution.length, 'type')
+			},
+			languages: {
+				id: 'languages',
+				title: 'Talks by language',
+				count: countOf(languages.length, 'language')
+			},
+			countries: {
+				id: 'countries',
+				title: 'Talks by country',
+				count: countOf(countryData.length, 'country', 'countries')
+			},
+			tags: {
+				id: 'tags',
+				title: 'Tags, by frequency',
+				count: countOf(tagCounts.length, 'tag')
+			},
+			tagMatrix: {
+				id: 'tag-matrix',
+				title: 'Tag co-occurrence matrix',
+				count: countOf(tagNetwork.nodes.length, 'tag')
+			},
+			tagPeriods: {
+				id: 'tags-by-period',
+				title: 'Tags by period',
+				count: countOf(tagPeriods.rows.length, 'tag')
+			},
+			copresenters: {
+				id: 'co-presenters',
+				title: 'Co-presenter network',
+				count: countOf(copresenterCount, 'co-presenter')
+			},
+			institutions: {
+				id: 'institutions',
+				title: 'Institution network',
+				count: countOf(institutionNetwork.nodes.length, 'institution')
+			},
+			projects: {
+				id: 'projects',
+				title: 'Talks by research project',
+				count: countOf(projectTypeTable.rows.length, 'project')
+			},
+			locations: {
+				id: 'venue-locations',
+				title: 'Venue and collaborator locations',
+				count: locationsCount(locations, locationMapData, 'talk')
+			},
+			timeline: {
+				id: 'project-timeline',
+				title: 'Research projects, over time',
+				count: countOf(projectTimelineData.length, 'project')
+			}
+		})
 	);
-	const breadcrumbJsonLd = $derived(buildBreadcrumbJsonLd(breadcrumbItems));
 </script>
 
-<SEO
-	title={pageTitle('Talks & Events Visualisations')}
+<VizPage
+	title="Talks & Events Visualisations"
 	description="The record of talks and events counted: talks per year and type, languages, countries, tags, co-presenters, institutions and venues."
 	keywords="conferences, presentations, visualisations, co-presenters, research projects, map, Frédérick Madore"
-/>
-
-<JsonLd id="breadcrumb-json-ld-conf-activity-viz" json={breadcrumbJsonLd} />
-<div class="viz-page-container">
-	<Breadcrumb items={breadcrumbItems} />
-	<PageHeader title="Talks & Events Visualisations" />
-
-	<div class="viz-masthead">
-		<PageIntro>
-			The record of talks and events, counted: {allCommunications.length} talks over {yearSpan} years,
-			read by year, type, language, country and collaborator. Every figure below is computed from the
-			same data files that set the index.
-		</PageIntro>
-
-		<aside class="corpus-aside" aria-labelledby="record-in-numbers">
-			<h2 class="rail-label" id="record-in-numbers">The record, in numbers</h2>
-			<div class="stat-ledger">
-				{#each corpusStats as stat (stat.label)}
-					<div class="stat-row">
-						<span>{stat.label}</span>
-						<span class="stat-value" class:stat-value--accent={stat.accent}>{stat.value}</span>
-					</div>
-				{/each}
-			</div>
-		</aside>
-	</div>
-
-	<ContentsLedger items={contentsItems} />
+	index={{ label: 'Talks & Events', path: '/conference-activity' }}
+	breadcrumbJsonLdId="breadcrumb-json-ld-conf-activity-viz"
+	figures={{ id: 'record-in-numbers', title: 'The record, in numbers', rows: figures }}
+	{sections}
+>
+	{#snippet intro()}
+		The record of talks and events, counted: {allCommunications.length} talks over {covered.span} years,
+		read by year, type, language, country and collaborator. Every figure below is computed from the same
+		data files that set the index.
+	{/snippet}
 
 	<VizSection
 		{...sections.perYear}
@@ -502,7 +343,7 @@
 		<StackedYearBars
 			data={perYearStackedData}
 			keys={formattedTypes}
-			colorMap={communicationTypeColors}
+			colorMap={typeColors(communicationsByType, formatTypeLabel)}
 			measure="Talks per year by type"
 			itemSingular="talk"
 			itemPlural="talks"
@@ -532,10 +373,7 @@
 				itemPlural="talks"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No talk types recorded.</p>
-			</div>
+			<VizEmpty>No talk types recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -543,23 +381,10 @@
 		{...sections.languages}
 		description="The share of the record delivered in each language. A talk given in two languages is counted once in each, so the bars are shares of the language tally rather than of the talk count."
 	>
-		{#if languageShares.length > 0}
-			<ul class="proportion-ledger">
-				{#each languageShares as row (row.language)}
-					<li>
-						<div class="proportion-row">
-							<span class="proportion-key">{row.language}</span>
-							<span class="hbar" style="--pct: {row.pct.toFixed(1)}%" aria-hidden="true"></span>
-							<span class="proportion-meta">{row.count} · {Math.round(row.pct)}%</span>
-						</div>
-					</li>
-				{/each}
-			</ul>
+		{#if languages.length > 0}
+			<LanguageShares shares={languages} />
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No languages recorded.</p>
-			</div>
+			<VizEmpty>No languages recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -575,10 +400,7 @@
 				itemPlural="talks"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No countries recorded.</p>
-			</div>
+			<VizEmpty>No countries recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -587,25 +409,13 @@
 		description="The tags assigned to the talks, the sixty most frequent set at a size proportional to the number of talks carrying each. Select a term to open the index filtered to it."
 	>
 		{#if tagTerms.length > 0}
-			<div class="key-terms">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- tag filter URLs -->
-				{#each tagTerms as term (term.word)}
-					<a
-						href={resolve(`/conference-activity?tag=${encodeURIComponent(term.word)}`)}
-						rel="nofollow"
-						style="font-size: {term.size}px;"
-						title={countOf(term.count, 'talk')}
-					>
-						{term.word}
-					</a>
-				{/each}
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</div>
+			<KeyTermsCloud
+				terms={tagTerms}
+				itemSingular="talk"
+				href={(tag) => resolve(`/conference-activity?tag=${encodeURIComponent(tag)}`)}
+			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No tags recorded.</p>
-			</div>
+			<VizEmpty>No tags recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -657,16 +467,13 @@
 				caption="Talks by tag and period of the record, with each tag's total and all talks in each period."
 				rowHeading="Tag"
 				totalLabel="All talks"
-				rowHref={tagHref}
-				cellHref={tagPeriodHref}
+				rowHref={links.tag}
+				cellHref={links.tagPeriod}
 				itemSingular="talk"
 				itemPlural="talks"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No tag is carried by five or more talks.</p>
-			</div>
+			<VizEmpty>No tag is carried by five or more talks.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -674,7 +481,7 @@
 		{...sections.copresenters}
 		description="People who have co-presented, co-organised panels, or contributed papers alongside me, ranked by how many talks we share. The arcs join pairs who appeared together in the same talk. My own link to each of them is a given, so it is not drawn."
 		variant="arc"
-		height="{copresenterArcHeight}px"
+		height={arcHeight(copresenterTopN, copresenterCount)}
 		placeholderHeight="400px"
 		hasData={copresenterCount > 0}
 		empty="No co-presenters recorded."
@@ -686,11 +493,11 @@
 					bind:visibleKinds={copresenterVisibleKinds}
 					bind:searchQuery={copresenterSearch}
 					maxN={copresenterCount}
-					edgeKindOptions={copresenterEdgeOptions}
+					edgeKindOptions={copresenters.layers}
 					searchLabel="Search co-presenters"
 					searchPlaceholder="Type a name…"
 					entityLabel="co-presenters"
-					suggestions={copresenterSuggestions}
+					suggestions={copresenters.people}
 				/>
 			{/if}
 		{/snippet}
@@ -725,16 +532,13 @@
 				rowHeading="Project"
 				totalLabel="All projects"
 				columnLabel={formatTypeLabel}
-				rowHref={projectHref}
-				cellHref={projectTypeHref}
+				rowHref={links.project}
+				cellHref={(project, type) => links.where({ project, type })}
 				itemSingular="talk"
 				itemPlural="talks"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No project data recorded.</p>
-			</div>
+			<VizEmpty>No project data recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -748,7 +552,7 @@
 			collaborators={locations.collaborators}
 			status={locations.affiliationStatus}
 			retry={locations.loadAffiliations}
-			years={collaborationYears}
+			years={covered.years}
 			basePath="/communications"
 			itemLabel="Talks"
 		>
@@ -765,65 +569,13 @@
 				data={projectTimelineData}
 				caption="Talks by research project and year, with each project's recorded period, total, and the talks given outside it."
 				{buildYear}
-				rowHref={projectHref}
-				cellHref={projectYearHref}
+				rowHref={links.project}
+				cellHref={links.projectYear}
 				itemSingular="talk"
 				itemPlural="talks"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No project data recorded.</p>
-			</div>
+			<VizEmpty>No project data recorded.</VizEmpty>
 		{/if}
 	</VizSection>
-</div>
-
-<style>
-	/*
-	 * Page container comes from viz-page.css; section chrome from VizSection;
-	 * the chart plate from VizChartCard. What is local here is the masthead
-	 * apparatus (standfirst beside the stat ledger) and the two typeset views
-	 * that replaced chart libraries: the key-terms cloud and the language
-	 * proportion ledger. Both are kept in step with the publications page.
-	 */
-
-	/* Standfirst left, "the record, in numbers" right — the masthead asserts,
-	   the apparatus reassures. Stacks below --lg. */
-	.viz-masthead {
-		display: grid;
-		gap: var(--space-lg);
-		margin-bottom: var(--space-2xl);
-	}
-
-	@media (--lg) {
-		.viz-masthead {
-			grid-template-columns: 1fr minmax(16rem, 22rem);
-			gap: var(--space-2xl);
-			align-items: start;
-		}
-	}
-
-	.corpus-aside {
-		border-top: var(--rule-hairline) solid var(--color-hairline);
-		padding-top: var(--rule-gap);
-	}
-
-	/* Key-terms cloud. `.key-terms` (ink-signal.css) sets the flow and the
-	   serif; the terms link to the filtered index and take the cloud's resting
-	   ink rather than the link ink. */
-	.key-terms a {
-		color: var(--color-text-soft);
-		text-decoration: none;
-	}
-
-	.key-terms a:hover,
-	.key-terms a:focus-visible {
-		color: var(--color-accent);
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 3px;
-	}
-
-	/* Empty state for the sections that are typeset rather than plated. */
-</style>
+</VizPage>

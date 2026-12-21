@@ -8,6 +8,7 @@
 	import EntityFilterBar from '#lib/components/entity-index/EntityFilterBar.svelte';
 	import EntityFacetGrid from '#lib/components/entity-index/EntityFacetGrid.svelte';
 	import EntityEmptyState from '#lib/components/entity-index/EntityEmptyState.svelte';
+	import YearStrip from '#lib/components/entity-index/YearStrip.svelte';
 	import { snapshot } from '$app/navigation';
 	import { urlFilterSync } from '#lib/actions/urlFilterSync.svelte.ts';
 	import { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
@@ -220,21 +221,7 @@
 			</p>
 		</div>
 
-		<div class="index-hero-bars" aria-hidden="true">
-			<div class="year-bars" style="--year-bars-h: 88px;">
-				{#each yearBars as bar (bar.year)}
-					<span
-						class="year-bar"
-						class:year-bar--current={bar.year === maxYear}
-						style="height: {bar.pct}%"
-						title="{bar.year}: {bar.count} {bar.count === 1 ? 'entry' : 'entries'}"
-					></span>
-				{/each}
-			</div>
-			<div class="year-bars-legend">
-				<span>Entries by year</span>
-			</div>
-		</div>
+		<YearStrip {filters} bars={yearBars} noun={['entry', 'entries']} />
 	</header>
 
 	<EntityFilterBar

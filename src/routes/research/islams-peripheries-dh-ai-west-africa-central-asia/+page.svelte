@@ -1,11 +1,12 @@
 <script lang="ts">
 	import ResearchProjectLayout from '#lib/components/research/ResearchProjectLayout.svelte';
-	import { researchProject } from '#lib/data/research/index.ts';
 	import RelevantGrants from '#lib/components/panels/RelevantGrants.svelte';
 	import { resolve } from '$app/paths';
+
+	let { data } = $props();
 </script>
 
-<ResearchProjectLayout {...researchProject('islams-peripheries-dh-ai-west-africa-central-asia')}>
+<ResearchProjectLayout {...data}>
 	<p>
 		Co-directed with <a
 			href="https://www.zmo.de/en/people/dr-aksana-ismailbekova"
@@ -88,7 +89,5 @@
 		collection that is large, multilingual, and under-described.
 	</p>
 
-	<RelevantGrants
-		projectName="Islam's 'Peripheries': Digital Humanities, Algorithmic Analysis, and AI in West Africa and Central Asia"
-	/>
+	<RelevantGrants grants={data.grants} />
 </ResearchProjectLayout>

@@ -68,6 +68,15 @@ it('falls back to the OS preference when nothing valid is stored', async () => {
 	expect((await boot({ prefersDark: false })).getTheme()).toBe('light');
 });
 
+it('stores nothing until the reader chooses, so the OS keeps deciding', async () => {
+	await boot({ prefersDark: false });
+	expect(saved.has('theme')).toBe(false);
+	vi.resetModules();
+	const store = await boot({ prefersDark: true });
+	expect(store.getTheme()).toBe('dark');
+	expect(saved.has('theme')).toBe(false);
+});
+
 it('toggles, persists, and repaints', async () => {
 	const store = await boot();
 	store.toggleTheme();

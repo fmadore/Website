@@ -89,7 +89,7 @@
 
 	// The dossier plate is the reading column's own width until --md, then a
 	// little over half of it; the ledger entry plates never exceed 176px.
-	const DOSSIER_PLATE_SIZES = '(max-width: 768px) 100vw, 45vw';
+	const DOSSIER_PLATE_SIZES = '(max-width: 768px) 100vw, (max-width: 1279px) 50vw, 642px';
 	const ENTRY_PLATE_SIZES = '(max-width: 768px) 96px, 176px';
 </script>
 
@@ -102,138 +102,136 @@
 />
 
 <div class="py-8">
-	<div class="max-w-6xl mx-auto">
-		<!-- The section masthead: the index tier of the shared PageHeader, so
+	<!-- The section masthead: the index tier of the shared PageHeader, so
 		     /research opens on the same 4px rule, the same Archivo display size
 		     and the same mono eyebrow as /publications, /activities and the rest
 		     of its siblings rather than a tier below them. The eyebrow's figures
 		     are the dataset's own — count and the axis the strip is drawn on. -->
-		<PageHeader
-			tier="index"
-			title="Research"
-			typeBadgeText="Projects"
-			date="{researchProjects.length} entries · {CAREER_START}–{CAREER_END}"
-		/>
+	<PageHeader
+		tier="index"
+		title="Research"
+		typeBadgeText="Projects"
+		date="{researchProjects.length} entries · {CAREER_START}–{CAREER_END}"
+	/>
 
-		<!-- The lede: standfirst left, the period strip beside it rather than
+	<!-- The lede: standfirst left, the period strip beside it rather than
 		     stacked under it, so the masthead block carries the section's one
 		     piece of real data instead of leaving half the page empty. -->
-		<div class="research-lede">
-			<PageIntro>
-				Islam and Muslim societies in francophone West Africa since the 1960s: how youth, women, and
-				religious minorities have shaped activism, the media, and political life. I build the
-				collections I study, analyse them with digital humanities methods, and experiment with AI.
-				That work now reaches Central Asian collections, the research infrastructure of the Africa
-				Multiple Cluster, and the question of what these methods do to African studies.
-			</PageIntro>
+	<div class="research-lede">
+		<PageIntro>
+			Islam and Muslim societies in francophone West Africa since the 1960s: how youth, women, and
+			religious minorities have shaped activism, the media, and political life. I build the
+			collections I study, analyse them with digital humanities methods, and experiment with AI.
+			That work now reaches Central Asian collections, the research infrastructure of the Africa
+			Multiple Cluster, and the question of what these methods do to African studies.
+		</PageIntro>
 
-			<!-- Project-period timeline — one Gantt bar per project across the years.
+		<!-- Project-period timeline — one Gantt bar per project across the years.
 			     Ornamental rather than navigational: every span it draws is printed as
 			     a date in the ledger below, which is why it is hidden from assistive
 			     technology instead of being given labels that would repeat the list. -->
-			<section class="periods" aria-hidden="true">
-				<p class="eyebrow eyebrow--ink periods-label">
-					Project periods · {CAREER_START}–{CAREER_END}
-				</p>
-				<div class="period-bars">
-					{#each timelineBars as bar (bar.title)}
-						<div class="period-track">
-							<span
-								class="period-bar {bar.current ? 'period-bar--current' : ''}"
-								style="left: {bar.left}%; width: {bar.width}%"
-							></span>
-						</div>
-					{/each}
-				</div>
-				<div class="period-legend">
-					<span>{CAREER_START}</span>
-					<span>{CAREER_END}</span>
-				</div>
-			</section>
-		</div>
+		<section class="periods" aria-hidden="true">
+			<p class="eyebrow eyebrow--ink periods-label">
+				Project periods · {CAREER_START}–{CAREER_END}
+			</p>
+			<div class="period-bars">
+				{#each timelineBars as bar (bar.title)}
+					<div class="period-track">
+						<span
+							class="period-bar {bar.current ? 'period-bar--current' : ''}"
+							style="left: {bar.left}%; width: {bar.width}%"
+						></span>
+					</div>
+				{/each}
+			</div>
+			<div class="period-legend">
+				<span>{CAREER_START}</span>
+				<span>{CAREER_END}</span>
+			</div>
+		</section>
+	</div>
 
-		<!-- CURRENT PROJECTS — a broadsheet dossier for the flagship, ruled ledger
+	<!-- CURRENT PROJECTS — a broadsheet dossier for the flagship, ruled ledger
 		     rows for the rest. The section head is what says this work is running,
 		     so no row repeats it as a status stamp. -->
-		{#if leadProject}
-			<section class="section section--flush">
-				<div class="section-head">
-					<h2 class="section-title">
-						{currentProjects.length > 1 ? 'Current projects' : 'Current project'}
-					</h2>
-				</div>
+	{#if leadProject}
+		<section class="section section--flush">
+			<div class="section-head">
+				<h2 class="section-title">
+					{currentProjects.length > 1 ? 'Current projects' : 'Current project'}
+				</h2>
+			</div>
 
-				<article class="dossier">
-					<!-- The plate is a second route to a page the headline and the
+			<article class="dossier">
+				<!-- The plate is a second route to a page the headline and the
 					     action below already link. It stays clickable for the mouse
 					     and is taken out of the accessibility tree and the tab order,
 					     so the destination is announced once, not three times. -->
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
-					<a
-						class="dossier-plate-link"
-						href={resolvePath(`/research/${leadProject.id}`)}
-						tabindex="-1"
-						aria-hidden="true"
-					>
-						<img
-							class="plate dossier-plate"
-							src={leadProject.imageUrl}
-							srcset={leadProject.imageSrcset}
-							sizes={leadProject.imageSrcset ? DOSSIER_PLATE_SIZES : undefined}
-							alt=""
-							width="1280"
-							height="720"
-							loading="lazy"
-							decoding="async"
-						/>
-					</a>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
+				<a
+					class="dossier-plate-link"
+					href={resolvePath(`/research/${leadProject.id}`)}
+					tabindex="-1"
+					aria-hidden="true"
+				>
+					<img
+						class="plate dossier-plate"
+						src={leadProject.imageUrl}
+						srcset={leadProject.imageSrcset}
+						sizes={leadProject.imageSrcset ? DOSSIER_PLATE_SIZES : undefined}
+						alt=""
+						width="1280"
+						height="720"
+						loading="lazy"
+						decoding="async"
+					/>
+				</a>
 
-					<div class="dossier-body">
-						<p class="eyebrow dossier-dateline">
-							<span>{leadProject.period}</span>
-							{#if leadProject.credit}<span class="eyebrow-sep" aria-hidden="true">·</span><span>
-									{leadProject.credit}
-								</span>{/if}
-						</p>
-						<h3 class="dossier-title">
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
-							<a class="link-animated" href={resolvePath(`/research/${leadProject.id}`)}>
-								{leadProject.title}
-							</a>
-						</h3>
-						<p class="dossier-desc">{leadProject.shortDescription}</p>
+				<div class="dossier-body">
+					<p class="eyebrow dossier-dateline">
+						<span>{leadProject.period}</span>
+						{#if leadProject.credit}<span class="eyebrow-sep" aria-hidden="true">·</span><span>
+								{leadProject.credit}
+							</span>{/if}
+					</p>
+					<h3 class="dossier-title">
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
-						<a class="mono-action" href={resolvePath(`/research/${leadProject.id}`)}>
-							View project <span aria-hidden="true">→</span>
+						<a class="link-animated" href={resolvePath(`/research/${leadProject.id}`)}>
+							{leadProject.title}
 						</a>
-					</div>
-				</article>
-
-				{#if otherCurrentProjects.length > 0}
-					<div class="ledger ledger--ruled catalogue">
-						{#each otherCurrentProjects as project (project.id)}
-							{@render entry(project)}
-						{/each}
-					</div>
-				{/if}
-			</section>
-		{/if}
-
-		<!-- CATALOGUE — concluded projects as ruled ledger entries. -->
-		{#if pastProjects.length > 0}
-			<section class="section">
-				<div class="section-head">
-					<h2 class="section-title">Earlier projects</h2>
+					</h3>
+					<p class="dossier-desc">{leadProject.shortDescription}</p>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
+					<a class="mono-action" href={resolvePath(`/research/${leadProject.id}`)}>
+						View project <span aria-hidden="true">→</span>
+					</a>
 				</div>
+			</article>
 
-				<div class="ledger ledger--ruled">
-					{#each pastProjects as project (project.id)}
+			{#if otherCurrentProjects.length > 0}
+				<div class="ledger ledger--ruled catalogue">
+					{#each otherCurrentProjects as project (project.id)}
 						{@render entry(project)}
 					{/each}
 				</div>
-			</section>
-		{/if}
-	</div>
+			{/if}
+		</section>
+	{/if}
+
+	<!-- CATALOGUE — concluded projects as ruled ledger entries. -->
+	{#if pastProjects.length > 0}
+		<section class="section">
+			<div class="section-head">
+				<h2 class="section-title">Earlier projects</h2>
+			</div>
+
+			<div class="ledger ledger--ruled">
+				{#each pastProjects as project (project.id)}
+					{@render entry(project)}
+				{/each}
+			</div>
+		</section>
+	{/if}
 </div>
 
 <!-- One ledger entry, used by both sections so a running project and a concluded
@@ -286,6 +284,7 @@
 	/* The standfirst's own trailing margin would push the strip off the shared
 	 * baseline; the grid owns the interval here. */
 	.research-lede :global(.page-intro) {
+		max-width: var(--measure-prose);
 		margin-bottom: 0;
 	}
 
@@ -319,15 +318,14 @@
 
 	/* Same shape as the masthead eyebrow on the project's own page: period,
 	   then what funds or hosts the work, separated by a mono interpunct. */
+	/* Running text, not a flex row: a long credit then breaks between its own
+	   words instead of dropping whole and leaving the interpunct hanging. */
 	.dossier-dateline {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: var(--space-2);
 		margin-bottom: var(--space-sm);
 	}
 
 	.eyebrow-sep {
+		margin-inline: 0 var(--space-2);
 		color: var(--color-text-muted);
 	}
 

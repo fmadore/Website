@@ -12,6 +12,7 @@
 	import EntityFilterBar from '#lib/components/entity-index/EntityFilterBar.svelte';
 	import EntityFacetGrid from '#lib/components/entity-index/EntityFacetGrid.svelte';
 	import EntityEmptyState from '#lib/components/entity-index/EntityEmptyState.svelte';
+	import YearStrip from '#lib/components/entity-index/YearStrip.svelte';
 	import { onMount } from 'svelte';
 	import { snapshot } from '$app/navigation';
 	import { urlFilterSync } from '#lib/actions/urlFilterSync.svelte.ts';
@@ -101,11 +102,14 @@
 
 	// Upcoming talks surface as their own block only when nothing is narrowing the
 	// list; otherwise they fold back into the main chronological record.
+	// Soonest first, as on the home page: what a reader wants of a programme is
+	// the next date, and the record's newest-first order would print it last.
 	const upcomingCommunications = $derived(
-		sortItems(
-			searchedCommunications.filter((comm) => comm.dateISO && comm.dateISO >= today),
-			activeSort
-		)
+		searchedCommunications
+			.filter((comm) => comm.dateISO && comm.dateISO >= today)
+			.sort((a, b) =>
+				activeSort === 'title' ? a.title.localeCompare(b.title) : a.dateISO.localeCompare(b.dateISO)
+			)
 	);
 	const shouldShowUpcoming = $derived(!anyNarrowing && upcomingCommunications.length > 0);
 
@@ -199,24 +203,7 @@
 			</p>
 		</div>
 
-		<div class="index-hero-bars" aria-hidden="true">
-			<div class="year-bars" style="--year-bars-h: 88px;">
-				{#each yearBars as bar (bar.year)}
-					<span
-						class="year-bar"
-						class:year-bar--current={bar.year === maxYear}
-						style="height: {bar.pct}%"
-						title="{bar.year}: {bar.count} {bar.count === 1 ? 'talk' : 'talks'}"
-					></span>
-				{/each}
-			</div>
-			<!-- The legend names what the bars encode and nothing else: the
-			     eyebrow above already prints the span, and the strip reprinted
-			     its two end years under it. -->
-			<div class="year-bars-legend">
-				<span>Entries by year</span>
-			</div>
-		</div>
+		<YearStrip {filters} bars={yearBars} noun={['talk', 'talks']} />
 	</header>
 
 	{#if rowsPrintDoi}

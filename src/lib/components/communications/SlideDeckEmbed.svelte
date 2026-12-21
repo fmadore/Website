@@ -59,11 +59,11 @@
 	const posterSrc = $derived(resolveImagePath(posterPath, basePrefix()));
 	const posterSrcset = $derived(buildSrcset(posterSrc));
 	// Measured against the detail page's reading column, which is no longer the
-	// full page: the record layout gives the document `--container-lg` minus the
-	// 380px metadata rail and its gutter, so the stage caps near 580px and takes
-	// roughly 90vw once the rail dissolves below --lg. Overstating a slot only
+	// full page: the record layout gives the document the page rail minus the 380px
+	// metadata rail and its gutter, so the stage caps near 804px and takes
+	// roughly 90vw once the metadata rail dissolves below --lg. Overstating a slot only
 	// costs bytes; understating it picks a candidate too small and renders soft.
-	const POSTER_SIZES = '(min-width: 1024px) 580px, 90vw';
+	const POSTER_SIZES = '(min-width: 1280px) 804px, (min-width: 1024px) 548px, 90vw';
 
 	function activate() {
 		loadFailed = false;

@@ -149,128 +149,120 @@ Usage:
 <JsonLd id={jsonLdScriptId} json={jsonLdString} />
 
 <div class="py-8">
-	<div class="record-shell">
-		<!-- Breadcrumb — mono, muted. Deliberate editorial variant of the shared
+	<!-- Breadcrumb — mono, muted. Deliberate editorial variant of the shared
 		     <Breadcrumb> molecule: a back-link ("← Publications") and nothing
 		     else, so it reads as document chrome on the record. It used to carry
 		     the type as a trailing segment, which the masthead eyebrow and the
 		     rail's `Type` row both print already — and a type is not a place.
 		     Breadcrumb JSON-LD still ships above, like every other detail page,
 		     and still ends on the record's own title. -->
-		<nav class="record-breadcrumb" aria-label="Breadcrumb">
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- base-prefixed path -->
-			<a href={section.href} class="record-breadcrumb-link">
-				<span aria-hidden="true">←&nbsp;</span>{section.label}
-			</a>
-		</nav>
+	<nav class="record-breadcrumb" aria-label="Breadcrumb">
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- base-prefixed path -->
+		<a href={section.href} class="record-breadcrumb-link">
+			<span aria-hidden="true">←&nbsp;</span>{section.label}
+		</a>
+	</nav>
 
-		<!-- The whole record is one article: masthead, body column and metadata
+	<!-- The whole record is one article: masthead, body column and metadata
 		     rail. The masthead is a grid child of its own (rather than the first
 		     block of the body column) so that below the two-column breakpoint the
 		     rail's blocks can order themselves against it — plate and Record next
 		     to the title, ahead of the document. -->
-		<article class="record-grid record-grid--rows-{columnRows}">
-			<!-- ═══ MASTHEAD ═══ -->
-			<header class="record-header">
-				{#if eyebrow.length > 0}
-					<p class="eyebrow record-eyebrow">
-						{#each eyebrow as token, index (token.label + index)}
-							{#if index > 0}
-								<span class="record-eyebrow-sep" aria-hidden="true">·</span>
-							{/if}
-							<!-- No whitespace between the mark and the word: a text node there
+	<article class="record-grid record-grid--rows-{columnRows}">
+		<!-- ═══ MASTHEAD ═══ -->
+		<header class="record-header">
+			{#if eyebrow.length > 0}
+				<p class="eyebrow record-eyebrow">
+					{#each eyebrow as token, index (token.label + index)}
+						{#if index > 0}
+							<span class="record-eyebrow-sep" aria-hidden="true">·</span>
+						{/if}
+						<!-- No whitespace between the mark and the word: a text node there
 							     collapses to a mono space on top of the mark's own margin, which
 							     doubled the gap. -->
-							<span class="record-eyebrow-token">
-								{#if token.icon}<Icon
-										icon={token.icon}
-										class="record-eyebrow-icon"
-										aria-hidden="true"
-									/>{/if}{token.label}
-							</span>
-						{/each}
-					</p>
-				{/if}
+						<span class="record-eyebrow-token">
+							{#if token.icon}<Icon
+									icon={token.icon}
+									class="record-eyebrow-icon"
+									aria-hidden="true"
+								/>{/if}{token.label}
+						</span>
+					{/each}
+				</p>
+			{/if}
 
-				<!-- A year range is its own unbreakable run, so a balanced title never
+			<!-- A year range is its own unbreakable run, so a balanced title never
 				     sets "1970–" at a line end with "2023" under it. Text nodes only. -->
-				<h1 class="record-title" lang={titleLang} data-length={titleSize}>
-					{#each titleRuns as run, index (index)}{#if run.nowrap}<span class="record-title-nowrap">
-								{run.text}
-							</span>{:else}{run.text}{/if}{/each}
-				</h1>
+			<h1 class="record-title" lang={titleLang} data-length={titleSize}>
+				{#each titleRuns as run, index (index)}{#if run.nowrap}<span class="record-title-nowrap">
+							{run.text}
+						</span>{:else}{run.text}{/if}{/each}
+			</h1>
 
-				{#if dateline && hasDateline}
-					<!-- The citable facts, in citation order, where the eye already is.
+			{#if dateline && hasDateline}
+				<!-- The citable facts, in citation order, where the eye already is.
 					     The DOI is the one link: the identifier a citation needs. -->
-					<p class="dateline record-dateline">
-						{#each dateline.parts as part, index (index)}{#if index > 0}<span
-									class="record-dateline-sep"
-									aria-hidden="true"
-								>
-									&nbsp;·
-								</span><wbr />
-							{/if}<span class="record-dateline-part">
-								{part}
-							</span>{/each}{#if dateline.doi}{#if dateline.parts.length > 0}<span
-									class="record-dateline-sep"
-									aria-hidden="true"
-								>
-									&nbsp;·
-								</span><wbr />
-							{/if}<ExternalLink class="record-dateline-doi" href="https://doi.org/{dateline.doi}">
-								doi:{dateline.doi}
-							</ExternalLink>{/if}
-					</p>
-				{/if}
-
-				{#if byline}
-					<p class="record-byline">
-						by {byline}{#if bylineSuffix}. {bylineSuffix}{/if}
-					</p>
-				{/if}
-
-				{@render deck?.()}
-			</header>
-
-			<!-- ═══ MAIN COLUMN ═══ -->
-			{#if main}
-				<div class="record-main">
-					{@render main()}
-				</div>
+				<p class="dateline record-dateline">
+					{#each dateline.parts as part, index (index)}{#if index > 0}<span
+								class="record-dateline-sep"
+								aria-hidden="true"
+							>
+								&nbsp;·
+							</span><wbr />
+						{/if}<span class="record-dateline-part">
+							{part}
+						</span>{/each}{#if dateline.doi}{#if dateline.parts.length > 0}<span
+								class="record-dateline-sep"
+								aria-hidden="true"
+							>
+								&nbsp;·
+							</span><wbr />
+						{/if}<ExternalLink class="record-dateline-doi" href="https://doi.org/{dateline.doi}">
+							doi:{dateline.doi}
+						</ExternalLink>{/if}
+				</p>
 			{/if}
 
-			<!-- ═══ ASIDE — THE METADATA RAIL ═══ -->
-			{#if hasRail}
-				<aside class="record-rail">
-					{#if railPrimary}
-						<div class="record-rail-primary">{@render railPrimary()}</div>
-					{/if}
-					{#if railSecondary}
-						<div class="record-rail-secondary">{@render railSecondary()}</div>
-					{/if}
-				</aside>
+			{#if byline}
+				<p class="record-byline">
+					by {byline}{#if bylineSuffix}. {bylineSuffix}{/if}
+				</p>
 			{/if}
 
-			<!-- ═══ SIBLING WORK ═══
+			{@render deck?.()}
+		</header>
+
+		<!-- ═══ MAIN COLUMN ═══ -->
+		{#if main}
+			<div class="record-main">
+				{@render main()}
+			</div>
+		{/if}
+
+		<!-- ═══ ASIDE — THE METADATA RAIL ═══ -->
+		{#if hasRail}
+			<aside class="record-rail">
+				{#if railPrimary}
+					<div class="record-rail-primary">{@render railPrimary()}</div>
+				{/if}
+				{#if railSecondary}
+					<div class="record-rail-secondary">{@render railSecondary()}</div>
+				{/if}
+			</aside>
+		{/if}
+
+		<!-- ═══ SIBLING WORK ═══
 			     A grid child of its own rather than the last block of the body, so
 			     that in a single column it falls past the rail's indexing apparatus
 			     (tags, key terms): the index stays with the record it indexes, and
 			     the rail of sibling work closes the page. -->
-			{#if related}
-				<div class="record-related-block">{@render related()}</div>
-			{/if}
-		</article>
-	</div>
+		{#if related}
+			<div class="record-related-block">{@render related()}</div>
+		{/if}
+	</article>
 </div>
 
 <style>
-	/* Shell caps the whole record at a comfortable reading width. */
-	.record-shell {
-		max-width: var(--container-lg);
-		margin: 0 auto;
-	}
-
 	/* ── Breadcrumb ────────────────────────────────────────────────────────── */
 	.record-breadcrumb {
 		display: flex;

@@ -1,6 +1,6 @@
 <!-- Custom Range Slider Component for Svelte 5 - Panel Style -->
 <script lang="ts">
-	import { targetHandle } from './rangeSliderMath';
+	import { targetHandle, type RangeHandle } from './rangeSliderMath';
 
 	let {
 		min = 0,
@@ -8,10 +8,6 @@
 		step = 1,
 		values = $bindable([min, max]),
 		single = false,
-		pips = false,
-		pipstep = 10,
-		first = undefined,
-		last = undefined,
 		float = false,
 		ariaLabel = undefined,
 		minAriaLabel = 'Minimum value',
@@ -29,10 +25,6 @@
 		 * Used for top-N style controls (`values[1]` is the value).
 		 */
 		single?: boolean;
-		pips?: boolean;
-		pipstep?: number;
-		first?: string;
-		last?: string;
 		float?: boolean;
 		/** Accessible label for the (max) handle. */
 		ariaLabel?: string;
@@ -57,48 +49,23 @@
 		}
 	});
 
-	let sliderRef: HTMLDivElement;
-	let isDragging = $state<'min' | 'max' | null>(null);
+	let trackElement: HTMLDivElement;
+	let dragging = $state<RangeHandle | null>(null);
 	let showFloats = $state({ min: false, max: false });
-
-	// Cleanup effect to ensure no hanging event listeners
-	$effect(() => {
-		return () => {
-			// Reset dragging state on component cleanup
-			isDragging = null;
-			showFloats.min = false;
-			showFloats.max = false;
-		};
-	});
 
 	// Calculate positions as percentages
 	const minPosition = $derived(((values[0] - min) / (max - min)) * 100);
 	const maxPosition = $derived(((values[1] - min) / (max - min)) * 100);
 
-	// Generate pip values for display
-	const pipValues = $derived.by(() => {
-		if (!pips) return [];
-		const pipsArray: number[] = [];
-		for (let i = min; i <= max; i += pipstep) {
-			pipsArray.push(i);
-		}
-		if (!pipsArray.includes(max)) {
-			pipsArray.push(max);
-		}
-		return pipsArray;
-	});
-
+	/** The value under the pointer: the handles travel the track, so it is the scale. */
 	function getValueFromPosition(clientX: number): number {
-		if (!sliderRef) {
-			return min;
-		}
-		const rect = sliderRef.getBoundingClientRect();
+		const rect = trackElement.getBoundingClientRect();
 		const percentage = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
 		const rawValue = min + percentage * (max - min);
 		return Math.round(rawValue / step) * step;
 	}
 
-	function updateValue(type: 'min' | 'max', newValue: number) {
+	function updateValue(type: RangeHandle, newValue: number) {
 		let newValues: [number, number];
 
 		if (type === 'min') {
@@ -107,6 +74,8 @@
 			newValues = [values[0], Math.max(newValue, values[0])];
 		}
 
+		// A drag reports every pixel; only a change of value is a change.
+		if (newValues[0] === values[0] && newValues[1] === values[1]) return;
 		values = newValues;
 
 		// Dispatch change event
@@ -115,74 +84,35 @@
 		}
 	}
 
-	function handleMouseDown(event: MouseEvent, type: 'min' | 'max') {
-		event.preventDefault();
-		isDragging = type;
+	// One path for mouse, pen and touch. Capturing the pointer sends every later
+	// event of the gesture to the handle wherever the pointer goes, and the
+	// capture is released however the gesture ends (lifted, cancelled by the
+	// browser, handle removed), so `lostpointercapture` is the one place a drag
+	// stops: no gesture can leave the handle dragging.
+	function handlePointerDown(event: PointerEvent, type: RangeHandle) {
+		if (event.button !== 0) return;
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		dragging = type;
 		showFloats[type] = float;
-
-		function handleMouseMove(event: MouseEvent) {
-			if (!isDragging || !sliderRef) return;
-			const newValue = getValueFromPosition(event.clientX);
-			updateValue(isDragging, newValue);
-		}
-
-		function handleMouseUp() {
-			isDragging = null;
-			showFloats.min = false;
-			showFloats.max = false;
-			document.removeEventListener('mousemove', handleMouseMove);
-			document.removeEventListener('mouseup', handleMouseUp);
-		}
-
-		document.addEventListener('mousemove', handleMouseMove);
-		document.addEventListener('mouseup', handleMouseUp);
 	}
 
-	function handleTouchStart(event: TouchEvent, type: 'min' | 'max') {
-		event.preventDefault();
-		isDragging = type;
-		showFloats[type] = float;
-
-		function handleTouchMove(event: TouchEvent) {
-			if (!isDragging || !sliderRef) return;
-			const touch = event.touches[0];
-			if (touch) {
-				const newValue = getValueFromPosition(touch.clientX);
-				updateValue(isDragging, newValue);
-			}
-		}
-
-		function handleTouchEnd() {
-			isDragging = null;
-			showFloats.min = false;
-			showFloats.max = false;
-			document.removeEventListener('touchmove', handleTouchMove);
-			document.removeEventListener('touchend', handleTouchEnd);
-		}
-
-		document.addEventListener('touchmove', handleTouchMove, { passive: false });
-		document.addEventListener('touchend', handleTouchEnd);
+	function handlePointerMove(event: PointerEvent, type: RangeHandle) {
+		if (dragging === type) updateValue(type, getValueFromPosition(event.clientX));
 	}
 
-	// Which handle a track interaction drives — see `rangeSliderMath.ts`.
-	const handleFor = (newValue: number) => targetHandle(newValue, values, single);
+	function endDrag() {
+		dragging = null;
+		showFloats.min = false;
+		showFloats.max = false;
+	}
 
+	// A press on the track moves the nearer handle there — see `rangeSliderMath.ts`.
 	function handleTrackClick(event: MouseEvent) {
-		if (isDragging) return;
 		const newValue = getValueFromPosition(event.clientX);
-		updateValue(handleFor(newValue), newValue);
+		updateValue(targetHandle(newValue, values, single), newValue);
 	}
 
-	function handleTrackTouch(event: TouchEvent) {
-		if (isDragging) return;
-		const touch = event.touches[0];
-		if (touch) {
-			const newValue = getValueFromPosition(touch.clientX);
-			updateValue(handleFor(newValue), newValue);
-		}
-	}
-
-	function handleKeyDown(event: KeyboardEvent, type: 'min' | 'max') {
+	function handleKeyDown(event: KeyboardEvent, type: RangeHandle) {
 		let newValue = values[type === 'min' ? 0 : 1];
 
 		switch (event.key) {
@@ -212,14 +142,9 @@
 	}
 </script>
 
-<div class="range-slider" bind:this={sliderRef}>
+<div class="range-slider">
 	<!-- Track -->
-	<div
-		class="range-track"
-		onclick={handleTrackClick}
-		ontouchstart={handleTrackTouch}
-		role="presentation"
-	>
+	<div class="range-track" bind:this={trackElement} onclick={handleTrackClick} role="presentation">
 		<!-- Active range highlight -->
 		<div
 			class="range-highlight"
@@ -227,11 +152,12 @@
 		></div>
 	</div>
 
-	<!-- Min handle (hidden in single mode) -->
+	<!-- Min handle (hidden in single mode). `mousedown` is cancelled so that a drag
+	     neither selects text nor takes focus. -->
 	{#if !single}
 		<div
 			class="range-handle"
-			class:active={isDragging === 'min'}
+			class:active={dragging === 'min'}
 			style="--handle-position: {minPosition / 100}"
 			role="slider"
 			tabindex="0"
@@ -240,8 +166,10 @@
 			aria-valuenow={values[0]}
 			aria-label={minAriaLabel}
 			aria-valuetext={minAriaValueText}
-			onmousedown={(e) => handleMouseDown(e, 'min')}
-			ontouchstart={(e) => handleTouchStart(e, 'min')}
+			onmousedown={(e) => e.preventDefault()}
+			onpointerdown={(e) => handlePointerDown(e, 'min')}
+			onpointermove={(e) => handlePointerMove(e, 'min')}
+			onlostpointercapture={endDrag}
 			onkeydown={(e) => handleKeyDown(e, 'min')}
 			onfocus={() => (showFloats.min = float)}
 			onblur={() => (showFloats.min = false)}
@@ -255,7 +183,7 @@
 	<!-- Max handle -->
 	<div
 		class="range-handle"
-		class:active={isDragging === 'max'}
+		class:active={dragging === 'max'}
 		style="--handle-position: {maxPosition / 100}"
 		role="slider"
 		tabindex="0"
@@ -264,8 +192,10 @@
 		aria-valuenow={values[1]}
 		aria-label={ariaLabel ?? (single ? 'Value' : 'Maximum value')}
 		aria-valuetext={ariaValueText}
-		onmousedown={(e) => handleMouseDown(e, 'max')}
-		ontouchstart={(e) => handleTouchStart(e, 'max')}
+		onmousedown={(e) => e.preventDefault()}
+		onpointerdown={(e) => handlePointerDown(e, 'max')}
+		onpointermove={(e) => handlePointerMove(e, 'max')}
+		onlostpointercapture={endDrag}
 		onkeydown={(e) => handleKeyDown(e, 'max')}
 		onfocus={() => (showFloats.max = float)}
 		onblur={() => (showFloats.max = false)}
@@ -274,25 +204,6 @@
 			<div class="range-float">{values[1]}</div>
 		{/if}
 	</div>
-
-	<!-- Pips -->
-	{#if pips}
-		<div class="range-pips">
-			{#each pipValues as pipValue (pipValue)}
-				{@const pipPosition = ((pipValue - min) / (max - min)) * 100}
-				<div
-					class="pip"
-					class:pip-large={pipValue === min || pipValue === max || pipValue % (pipstep * 2) === 0}
-					style="left: {pipPosition}%"
-				></div>
-				{#if (first === 'label' && pipValue === min) || (last === 'label' && pipValue === max) || pipValue % (pipstep * 2) === 0}
-					<div class="range-label" style="left: {pipPosition}%">
-						{pipValue}
-					</div>
-				{/if}
-			{/each}
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -427,42 +338,6 @@
 		border-top-color: var(--color-primary);
 	}
 
-	.range-pips {
-		position: absolute;
-		top: 100%;
-		left: var(--track-offset);
-		right: var(--track-offset);
-		height: var(--space-5);
-		margin-top: var(--space-2xs);
-	}
-
-	.pip {
-		position: absolute;
-		width: var(--border-width-thin);
-		height: var(--space-xs);
-		background-color: var(--color-text-muted);
-		transform: translateX(-50%);
-		transition: background-color var(--duration-fast) var(--ease-out);
-	}
-
-	.pip.pip-large {
-		height: var(--space-sm);
-		background-color: var(--color-text-light);
-		width: var(--border-width-medium);
-	}
-
-	/* Pip labels — mono figures, the data voice. */
-	.range-label {
-		position: absolute;
-		top: var(--space-xs);
-		transform: translateX(-50%);
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-2xs);
-		font-weight: var(--font-weight-medium);
-		color: var(--color-text-light);
-		white-space: nowrap;
-	}
-
 	/* Dark mode — the bare track carries the microfilm-negative colours below;
 	 * no container to restyle.
 	 *
@@ -478,26 +353,6 @@
 		);
 	}
 
-	:global(html.dark) .pip {
-		background-color: color-mix(
-			in srgb,
-			var(--color-text) calc(var(--opacity-15) * 100%),
-			transparent
-		);
-	}
-
-	:global(html.dark) .pip.pip-large {
-		background-color: color-mix(
-			in srgb,
-			var(--color-text) calc(var(--opacity-30) * 100%),
-			transparent
-		);
-	}
-
-	:global(html.dark) .range-label {
-		color: var(--color-text-muted);
-	}
-
 	/* Responsive design - Mobile first */
 	@media (--sm-down) {
 		.range-slider {
@@ -510,10 +365,6 @@
 		.range-float {
 			font-size: var(--font-size-xs);
 			padding: var(--space-3xs) var(--space-2xs);
-		}
-
-		.range-label {
-			font-size: var(--font-size-xs);
 		}
 	}
 
@@ -543,8 +394,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		.range-slider,
 		.range-track,
-		.range-handle,
-		.pip {
+		.range-handle {
 			transition: none;
 		}
 	}

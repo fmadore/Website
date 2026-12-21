@@ -3,7 +3,7 @@
 	import { compactBody, glyphId } from './glyphPath.ts';
 
 	interface Props {
-		/** Iconify names (`academicons:doi`), each registered by `icons.ts`. */
+		/** Iconify names (`academicons:doi`), each listed in `iconSet.ts`. */
 		icons: readonly string[];
 	}
 
@@ -14,7 +14,7 @@
 	const symbols = $derived(
 		icons.map((name) => {
 			const icon = getIcon(name);
-			if (!icon) throw new Error(`GlyphSprite: "${name}" is not registered in icons.ts`);
+			if (!icon) throw new Error(`GlyphSprite: "${name}" is not listed in iconSet.ts`);
 			return {
 				id: glyphId(name),
 				viewBox: `${icon.left} ${icon.top} ${icon.width} ${icon.height}`,

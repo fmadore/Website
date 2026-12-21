@@ -20,6 +20,7 @@ import { CHART_COLOR_FALLBACKS, CHART_COLOR_FALLBACKS_DARK } from './chartColorU
  *     browser-chrome `theme-color` metas are all written as literals there.
  *   - `scripts/generate/generate-pwa-icons.mjs` — the icon art is rasterised by sharp
  *     from an inline SVG, with no document to read tokens from.
+ *   - `scripts/lib/og-card.mjs` — the social cards, rasterised the same way.
  *
  * Every one of them is a legitimate duplicate, and one has silently fallen
  * behind before: `--sys-color-ink-faint` was darkened to meet 4.5:1 and the
@@ -163,13 +164,11 @@ describe('PDF CV tokens match variables.css', () => {
 describe('chart colour fallbacks match variables.css', () => {
 	const mapping: [keyof typeof CHART_COLOR_FALLBACKS, string][] = [
 		['primary', '--color-primary'],
-		['primaryDark', '--color-primary-dark'],
 		['text', '--color-text'],
 		['textLight', '--color-text-light'],
 		['border', '--color-border'],
 		['surface', '--color-surface'],
-		['accent', '--color-accent'],
-		['highlight', '--color-highlight']
+		['accent', '--color-accent']
 	];
 
 	for (const [key, token] of mapping) {
@@ -177,11 +176,6 @@ describe('chart colour fallbacks match variables.css', () => {
 			expect(CHART_COLOR_FALLBACKS[key]).toBe(resolve(token));
 		});
 	}
-
-	it('surfaceRgb is the warm paper ground as an rgb triple', () => {
-		const [r, g, b] = hexToRgb(resolve('--sys-color-paper'));
-		expect(CHART_COLOR_FALLBACKS.surfaceRgb).toBe(`${r}, ${g}, ${b}`);
-	});
 
 	/**
 	 * The viz series used to be exempt here: the tokens are written in
@@ -194,8 +188,7 @@ describe('chart colour fallbacks match variables.css', () => {
 		['sage', '--sys-viz-3'],
 		['ochre', '--sys-viz-4'],
 		['mauve', '--sys-viz-5'],
-		['plum', '--sys-viz-6'],
-		['umber', '--sys-viz-7']
+		['plum', '--sys-viz-6']
 	];
 
 	for (const [key, token] of vizMapping) {
@@ -203,6 +196,13 @@ describe('chart colour fallbacks match variables.css', () => {
 			expect(CHART_COLOR_FALLBACKS[key]).toBe(hexOf(resolve(token)));
 		});
 	}
+
+	it('binds every daylight colour to a token', () => {
+		const mapped = new Set<string>([...mapping, ...vizMapping].map(([key]) => key));
+		// The one entry that is a font stack, not a colour.
+		mapped.add('fontFamily');
+		expect(Object.keys(CHART_COLOR_FALLBACKS).filter((key) => !mapped.has(key))).toEqual([]);
+	});
 
 	it('the signal series is the accent', () => {
 		expect(resolve('--sys-viz-1')).toBe(resolve('--color-accent'));
@@ -218,19 +218,16 @@ describe('midnight chart fallbacks match dark.css', () => {
 	 */
 	const mapping: [keyof typeof CHART_COLOR_FALLBACKS, string][] = [
 		['primary', '--color-primary'],
-		['primaryDark', '--color-primary-dark'],
 		['text', '--color-text'],
 		['textLight', '--color-text-light'],
 		['border', '--color-border'],
 		['surface', '--color-surface'],
 		['accent', '--color-accent'],
-		['highlight', '--color-highlight'],
 		['slateBlue', '--sys-viz-2'],
 		['sage', '--sys-viz-3'],
 		['ochre', '--sys-viz-4'],
 		['mauve', '--sys-viz-5'],
-		['plum', '--sys-viz-6'],
-		['umber', '--sys-viz-7']
+		['plum', '--sys-viz-6']
 	];
 
 	for (const [key, token] of mapping) {
@@ -238,11 +235,6 @@ describe('midnight chart fallbacks match dark.css', () => {
 			expect(CHART_COLOR_FALLBACKS_DARK[key]).toBe(hexOf(resolveDark(token)));
 		});
 	}
-
-	it('surfaceRgb is the film ground as an rgb triple', () => {
-		const [r, g, b] = hexToRgb(resolveDark('--sys-color-film-ground'));
-		expect(CHART_COLOR_FALLBACKS_DARK.surfaceRgb).toBe(`${r}, ${g}, ${b}`);
-	});
 
 	it('overrides only keys the daylight record already defines', () => {
 		for (const key of Object.keys(CHART_COLOR_FALLBACKS_DARK)) {
@@ -252,7 +244,6 @@ describe('midnight chart fallbacks match dark.css', () => {
 
 	it('binds every midnight override to a token', () => {
 		const mapped = new Set(mapping.map(([key]) => key));
-		mapped.add('surfaceRgb');
 		expect(Object.keys(CHART_COLOR_FALLBACKS_DARK).filter((k) => !mapped.has(k as never))).toEqual(
 			[]
 		);
@@ -435,6 +426,37 @@ describe('the PWA icon art matches variables.css', () => {
 			expect(constant(name)).toBe(resolve(token));
 		});
 	}
+});
+
+describe('the social cards match variables.css', () => {
+	const script = readFileSync(
+		fileURLToPath(new URL('../../../scripts/lib/og-card.mjs', import.meta.url)),
+		'utf8'
+	);
+	const block = script.match(/export const OG_COLORS = \{([^}]*)\}/)?.[1] ?? '';
+	const colors = Object.fromEntries(
+		[...block.matchAll(/(\w+): '(#[0-9a-f]{6})'/g)].map((match) => [match[1]!, match[2]!])
+	);
+
+	const mapping: Record<string, string> = {
+		paper: '--sys-color-paper',
+		ink: '--sys-color-ink',
+		inkMuted: '--sys-color-ink-muted',
+		pine: '--sys-color-pine',
+		hairline: '--sys-color-paper-hairline'
+	};
+
+	for (const [name, token] of Object.entries(mapping)) {
+		it(`${name} equals ${token}`, () => {
+			expect(colors[name]).toBe(resolve(token));
+		});
+	}
+
+	it('uses no colour that is not bound to a token', () => {
+		const literals = [...script.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((match) => match[0]);
+		expect(literals.toSorted()).toEqual(Object.values(colors).toSorted());
+		expect(Object.keys(colors).toSorted()).toEqual(Object.keys(mapping).toSorted());
+	});
 });
 
 describe('palette contrast promises hold', () => {

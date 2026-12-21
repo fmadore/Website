@@ -11,9 +11,8 @@ JSON-LD apparatus. What is left here is what only a research project has:
     byline) passed through RecordLayout's `deck` snippet;
   - the narrative slot — prose authored as markup in each route page, cast here
     into ruled `<h2>` sections with a drop-capped opening paragraph;
-  - the derivation of the apparatus rail's values from the project's real grant
-    record (`allGrants`, filtered by `projectName`), rendered by
-    `<ResearchProjectAside>` into the rail;
+  - the apparatus rail's values, which the server load derives from the
+    project's real grant records, rendered by `<ResearchProjectAside>`;
   - the podcast player and the related-work panels that close the page.
 
 Every rail row renders only when its value exists — projects with no
@@ -22,32 +21,27 @@ co-director, programme or grant simply drop those rows.
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import SEO from '#lib/SEO.svelte';
+	import ExternalLink from '#lib/components/atoms/ExternalLink.svelte';
 	import RecordLayout, { type EyebrowToken } from '#lib/components/common/RecordLayout.svelte';
+	import RelevantItemsList from '#lib/components/panels/RelevantItemsList.svelte';
 	import RelevantPublications from '#lib/components/panels/RelevantPublications.svelte';
-	import RelevantCommunications from '#lib/components/panels/RelevantCommunications.svelte';
 	import MediaPlayer from '#lib/components/media/MediaPlayer.svelte';
 	import ResearchProjectAside from '#lib/components/research/ResearchProjectAside.svelte';
-	import {
-		RESEARCH_PROJECT_SCRIPT_ID,
-		buildResearchProjectGraph
-	} from '#lib/utils/researchProjectJsonLd.ts';
 	import { recordEntityId } from '#lib/utils/jsonLdSchemas.ts';
-	import { allGrants } from '#lib/data/grants/index.ts';
-	import { allPublicationSummaries as allPublications } from '#lib/data/publications/summaries.ts';
-	import { allCommunicationSummaries as allCommunications } from '#lib/data/communications/summaries.ts';
-	import type { Grant, ResearchProject } from '#lib/types/index.ts';
 	import { pageTitle } from '#lib/utils/siteHelpers.ts';
 	import { resolve } from '$app/paths';
 	import { assetHref } from '#lib/utils/paths.ts';
+	import type { ResearchProjectPage } from '#lib/utils/projectDossier.ts';
 	import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	/**
-	 * Every project record in `#lib/data/research` is spread straight into this
-	 * layout, so the props *are* the record — plus the narrative snippet, which
-	 * stays in the route page because it embeds components.
+	 * The route spreads its load's data straight in: the project record, and the
+	 * rows of its grants, publications and talks, gathered on the server by
+	 * `researchProjectPage`. The narrative snippet stays in the route page
+	 * because it embeds components.
 	 */
-	interface Props extends ResearchProject {
+	interface Props extends ResearchProjectPage {
 		/**
 		 * Content snippet for the main body. Optional so that a dossier with no
 		 * narrative and no podcast prints its masthead and rail rather than an
@@ -57,89 +51,26 @@ co-director, programme or grant simply drop those rows.
 	}
 
 	let {
-		title,
-		shortTitle,
-		cardTitle,
-		id,
-		wikidataId,
-		years,
-		current,
-		shortDescription,
-		imageSrc,
-		imageAlt,
-		seoDescription,
-		seoKeywords,
-		audioSrc,
-		projectName,
-		subtitle,
-		figCaption,
-		coDirectors,
+		project,
+		directors,
 		funder,
-		programme,
-		regions,
-		sourceLanguages,
-		ctas,
-		showFunding = true,
+		grantAmount,
+		grantStatus,
+		grantCount,
+		publications,
+		talks,
+		jsonLd,
 		children
 	}: Props = $props();
+
+	const plateSrc = $derived(assetHref(`images/research/${project.imageSrc}`));
 
 	// Breadcrumb trail — the shell prints an editorial back-link from `section`;
 	// this array is what feeds the breadcrumb JSON-LD, unchanged.
 	const breadcrumbItems = $derived([
 		{ label: 'Research', path: '/research' },
-		{ label: shortTitle, path: `/research/${id}` }
+		{ label: project.shortTitle, path: `/research/${project.id}` }
 	]);
-
-	/** Every grant attached to this project, most recently started first. */
-	const projectGrants = $derived<Grant[]>(
-		allGrants
-			.filter((grant) => grant.project === projectName)
-			.sort((a, b) => new Date(b.dateISOStart).getTime() - new Date(a.dateISOStart).getTime())
-	);
-
-	/**
-	 * The project's headline grant record — the most recently started grant
-	 * associated with this project. Supplies funder and co-applicants for the
-	 * metadata ledger without duplicating data on the page.
-	 */
-	const primaryGrant = $derived<Grant | undefined>(projectGrants[0]);
-
-	/**
-	 * The figures the ledger reports: every awarded grant carrying an amount,
-	 * oldest first, so a project carried by several awards states all of its
-	 * support (€53,670 + €60,410) rather than only the newest line. Listing
-	 * rather than summing keeps awards in different currencies honest and matches
-	 * the itemised Funding panel. A project with no award yet falls back to its
-	 * headline grant, so a submitted or turned-down record still reads with its
-	 * own status.
-	 */
-	const ledgerGrants = $derived.by((): Grant[] => {
-		const awarded = projectGrants.filter((grant) => grant.status === 'Awarded' && grant.amount);
-		if (awarded.length > 0) return awarded.reverse();
-		return primaryGrant?.amount ? [primaryGrant] : [];
-	});
-
-	// Funder: explicit prop wins, else the headline grant's funder.
-	const funderLabel = $derived(funder ?? primaryGrant?.funder);
-
-	// Co-directors: explicit prop wins, else the headline grant's co-applicants.
-	const directors = $derived<string[]>(
-		coDirectors && coDirectors.length > 0 ? coDirectors : (primaryGrant?.coApplicants ?? [])
-	);
-
-	function formatGrantAmount(grant: Grant): string {
-		return new Intl.NumberFormat('en-US', {
-			style: 'currency',
-			currency: grant.currency || 'EUR',
-			maximumFractionDigits: 0
-		}).format(grant.amount ?? 0);
-	}
-
-	// Formatted grant figures (e.g., "€317,690", "€53,670 + €60,410") — omitted
-	// when no grant on the project carries an amount.
-	const grantAmount = $derived(
-		ledgerGrants.length > 0 ? ledgerGrants.map(formatGrantAmount).join(' + ') : undefined
-	);
 
 	/**
 	 * Masthead eyebrow: the project period, formatted — so an open-ended record
@@ -153,55 +84,24 @@ co-director, programme or grant simply drop those rows.
 	 * label, a date — never breaks across two lines; a funder set there would
 	 * simply overrun a 375px viewport.
 	 */
-	const eyebrow = $derived.by((): EyebrowToken[] => [{ label: formatProjectPeriod(years) }]);
+	const eyebrow = $derived.by((): EyebrowToken[] => [
+		{ label: formatProjectPeriod(project.years) }
+	]);
 
 	// Masthead prose. The narrative body arrives through the `children` snippet
 	// as literal markup authored in each route, so it is typeset at its source
 	// rather than here — there is no string to run through the typesetter.
-	const displayTitle = $derived(typesetQuotes(title));
-	const displaySubtitle = $derived(typesetQuotes(subtitle));
+	const displayTitle = $derived(typesetQuotes(project.title));
+	const displaySubtitle = $derived(typesetQuotes(project.subtitle));
 
-	/**
-	 * Whether each related-items panel has anything to list. A project whose
-	 * outputs are still in progress would otherwise print "No publications found
-	 * for this project" under a section rule, which reads as a fault rather than
-	 * as a project that hasn't published yet. Both datasets are already pulled in
-	 * by the panels themselves, so testing them here costs no extra bundle.
-	 */
-	const hasPublications = $derived(
-		allPublications.some((publication) => publication.project === projectName)
-	);
-	const hasCommunications = $derived(
-		allCommunications.some((communication) => communication.project === projectName)
-	);
-
-	/**
-	 * The page's record: a ResearchProject node funded by the project's awarded
-	 * grants, which share its graph, and naming the publications and talks the
-	 * related-work panels list.
-	 */
-	const projectJsonLd = $derived(
-		buildResearchProjectGraph(
-			{
-				id,
-				wikidataId,
-				title,
-				shortTitle,
-				years,
-				current,
-				shortDescription,
-				seoDescription,
-				seoKeywords,
-				imageSrc,
-				regions,
-				projectName
-			},
-			{ publications: allPublications, communications: allCommunications, directors }
-		)
-	);
+	// A panel prints only when it has something to list: a project whose outputs
+	// are still in progress would otherwise read as a fault under a section rule
+	// rather than as a project that hasn't published yet.
+	const hasPublications = $derived(publications.length > 0);
+	const hasTalks = $derived(talks.length > 0);
 
 	/** Whether the reading column would print anything at all. */
-	const hasDocument = $derived(Boolean(children) || Boolean(audioSrc));
+	const hasDocument = $derived(Boolean(children) || Boolean(project.audioSrc));
 </script>
 
 <!-- Research pages were the one detail type shipping no `ogImage`, so a shared
@@ -209,12 +109,12 @@ co-director, programme or grant simply drop those rows.
      `canonical`: SEO.svelte defaults it to the page's own address, which for
      this route is the same value. -->
 <SEO
-	title={pageTitle(cardTitle ?? shortTitle)}
-	description={seoDescription}
-	keywords={seoKeywords}
-	ogImage={assetHref(`images/research/${imageSrc}`)}
+	title={pageTitle(project.cardTitle ?? project.shortTitle)}
+	description={project.seoDescription}
+	keywords={project.seoKeywords}
+	ogImage={plateSrc}
 	type="article"
-	mainEntity={recordEntityId(`/research/${id}`)}
+	mainEntity={recordEntityId(`/research/${project.id}`)}
 />
 
 {#snippet deck()}
@@ -225,34 +125,40 @@ co-director, programme or grant simply drop those rows.
 
 {#snippet railPrimary()}
 	<ResearchProjectAside
-		plateSrc={assetHref(`images/research/${imageSrc}`)}
-		plateAlt={imageAlt}
-		plateCaption={figCaption}
-		{years}
+		{plateSrc}
+		plateAlt={project.imageAlt}
+		plateCaption={project.figCaption}
+		years={project.years}
 		{directors}
-		{funderLabel}
-		{programme}
+		funderLabel={funder}
+		programme={project.programme}
 		{grantAmount}
-		grantStatus={ledgerGrants[0]?.status}
-		grantCount={ledgerGrants.length}
-		{regions}
-		{sourceLanguages}
-		{ctas}
-		{showFunding}
+		{grantStatus}
+		{grantCount}
+		regions={project.regions}
+		sourceLanguages={project.sourceLanguages}
+		ctas={project.ctas}
+		showFunding={project.showFunding}
 	/>
 {/snippet}
 
 {#snippet related()}
-	<div class="related-content">
-		{#if hasPublications}
-			<RelevantPublications {projectName} limit={6} />
-		{/if}
-		{#if hasCommunications}
-			<div class="related-comms" class:related-comms--only={!hasPublications}>
-				<RelevantCommunications {projectName} limit={6} />
-			</div>
-		{/if}
-	</div>
+	{#if hasPublications}
+		<RelevantPublications projectName={project.projectName} {publications} />
+	{/if}
+	{#if hasTalks}
+		<div class="related-comms" class:related-comms--only={!hasPublications}>
+			<RelevantItemsList
+				title="Related talks & events"
+				headingId="related-talks"
+				items={talks}
+				collectionLabel="talks & events"
+				basePath="/communications"
+				viewAllPath="/conference-activity"
+				projectName={project.projectName}
+			/>
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet documentColumn()}
@@ -265,19 +171,17 @@ co-director, programme or grant simply drop those rows.
 		</div>
 	{/if}
 
-	{#if audioSrc}
+	{#if project.audioSrc}
 		<section class="section">
 			<div class="section-head">
-				<span class="section-no" aria-hidden="true">♪</span>
 				<h2 class="section-title">Podcast discussion (AI-generated)</h2>
 			</div>
-			<MediaPlayer
-				src={assetHref(audioSrc)}
-				type="audio"
-				title="Google NotebookLM discussion"
-				surface=""
-				showControls={true}
-			/>
+			<p class="section-note">
+				<ExternalLink href="https://notebooklm.google/">Google NotebookLM</ExternalLink>
+				generates spoken discussions from uploaded documents. This conversation was generated from the
+				publications of this project; it is synthetic, not a recorded interview.
+			</p>
+			<MediaPlayer src={assetHref(project.audioSrc)} title="Google NotebookLM discussion" />
 		</section>
 	{/if}
 {/snippet}
@@ -288,11 +192,11 @@ co-director, programme or grant simply drop those rows.
 	title={displayTitle}
 	{deck}
 	{breadcrumbItems}
-	jsonLdScriptId={RESEARCH_PROJECT_SCRIPT_ID}
-	jsonLdString={projectJsonLd}
+	jsonLdScriptId="research-project-json-ld"
+	jsonLdString={jsonLd}
 	main={hasDocument ? documentColumn : undefined}
 	{railPrimary}
-	related={hasPublications || hasCommunications ? related : undefined}
+	related={hasPublications || hasTalks ? related : undefined}
 />
 
 <style>
@@ -326,11 +230,8 @@ co-director, programme or grant simply drop those rows.
 		font-family: var(--font-family-serif);
 	}
 
-	/* Direct children only. `<RelevantGrants>` is authored inside this slot on
-	   five of the six projects, and a descendant selector reached into the
-	   Funding panel: its grant rows were being given the prose measure, the
-	   prose line-height and a stray bottom margin inside a flex column that
-	   already sets its own gap. The panel is apparatus, not prose. */
+	/* Direct children only: `<RelevantGrants>` is authored inside this slot on
+	   five of the six projects, and its rows are apparatus, not prose. */
 	.project-prose > :global(p),
 	.project-prose > :global(ul) > :global(li),
 	.project-prose > :global(ol) > :global(li) {
@@ -383,11 +284,8 @@ co-director, programme or grant simply drop those rows.
 		font-style: italic;
 	}
 
-	/* <h2> → section head opened by a 3px section rule. Direct children only: a
-	   descendant selector also caught the Funding panel's own `.panel-title`,
-	   which then printed a second 3px rule under the panel's and swapped the
-	   mono label for an Archivo headline — the one place on the site where that
-	   panel did not look like itself. */
+	/* <h2> → section head opened by a 3px section rule, for the headings the
+	   route pages author bare. Funding brings its own `.section`. */
 	.project-prose > :global(h2) {
 		border-top: var(--rule-section) solid var(--color-primary);
 		padding-top: var(--rule-gap);
@@ -430,18 +328,13 @@ co-director, programme or grant simply drop those rows.
 	}
 
 	/* ==========================================================================
-	 * RELATED WORK — the closing block, opened by its own section rule
+	 * RELATED WORK — the closing block; each panel opens with its own section rule
 	 * ======================================================================== */
-	.related-content {
-		border-top: var(--rule-section) solid var(--color-primary);
-		padding-top: var(--rule-gap);
-	}
-
 	.related-comms {
-		margin-top: var(--space-xl);
+		margin-top: var(--space-2xl);
 	}
 
-	/* Sole panel in the block — the section rule above already supplies the gap. */
+	/* Sole panel in the block: the record grid already supplies the gap. */
 	.related-comms--only {
 		margin-top: 0;
 	}

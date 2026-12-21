@@ -56,7 +56,7 @@
      Outside #cv-content, which the PDF generator walks. -->
 <CVGlyphs />
 
-<div id="cv-content" class="cv-container p-8 max-w-6xl mx-auto">
+<div id="cv-content" class="cv-container p-8">
 	<!-- Action Buttons - positioned in top right corner of CV.
 	     The primary (Download PDF) is first in the DOM so that the stacked phone
 	     order leads with it; `row-reverse` from --md restores the desktop reading

@@ -8,6 +8,7 @@ import type { Grant, ResearchProject } from '#lib/types/index.ts';
 import { allGrants } from '#lib/data/grants/index.ts';
 import { publicationsByDate } from '#lib/data/publications/index.ts';
 import { communicationsByDate } from '#lib/data/communications/index.ts';
+import { formatGrantAmount } from '#lib/utils/grants.ts';
 import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 import { formatReferenceText } from '#lib/utils/citationFormatter.ts';
 import { formatCommunicationCitation } from '#lib/utils/citationFormatter.ts';
@@ -17,16 +18,6 @@ import { publicationTypeLabel } from './publications';
 import { markdownUrl, pageUrl, resolveLink, SITE } from './site';
 import { pageProseMarkdown } from './svelteProse';
 
-/** "€317,690": the figure the project rail prints. */
-function grantAmount(grant: Grant): string | undefined {
-	if (!grant.amount) return undefined;
-	return new Intl.NumberFormat('en-US', {
-		style: 'currency',
-		currency: grant.currency || 'EUR',
-		maximumFractionDigits: 0
-	}).format(grant.amount);
-}
-
 /** A project's grants, most recently started first, as the layout derives them. */
 function projectGrants(project: ResearchProject): Grant[] {
 	return allGrants
@@ -35,7 +26,7 @@ function projectGrants(project: ResearchProject): Grant[] {
 }
 
 function grantRow(grant: Grant): string {
-	const amount = grantAmount(grant);
+	const amount = formatGrantAmount(grant);
 	const detail = [amount, grant.status].filter(Boolean).join(', ');
 	const title = grant.url ? link(grant.title, resolveLink(grant.url)) : inline(grant.title);
 	return `**${inline(grant.dateRangeString)}** ${title}, ${inline(grant.funder)}${detail ? ` (${inline(detail)})` : ''}`;

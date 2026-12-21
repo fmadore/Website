@@ -89,7 +89,7 @@
 	// column below --lg, about 580px beside the rail above it. The preview is
 	// the sheet rendered 1600px wide; the PDF behind the link is the copy a
 	// reader zooms into.
-	const POSTER_SIZES = '(max-width: 1024px) 100vw, 580px';
+	const POSTER_SIZES = '(min-width: 1280px) 804px, (min-width: 1024px) 548px, 100vw';
 	const poster = $derived(communication.poster);
 	const posterSrc = $derived(resolveImagePath(poster?.image, basePrefix()));
 	const posterSrcset = $derived(buildSrcset(posterSrc));

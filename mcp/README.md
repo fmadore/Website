@@ -81,7 +81,7 @@ claude mcp add frederickmadore -- node /absolute/path/to/Website/mcp/dist/index.
 Digital humanities projects and standalone applications share one dataset, so the tool
 names stay `*_dh_projects` / `*_dh_project`. Each record carries a `group` (`project` or
 `software`); an application also carries `application` (status, operating system,
-architectures, licence, interface languages) and lists where to install it among its links.
+licence, interface languages) and lists where to install it among its links.
 
 Every work that cites a publication is listed in its `citedBy`. Where the citing work has
 been read, the entry carries a `context`: `quoted` with the passages that cite the

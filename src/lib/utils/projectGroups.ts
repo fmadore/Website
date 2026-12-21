@@ -48,15 +48,6 @@ export function applicationStatusLabel(status: ApplicationStatus): string {
 	return STATUS_LABELS[status];
 }
 
-/** "Windows 11 (x64, ARM64)": the operating system, then the architectures it ships for. */
-export function applicationPlatform(
-	app: Pick<SoftwareApplication, 'operatingSystem' | 'architectures'>
-): string {
-	return app.architectures?.length
-		? `${app.operatingSystem} (${app.architectures.join(', ')})`
-		: app.operatingSystem;
-}
-
 /** "MIT licence", or undefined when the record states none. */
 export function applicationLicence(app: Pick<SoftwareApplication, 'licence'>): string | undefined {
 	return app.licence ? `${app.licence} licence` : undefined;
@@ -67,7 +58,7 @@ export function applicationLicence(app: Pick<SoftwareApplication, 'licence'>): s
  * print: "Windows 11 (x64, ARM64) · Released · MIT licence".
  */
 export function applicationSummary(app: SoftwareApplication): string {
-	return [applicationPlatform(app), applicationStatusLabel(app.status), applicationLicence(app)]
+	return [app.operatingSystem, applicationStatusLabel(app.status), applicationLicence(app)]
 		.filter(Boolean)
 		.join(' · ');
 }

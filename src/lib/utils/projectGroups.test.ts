@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { allDhProjects } from '#lib/data/digital-humanities/index.ts';
 import type { SoftwareApplication } from '#lib/types/digitalHumanities.ts';
-import {
-	applicationPlatform,
-	applicationSummary,
-	projectGroup,
-	splitProjectGroups
-} from './projectGroups';
+import { applicationSummary, projectGroup, splitProjectGroups } from './projectGroups';
 
 const app: SoftwareApplication = {
 	status: 'released',
-	operatingSystem: 'Windows 11',
-	architectures: ['x64', 'ARM64'],
+	operatingSystem: 'Windows 11 (x64, ARM64)',
 	licence: 'MIT'
 };
 
@@ -40,7 +34,6 @@ describe('application lines', () => {
 	});
 
 	it('leave out what the record does not state', () => {
-		expect(applicationPlatform({ operatingSystem: 'Windows 11' })).toBe('Windows 11');
 		expect(applicationSummary({ status: 'beta', operatingSystem: 'Windows 11' })).toBe(
 			'Windows 11 · Public beta'
 		);

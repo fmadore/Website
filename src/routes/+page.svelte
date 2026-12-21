@@ -313,11 +313,8 @@
 </div>
 
 <style>
-	/* The record shell every detail route uses: `--container-lg`, centred. A
-	 * cap, not a second `.container` (the One Rail Rule). */
+	/* The width and gutter are the page rail's (the One Rail Rule). */
 	.home-shell {
-		max-width: var(--container-lg);
-		margin-inline: auto;
 		padding-block: var(--space-xl) var(--space-3xl);
 	}
 
@@ -373,7 +370,7 @@
 	}
 
 	.home-name {
-		margin: 0 0 var(--space-sm);
+		margin: 0 0 var(--space-md);
 		font-family: var(--font-family-display);
 		font-variation-settings: var(--font-variation-nameplate);
 		font-weight: 850;
@@ -730,13 +727,16 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2xs) var(--space-xs);
-		margin: var(--space-xs) 0 0;
+		gap: 0 var(--space-sm);
+		margin: var(--space-2xs) 0 0;
 	}
 
+	/* The links stand alone rather than inside a sentence, so each has a box a
+	 * pointer can hit; a coarse one gets the 44px floor (the Touch Floor Rule). */
 	.dh-store {
 		display: inline-flex;
 		align-items: center;
+		min-height: var(--space-8);
 		gap: var(--space-2xs);
 		color: var(--color-text-emphasis);
 		text-decoration: underline;
@@ -752,6 +752,12 @@
 	.dh-store:focus-visible {
 		outline: var(--focus-outline);
 		outline-offset: var(--focus-outline-offset);
+	}
+
+	@media (--touch) {
+		.dh-store {
+			min-height: var(--space-11);
+		}
 	}
 
 	@media (--reduced-motion) {
