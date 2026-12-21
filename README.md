@@ -114,6 +114,8 @@ the offline fallback. Fonts retain normal browser HTTP caching.
 
 CI runs the full gate (lint, type-check, unit tests, dependency audit, reference-index freshness, build, E2E) on every pull request, and again on the deploy path before publishing. CodeQL scans weekly and on every change.
 
+`npm run gen:og-cards` redraws the social cards; `npm run build` runs it for you.
+
 Run `npm run verify` before submitting a broad change. It checks formatting and types,
 enforces unit coverage, runs the compiled Svelte lifecycle tests, checks generated data
 and font freshness, builds once, checks bundle budgets and prerender output, exercises

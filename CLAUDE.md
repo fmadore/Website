@@ -69,13 +69,17 @@ npm run check:slides         # every published deck is linked from a talk, every
                              # slidesUrl resolves, every cover poster is mirrored
 npm run gen:posters          # mirror each deck's cover slide into static/images
 npm run gen:posters -- --check  # report stale/missing posters, write nothing
+                             # (exit 1 on drift, 2 when a poster could not be fetched)
 ```
 
 > **Scripts layout**: `scripts/` is grouped by domain — `checks/` (the
 > `check:*` gates), `generate/` (generators and the Python image, font and
 > corpus tools), `citations/` (the citation watcher), `wikidata/`, `vault/`
 > (Obsidian sync and audit), `release/` (MCP release), `tools/` (screenshot,
-> test runners) — with shared modules in `lib/`. Each script's tests sit beside
+> test runners) — with shared modules in `lib/`: `data-records.mjs` loads the
+> datasets, `work-keys.mjs` matches one work with another, `research-pages.mjs`
+> finds the project pages, `cli-args.mjs` reads options and `fetch-json.mjs`
+> retries; use them rather than a second copy. Each script's tests sit beside
 > it. The Python corpus inputs (`scripts/texts/`) and virtualenv
 > (`scripts/venv/`) stay at the top. Add a script to its domain folder and
 > call it through an npm script rather than by path.
@@ -105,8 +109,10 @@ npm run gen:posters -- --check  # report stale/missing posters, write nothing
 > the total, so an added entry never fails it. LHCI evaluates every matching
 > `assertMatrix` entry separately, so a per-page budget lives in mutually
 > exclusive patterns, never under `.*`. Icons are
-> per-glyph path data from `@iconify-icons/*` registered in `src/lib/icons.ts`
-> (never an icon font): a few hundred bytes each, prerendered into the HTML. A
+> per-glyph path data from `@iconify-icons/*` listed in `src/lib/iconSet.ts`
+> (never an icon font) and registered by `icons.ts`: a few hundred bytes each,
+> prerendered into the HTML. `iconSet.test.ts` fails on a listed icon nothing
+> draws and on a drawn one that is not listed. A
 > mark drawn more than once on a page, or on every page (the footer), goes
 > through `GlyphSprite` (`<symbol>` + same-document `<use>`) instead of `<Icon>`.
 >
@@ -175,18 +181,27 @@ The `*.generated.ts` files in `src/lib/data/` (`referenceIndex`, the
 `summaries` of publications, communications, activities and
 digital-humanities, the `cv` views of publications and communications,
 `analysis/keyTerms`, `analysis/corpusSummary`, `researchProse`,
-`imageVariants`) are committed, not built on the fly.
+`imageVariants`, `ogCards`) are committed, not built on the fly.
 `prebuild` regenerates them all, so a full `npm run build` covers it; after
 only touching `src/lib/data/` or adding an image, the generators alone are
 quicker:
 
 ```bash
-npm run gen:refs && npm run gen:summaries && npm run gen:analysis && npm run gen:prose && npm run gen:images
+npm run gen:refs && npm run gen:summaries && npm run gen:analysis && npm run gen:prose && npm run gen:images && npm run gen:og-cards
 ```
 
 `lint` and `check` pass on a stale index — CI does not. `ci.yml` gates them all
 by rerunning the same scripts under `--check`, before the SvelteKit
-build, on pull requests and on main alike.
+build, on pull requests and on main alike. (`check:generated` compares the image
+manifest only; `check:images`, in `check:build`, also checks the variants on
+disk.)
+
+**Social cards**: `gen:og-cards` draws the 1200×630 cards in `static/og/` for the
+section pages and for every record with no image a platform could render
+(`hasOwnSocialImage` in `utils/socialImage.ts`). The text is outlined from
+`static/fonts/web/`, so no installed font is involved. It redraws only a card
+whose hash in `scripts/generate/og-cards.lock.json` changed; commit the cards,
+the manifest and the lock together.
 
 **Publication summaries**: `/publications`, `/cv`, the research pages and the
 style guide read `data/publications/summaries.ts` — a projection of every
@@ -246,6 +261,14 @@ receives its record rather than importing its whole dataset. A universal
 `+page.ts` that imports a dataset puts every record into every record page's
 bundle.
 
+**Research and slides pages load on the server too.** A project page's
+`+page.server.ts` calls `researchProjectPage(id)`
+(`#lib/server/researchProjectPage.ts`), which joins the project, its grants,
+publications and talks and hands the client only the rows it prints. The
+publication type chips count and filter the whole set before the section is cut
+to six rows (`utils/projectDossier.ts`). The slides gallery receives its decks
+the same way.
+
 **Font subsets**: the latin-ext and vietnamese faces in `static/fonts/web/` are
 cut to fixed Unicode blocks by `scripts/generate/subset-fonts.py` (x64 Python with
 fontTools + brotli); `npm run check:fonts` proves the committed files and the
@@ -258,7 +281,8 @@ both read a committed projection instead: `keyTerms.generated.ts` (publication
 id → its top 28 terms) for `PublicationIndexRail`'s key-terms cloud, and
 `corpusSummary.generated.ts` (the 100-term cloud and 30 commonest bigrams, for
 all / English / French, plus the counts the toggle prints) for
-`/publications/visualisations`. `analysis/index.ts` keeps the full API —
+`/publications/visualisations`. The publication page's server load passes the rail
+its own record's terms, so the rail imports no dataset. `analysis/index.ts` keeps the full API —
 nothing on a route's critical path uses it. `analysisSummaries.test.ts` proves
 both projections identical to the live computation; if a page starts asking for
 more terms than a projection carries, change the constants in
@@ -287,10 +311,10 @@ All academic content is stored as TypeScript files in `src/lib/data/`. Each cont
 Components in `src/lib/components/` follow atomic design:
 
 - **atoms/**: Basic elements (Button, NetworkStatusIndicator, RangeSlider). `Button` skins a control as `.btn`; pass `bare` for a control that is a button semantically but must not look like one (transport controls, close crosses) — it renders the zero-specificity `.btn-bare` primitive instead, so your own class styles it without `!important`.
-- **molecules/**: Simple compositions (BibliographyRow — the finding-aid ledger row shared by the publications, talks and activities indexes —, Breadcrumb, IframeRenderer, Pagination, TagList, RecordLedger — the `.meta-ledger` catalogue entry of a record rail, …)
+- **molecules/**: Simple compositions (BibliographyRow — the finding-aid ledger row shared by the publications, talks and activities indexes —, Breadcrumb, IframeRenderer, Pagination, RecordLedger — the `.meta-ledger` catalogue entry of a record rail, …)
 - **organisms/**: Complex UI (RelatedItemsList — the typed related-work ledger of a record page)
 - **common/**: Shared layout (Footer, ContentBody, PageHeader, PageIntro, RecordLayout). `RecordLayout` is the record shell — editorial breadcrumb, masthead, reading column, sticky 380px metadata rail with `main`/`railPrimary`/`railSecondary`/`related`/`deck` snippets — used by every detail route (`/publications/[id]`, `/communications/[id]`, `/activities/[id]`, `/digital-humanities/[id]`) and composed by `research/ResearchProjectLayout` for the project pages. Each route supplies its own rail component (`PublicationRecordRail`, `CommunicationRecordRail`, `ActivityRecordRail`, `DhProjectRail`) built from the `.rail-*` / `.meta-ledger` idioms. There is no shared _index_ layout component: the index pages compose `entity-index.css` with `EntityFilterBar`/`EntityFacetGrid` directly.
-- **entity-index/**: The live filter UI (EntityFilterBar, EntityFacetGrid, FacetCombobox — the WAI-ARIA combobox that replaces "All N ↓" expansion on the long facets; its pure matching/ranking lives in `facetSearch.ts`)
+- **entity-index/**: The live filter UI (EntityFilterBar, EntityFacetGrid, YearStrip, FacetCombobox — the WAI-ARIA combobox that replaces "All N ↓" expansion on the long facets; its pure matching/ranking lives in `facetSearch.ts`)
 - **Feature-specific**: publications/, communications/, activities/, cv/, menu/ (Header, NavLink, …), panels/, media/, visualisations/, reference/, research/, digital-humanities/, home/ (ActivityFeed, OutputRecordChart — the home page reads a digest of the datasets from its server load, `utils/homeDigest.ts`, never the datasets themselves)
 
 ### State Management
@@ -310,8 +334,8 @@ Modular system in `src/styles/` with import order: Base → Layout → Component
 
 - **Design tokens**: `base/variables.css` (colors, spacing, typography, rules; there are no `--shadow-*` tokens at all, and all `--border-radius-*` except `-full` resolve to `0` by design)
 - **Breakpoints** (defined in `base/media.css`):
-  - Min-width: `--sm` (640px), `--md` (768px), `--lg` (1024px), `--xl` (1280px), `--2xl` (1536px)
-  - Max-width: `--xs-down`, `--sm-down`, `--md-down`, `--lg-down`, `--xl-down`, `--2xl-down`
+  - Min-width: `--sm` (640px), `--md` (768px), `--lg` (1024px), `--xl` (1280px)
+  - Max-width: `--xs-down`, `--sm-down`, `--md-down`, `--lg-down`, `--xl-down`
   - Interaction: `--can-hover`, `--touch`
   - Accessibility: `--reduced-motion`, `--high-contrast`, `--dark-mode`
 - **Ink + Signal idioms**: ruled sections, ledger rows, flat chips, plates — see `src/styles/components/ink-signal.css`. No `.glass-*` class survives; the flat surface utilities are `.surface-*` in `utilities/surfaces.css`.
@@ -353,12 +377,12 @@ Always use runes - never legacy reactive syntax:
 - **Avoid `!important`** - only acceptable when overriding third-party library styles (MapLibre) or in `prefers-reduced-motion` blocks
 - **Focus rings come from the focus tokens**: `outline: var(--focus-outline)` and `outline-offset: var(--focus-outline-offset)` (or `--focus-outline-inset` where an `overflow` ancestor clips); never spell the width, colour or offset by hand
 - **Print is a media, not an override.** A component's print behaviour belongs in that component's own `<style>` under `@media print`; only document-level rules (body, headings, prose) live in the global block in `base/typography.css`, which carries an index of the rest. This is what keeps the print sheet free of `!important` (the CV's own print sheet is the one documented exception).
-- **One rail.** The masthead, page and footer share the global `.container`. Never re-declare a cap or a gutter for one of them, and never nest a `.container` inside another; cap the inner block with `max-width` instead.
+- **One rail.** The masthead, page and footer share the global `.container`. Every page fills it, so all of them share the masthead's left and right edges: never give a page its own cap, gutter or centring, and never nest a `.container` inside another; cap the running text (`--measure-prose`) instead.
 - **Dark mode**: Use `:global(html.dark) .my-class { ... }` selector pattern. Use CSS variables and `color-mix()` with design tokens for dark-mode-specific values
 
 ### Animation System (CSS-only)
 
-Motion is near-zero by design (print register). Page navigation is one short opacity transition in the root layout; component-scoped transitions animate colour and border only, at 150ms, for direct state feedback (opening navigation, media controls), and each component owns its `prefers-reduced-motion` rule. The only `@keyframes` in the codebase are loading spinners (`Button`, `PdfGenerator`, `MediaPlayer`). There is no `animations.css`, no entrance or scroll-reveal utility, and no resting `will-change`; do not add any. Transforms on hover (scale, slide, nudge) are violations, not polish. `src/styles/printRegister.test.ts` enforces these rules and the no-shadow, no-radius, no-gradient ones, with a named allowlist.
+Motion is near-zero by design (print register). Page navigation is one short opacity transition in the root layout; component-scoped transitions animate colour and border only, at 150ms, for direct state feedback (opening navigation, media controls), and each component owns its `prefers-reduced-motion` rule. The only `@keyframes` in the codebase are loading spinners (`Button`, `PdfGenerator`). There is no `animations.css`, no entrance or scroll-reveal utility, and no resting `will-change`; do not add any. Transforms on hover (scale, slide, nudge) are violations, not polish. `src/styles/printRegister.test.ts` enforces these rules and the no-shadow, no-radius, no-gradient ones, with a named allowlist.
 
 ### File Organization
 
@@ -480,6 +504,11 @@ Two modules, both pure (their only imports are types plus `nameUtils`, `date-for
 - `bibtexGenerator.ts` — `generateBibtex()`, the only export format the site produces; also prerendered per record as `/publications/<id>.bib` (`routes/publications/[id].bib`)
 - `citationFormatter.ts` — `formatCitation()`, which builds the **display** reference as HTML, not an export format; `formatReferenceHtml()`, the whole reference as one HTML string (host italic from `formatCitation`, title italic only for a book — the same rule the CV sets by), which the record rail prints; and `formatReferenceText()`, that HTML stripped to plain text — what the index row's `Cite` button and the record rail's "Copy reference" put on the clipboard (via `utils/clipboard.svelte.ts`, whose `createCopyFeedback` owns the three-state control), and what `utils/apiCitation.ts` hands to assistants (the MCP server and the WebMCP tools). One formatter, three products: page, clipboard and agent can never disagree about the same work.
 
+"Download BibTeX" is a plain link to the prerendered `/publications/<id>.bib`.
+
+`utils/grants.ts` formats every grant amount and decides which grants a
+publication's JSON-LD names: never one that began after the work appeared.
+
 There is no APA/MLA/Chicago generator. Adding one belongs here, where the site and the MCP server both pick it up.
 
 ### SEO
@@ -536,6 +565,8 @@ Three views share one data model (`NetworkData` from `networkAggregation.ts`), a
 - **`NetworkGraph`** — a settled, deterministic d3-force map. Reserved for the institution network, where spatial clustering is the actual question.
 
 All three render inline SVG (never canvas), so marks are focusable and CSS-themed; shared plate chrome lives in `src/styles/components/network-viz.css` and `NetworkTooltip.svelte`. Layout maths is pure and unit-tested in `networkLayout.ts`, `networkMatrix.ts`, and `seriation.ts` — keep it there rather than in the components.
+
+The two visualisation pages share `VizPage` (metadata, masthead, contents ledger) and the pure derivations in `utils/vizPage.ts`; `numberSections` sets the § numbers from the order the sections are written. The count tables share `count-table.css` and `CountCell`.
 
 ### Heavy Libraries (Code Split)
 
