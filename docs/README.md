@@ -17,6 +17,9 @@ What is here and why. The conventions themselves live in the root files
   reconciles publication records with Wikidata and writes QIDs back.
 - [`audits/2026-11-audit.md`](audits/2026-11-audit.md) — the open review; its
   Status section says what has closed.
+- [`audits/2026-12-audit.md`](audits/2026-12-audit.md) — the December review:
+  what changed since November, and where the open issues stand. Nothing in it
+  has been fixed yet.
 - Audits are not kept here once they close. The 2026-08 and 2026-09 technical
   audits were removed on 2026-09-25 with every finding fixed or ruled on;
   `git show c0343ec:docs/audits/2026-09-audit.md` recovers the last one. A new
