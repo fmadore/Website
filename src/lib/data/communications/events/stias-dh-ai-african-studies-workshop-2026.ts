@@ -11,7 +11,7 @@ export const stiasDHAIAfricanStudiesWorkshop2026: Communication = {
 		{ name: 'Emmanuel Ngue Um', personId: 'emmanuel-ngue-um' },
 		{ name: 'Menno van Zaanen', personId: 'menno-van-zaanen' }
 	],
-	date: '21-24 September 2026',
+	date: '21–24 September 2026',
 	dateISO: '2026-09-21',
 	year: 2026,
 	conference:

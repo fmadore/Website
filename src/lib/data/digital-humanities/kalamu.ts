@@ -47,8 +47,7 @@ export const kalamu: DigitalHumanitiesProject = {
 	order: 1,
 	application: {
 		status: 'released',
-		operatingSystem: 'Windows 11, macOS 14+',
-		architectures: ['x64', 'ARM64'],
+		operatingSystem: 'Windows 11 (x64, ARM64), macOS 14+ (Apple Silicon)',
 		licence: 'MIT',
 		interfaceLanguages: ['English', 'French']
 	},

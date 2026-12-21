@@ -162,7 +162,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 				"personId": "menno-van-zaanen"
 			}
 		],
-		"date": "21-24 September 2026",
+		"date": "21–24 September 2026",
 		"dateISO": "2026-09-21",
 		"year": 2026,
 		"conference": "Digital Humanities and Artificial Intelligence in African Studies: Towards Sustainable and Equitable Practices",
@@ -388,7 +388,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 			},
 			"Frédérick Madore"
 		],
-		"date": "6-8 September 2023",
+		"date": "6–8 September 2023",
 		"dateISO": "2023-09-06",
 		"year": 2023,
 		"conference": "University Campuses in Africa and Beyond",
@@ -595,7 +595,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 				"personId": "vincent-hiribarren"
 			}
 		],
-		"date": "18-20 February 2026",
+		"date": "18–20 February 2026",
 		"dateISO": "2026-02-18",
 		"year": 2026,
 		"conference": "Charting New Territory: Digital Humanities and AI in African Studies",
@@ -800,7 +800,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 				"personId": "adejoke-rafiat-adetoro"
 			}
 		],
-		"date": "16-17 November 2021",
+		"date": "16–17 November 2021",
 		"dateISO": "2021-11-16",
 		"year": 2021,
 		"conference": "Religion in Higher Educational Institutions in Africa and Beyond: (Re)Conversion, Power, and Authority from a Comparative Perspective",
@@ -1008,7 +1008,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 				"personId": "rakiya-el-matine"
 			}
 		],
-		"date": "31 October - 4 November 2022",
+		"date": "31 October – 4 November 2022",
 		"dateISO": "2022-10-31",
 		"year": 2022,
 		"conference": "Religions on Campus: Coexisting Traditions, Reformulating the Secular and Life Projects",

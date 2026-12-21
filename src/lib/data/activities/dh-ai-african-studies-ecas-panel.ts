@@ -13,7 +13,7 @@ export const activity: Activity = {
 	content: `
         <p>I am pleased to announce that the panel proposal "Digital Humanities (DH) and AI in African Studies: Opportunities, Challenges, and Decolonial Perspectives" submitted by Vincent Hiribarren and myself has been accepted for the 10th European Conference on African Studies (ECAS). The conference will be held in Prague in June 2025.</p>
         <p>Further details on the call for papers and the submission process will be announced soon. In the meantime, please contact us if you are interested in submitting a proposal for this panel.</p>
-        <h3>Abstract</h3>
+        <h2>Abstract</h2>
         <p>As the "digital turn" in African studies gains momentum, this panel explores the transformative potential and critical challenges of digital humanities (DH) and artificial intelligence (AI) in the field. We examine their impact on the production, dissemination, and interpretation of knowledge about Africa, addressing the persistent Anglocentricity and "digital divide".</p>
         <p>We invite papers that present innovative applications of computational methods in African studies and/or critical reflections on decolonising DH practices. Topics may include:</p>
         <ol>

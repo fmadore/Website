@@ -14,14 +14,14 @@ export const activity: Activity = {
         
         <p>We seek contributions grounded in African Studies that reimagine DH from African perspectives. We especially welcome proposals from scholars and practitioners based in Sub-Saharan Africa.</p>
         
-        <h3>Suggested themes</h3>
+        <h2>Suggested themes</h2>
         <ol>
             <li>1. Transforming Research Methods through AI and Digital Tools in African Studies</li>
             <li>2. Building Sustainable Research Infrastructures from African Perspectives</li>
             <li>3. Centring African Knowledge Systems in Digital Research Design</li>
         </ol>
         
-        <h3>Submission details</h3>
+        <h2>Submission details</h2>
         <p><strong>Deadline:</strong> A 250-word abstract by <strong>15 December 2025</strong>.</p>
         
         <p>See below for the full call for chapters.</p>

@@ -1,7 +1,7 @@
 // src/lib/data/education/index.ts
 import type { Education } from '#lib/types/index.ts';
 import { loadData } from '#lib/utils/dataLoader.ts';
-import { sortByDate, groupByYear } from '#lib/utils/dataAggregation.ts';
+import { sortByDate } from '#lib/utils/dataAggregation.ts';
 
 // Define a type for module imports
 type ModuleType = Record<string, unknown>;
@@ -24,6 +24,3 @@ export const educationByDate = sortByDate(allEducation);
 
 // Export the full list
 export { allEducation };
-
-// Group by year
-export const educationByYear = groupByYear(allEducation);

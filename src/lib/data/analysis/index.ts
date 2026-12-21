@@ -97,26 +97,6 @@ function computeCorpusAnalysis(): CorpusAnalysis {
 export const corpusAnalysis: CorpusAnalysis = computeCorpusAnalysis();
 
 /**
- * Get word frequencies for a specific publication, filtered by config
- */
-export function getWordCloudData(
-	publicationId: string,
-	config: WordCloudConfig = {}
-): WordFrequency[] {
-	const analysis = publicationAnalyses[publicationId];
-	if (!analysis) return [];
-
-	return filterFrequencies(analysis.frequencies, config);
-}
-
-/**
- * Get corpus-wide word frequencies, filtered by config
- */
-export function getCorpusWordCloudData(config: WordCloudConfig = {}): WordFrequency[] {
-	return filterFrequencies(corpusAnalysis.frequencies, config);
-}
-
-/**
  * Get word frequencies for multiple publications combined
  */
 export function getCombinedWordCloudData(

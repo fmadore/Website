@@ -105,7 +105,7 @@ export const madoreIslamPolitiqueOuagadougou2013: Publication = {
 		},
 		{
 			wikidataId: 'Q114315675',
-			authors: ['Aboubacar Sidiki Segda', 'Boukaré Gansonré'],
+			authors: ['Aboubakar Sidiki Segda', 'Boukaré Gansonré'],
 			year: 2021,
 			title:
 				'Les associations musulmanes francophones dans la sphère publique au Burkina Faso de 1985 à 2015',

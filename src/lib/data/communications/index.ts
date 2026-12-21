@@ -54,16 +54,5 @@ export const communicationsByProject = groupByField(allCommunications, 'project'
 export const allTags = extractUniqueTags(allCommunications, 'tags');
 export const allProjects = extractUnique(allCommunications, 'project');
 
-// Get all coordinates for map visualization
-export const allCoordinates = allCommunications
-	.filter((comm) => comm.coordinates)
-	.map((comm) => ({
-		id: comm.id,
-		title: comm.title,
-		coordinates: comm.coordinates!,
-		year: comm.year,
-		activityType: comm.type
-	}));
-
 // Export the full list of communications
 export { allCommunications };

@@ -35,8 +35,7 @@ export const liveTranslation: DigitalHumanitiesProject = {
 	order: 2,
 	application: {
 		status: 'released',
-		operatingSystem: 'Windows 11, macOS 15+, Linux (x64)',
-		architectures: ['x64', 'ARM64'],
+		operatingSystem: 'Windows 11 (x64, ARM64), macOS 15+ (Apple Silicon), Linux (x64)',
 		licence: 'MIT',
 		interfaceLanguages: ['English', 'French', 'German']
 	},

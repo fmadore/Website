@@ -57,6 +57,5 @@ export const allTags = extractUniqueTags(allPublications, 'tags');
 export const allLanguages = extractUniqueDelimited(allPublications, 'language');
 export const allCountries = extractUniqueTags(allPublications, 'country');
 export const allProjects = extractUnique(allPublications, 'project');
-export const allPublisherLocations = extractUnique(allPublications, 'publisherLocation');
 
 export { allPublications };
