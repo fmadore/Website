@@ -22,7 +22,7 @@ interface DhCopy {
 
 /**
  * What the home page says about each collection and app; the title, image and
- * platform line come from the record itself. The id lists below are typed
+ * store links come from the record itself. The id lists below are typed
  * against these keys, so a card cannot exist without its copy, and `dhCards`
  * fails the build if a listed id names no record.
  */
@@ -72,8 +72,7 @@ function dhCards(ids: DhCardId[]) {
 			id,
 			title: project.title,
 			imageUrl: project.imageUrl,
-			// What a reader needs before installing: the platform, and where to get it.
-			platform: project.application?.operatingSystem,
+			// Where to install the app.
 			stores,
 			blurb: copy.blurb,
 			stats: copy.stats

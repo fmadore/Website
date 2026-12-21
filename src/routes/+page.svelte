@@ -75,11 +75,10 @@
 					{/each}
 				</dl>
 			{/if}
-			{#if card.platform || card.stores.length > 0}
+			{#if card.stores.length > 0}
 				<p class="dh-meta">
-					{#if card.platform}<span>{card.platform}</span>{/if}
 					{#each card.stores as store, i (store.url)}
-						{#if card.platform || i > 0}<span aria-hidden="true">·</span>{/if}
+						{#if i > 0}<span aria-hidden="true">·</span>{/if}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
 						<a class="dh-store" href={store.url} target="_blank" rel="noopener noreferrer">
 							{#if store.icon}
@@ -725,8 +724,8 @@
 		color: var(--color-text-light);
 	}
 
-	/* Platform, then where to get it: the store is a real link, with the
-	 * store's mark, because installing is what a reader does next. */
+	/* Where to get the app: each store is a real link, with the store's mark,
+	 * because installing is what a reader does next. */
 	.dh-meta {
 		display: flex;
 		flex-wrap: wrap;
