@@ -13,6 +13,7 @@ import {
 	upcomingTalks
 } from '#lib/utils/homeDigest.ts';
 import { featuredPublicationIds } from '#lib/data/homeFeatured.ts';
+import { projectLinkText, projectStoreLinks, storeLinkIcon } from '#lib/utils/projectLinks.ts';
 
 interface DhCopy {
 	blurb: string;
@@ -61,7 +62,11 @@ function dhCards(ids: DhCardId[]) {
 	return ids.map((id) => {
 		const project = allDhProjectSummaries.find((p) => p.id === id);
 		if (!project) throw new Error(`Home page: no digital-humanities record "${id}"`);
-		const install = project.links?.find((link) => link.type === 'install');
+		const stores = projectStoreLinks(project).map((link) => ({
+			label: projectLinkText(link),
+			url: link.url,
+			icon: storeLinkIcon(link)
+		}));
 		const copy: DhCopy = DH_COPY[id];
 		return {
 			id,
@@ -69,7 +74,7 @@ function dhCards(ids: DhCardId[]) {
 			imageUrl: project.imageUrl,
 			// What a reader needs before installing: the platform, and where to get it.
 			platform: project.application?.operatingSystem,
-			store: install ? { label: install.label, url: install.url } : undefined,
+			stores,
 			blurb: copy.blurb,
 			stats: copy.stats
 		};

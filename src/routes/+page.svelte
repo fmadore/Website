@@ -75,19 +75,19 @@
 					{/each}
 				</dl>
 			{/if}
-			{#if card.platform || card.store}
+			{#if card.platform || card.stores.length > 0}
 				<p class="dh-meta">
 					{#if card.platform}<span>{card.platform}</span>{/if}
-					{#if card.platform && card.store}<span aria-hidden="true">·</span>{/if}
-					{#if card.store}
+					{#each card.stores as store, i (store.url)}
+						{#if card.platform || i > 0}<span aria-hidden="true">·</span>{/if}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
-						<a class="dh-store" href={card.store.url} target="_blank" rel="noopener noreferrer">
-							{#if card.store.label === 'Microsoft Store'}
-								<Icon icon="local:microsoft-store" width="14" height="14" aria-hidden="true" />
+						<a class="dh-store" href={store.url} target="_blank" rel="noopener noreferrer">
+							{#if store.icon}
+								<Icon icon={store.icon} width="14" height="14" aria-hidden="true" />
 							{/if}
-							{card.store.label}<span class="sr-only">&nbsp;(opens in new tab)</span>
+							{store.label}<span class="sr-only">&nbsp;(opens in new tab)</span>
 						</a>
-					{/if}
+					{/each}
 				</p>
 			{/if}
 		</div>

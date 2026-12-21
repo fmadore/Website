@@ -550,6 +550,18 @@ test('the digital humanities index files applications apart, and the CV mirrors 
 		'https://apps.microsoft.com/detail/9MXT5555BZ1H'
 	);
 
+	// Applications published in multiple stores surface each store button.
+	await page.goto('/digital-humanities/live-translation');
+	await ready(page);
+	await expect(page.getByRole('link', { name: /Install from Microsoft Store/ })).toHaveAttribute(
+		'href',
+		'https://apps.microsoft.com/detail/9PFB8LR3RR9X'
+	);
+	await expect(page.getByRole('link', { name: /Install from Mac App Store/ })).toHaveAttribute(
+		'href',
+		'https://apps.apple.com/us/app/live-translation-subtitles/id6831243754'
+	);
+
 	await page.goto('/cv');
 	await ready(page);
 	const cvSoftware = page.locator('#cv-software');

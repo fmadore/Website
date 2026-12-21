@@ -48,3 +48,25 @@ export function projectLinksOfType(
 export function projectLinkText(link: ProjectLink): string {
 	return link.label ?? formatDisplayUrl(link.url);
 }
+
+/** Bundled icon names for app-store install links, keyed by link label. */
+const STORE_ICONS: Readonly<Record<string, string>> = {
+	'Microsoft Store': 'local:microsoft-store',
+	'Mac App Store': 'simple-icons:apple'
+};
+
+/** Bundled icon name for a store link (Microsoft Store, Mac App Store), if any. */
+export function storeLinkIcon(link: Pick<ProjectLink, 'label'>): string | undefined {
+	return link.label ? STORE_ICONS[link.label] : undefined;
+}
+
+/**
+ * The store install links of a project, in declaration order. Falls back to the
+ * first install link when an application lists install addresses none of which
+ * is a named store (for example GitHub releases only).
+ */
+export function projectStoreLinks(project: Pick<DigitalHumanitiesProject, 'links'>): ProjectLink[] {
+	const installs = projectLinksOfType(project, 'install');
+	const stores = installs.filter((link) => Boolean(storeLinkIcon(link)));
+	return stores.length > 0 ? stores : installs.slice(0, 1);
+}

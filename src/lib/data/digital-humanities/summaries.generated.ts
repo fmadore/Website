@@ -645,7 +645,7 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 		"id": "live-translation",
 		"title": "Live Translation and Subtitles",
 		"years": "2026-",
-		"shortDescription": "A free app for Windows, macOS and Linux that puts live captions and translations over meetings, video calls and slides, offline with Whisper or Cohere Transcribe or through Gemini, Qwen, OpenAI, DeepL and Mistral, and can send them into Zoom. Built for a bilingual workshop at STIAS, now in the Microsoft Store and on GitHub.",
+		"shortDescription": "A free app for Windows, macOS and Linux that puts live captions and translations over meetings, video calls and slides, offline with Whisper or Cohere Transcribe or through Gemini, Qwen, OpenAI, DeepL and Mistral, and can send them into Zoom. Built for a bilingual workshop at STIAS, now in the Microsoft Store, the Mac App Store and on GitHub.",
 		"imageUrl": "/images/digital-humanities/live-translation.webp",
 		"order": 2,
 		"application": {
@@ -670,6 +670,11 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			{
 				"url": "https://apps.microsoft.com/detail/9PFB8LR3RR9X",
 				"label": "Microsoft Store",
+				"type": "install"
+			},
+			{
+				"url": "https://apps.apple.com/us/app/live-translation-subtitles/id6831243754",
+				"label": "Mac App Store",
 				"type": "install"
 			},
 			{
@@ -727,6 +732,7 @@ export const dhProjectSummaries: DigitalHumanitiesSummary[] = [
 			"offline transcription",
 			"Zoom captions",
 			"Microsoft Store",
+			"Mac App Store",
 			"Windows",
 			"macOS",
 			"Linux",

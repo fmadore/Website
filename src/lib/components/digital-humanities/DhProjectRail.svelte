@@ -27,16 +27,23 @@ record with no site at all — a module, a pipeline, a dataset — carries no
 accent, which is correct: a repository is not "the current thing".
 
 An application's front door is where it is installed, not its website: when
-the record carries an `application` block, its first install address (the
-store listing) is the button, and an Application ledger (platform, status,
+the record carries an `application` block, its store install addresses become
+the action stack (the first taking the pine accent, any second store an ink
+outline under the Scarcity Rule), and an Application ledger (platform, status,
 licence, interface languages) sits above the addresses, which is what a
 reader checks before installing anything.
 -->
 <script lang="ts">
+	import Icon from '@iconify/svelte';
 	import ExternalLink from '#lib/components/atoms/ExternalLink.svelte';
 	import { basePrefix } from '#lib/utils/paths.ts';
-	import type { DigitalHumanitiesProject } from '#lib/types/digitalHumanities.ts';
-	import { groupProjectLinks, projectLinkText } from '#lib/utils/projectLinks.ts';
+	import type { DigitalHumanitiesProject, ProjectLink } from '#lib/types/digitalHumanities.ts';
+	import {
+		groupProjectLinks,
+		projectLinkText,
+		projectStoreLinks,
+		storeLinkIcon
+	} from '#lib/utils/projectLinks.ts';
 	import { resolveImagePath } from '#lib/utils/imageVariants.ts';
 	import RecordPlate from '#lib/components/molecules/RecordPlate.svelte';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
@@ -62,29 +69,29 @@ reader checks before installing anything.
 	const linkGroups = $derived(groupProjectLinks(project));
 
 	/**
-	 * The one address that can be called "the project". Printed as the rail's
-	 * single accent button when the record has exactly one site link; with two
-	 * or three — a bilingual pair, a set of named exhibits — no single one is
-	 * the front door, so the button is withheld rather than picking arbitrarily
-	 * and mis-naming what it opens.
+	 * The address(es) that serve as the rail's call to action: an application's
+	 * store install listings (first in pine accent, any further store outlined),
+	 * or a project's single site link. With two or three sites — a bilingual
+	 * pair, a set of named exhibits — no single one is the front door, so the
+	 * button is withheld rather than picking arbitrarily.
 	 */
-	const ctaLink = $derived.by(() => {
-		const linksOf = (type: string) => linkGroups.find((group) => group.type === type)?.links ?? [];
-		// An application opens where it is installed; the first install address
-		// is its store listing (the record's order), the rest are alternatives.
-		if (project.application && linksOf('install').length > 0) return linksOf('install')[0];
-		const sites = linksOf('site');
-		return sites.length === 1 ? sites[0] : undefined;
+	const ctaLinks = $derived.by((): ProjectLink[] => {
+		if (project.application) {
+			const stores = projectStoreLinks(project);
+			if (stores.length > 0) return stores;
+		}
+		const sites = linkGroups.find((group) => group.type === 'site')?.links ?? [];
+		return sites.length === 1 ? sites : [];
 	});
 
 	// A bare URL is the project's own address, so the button names the errand;
 	// an authored label already names the destination, so it is kept. An
 	// install address names where the application is installed from.
-	const ctaLabel = $derived.by(() => {
-		if (ctaLink?.type === 'install')
-			return ctaLink.label ? `Install from ${typesetQuotes(ctaLink.label)}` : 'Install';
-		return ctaLink?.label ? typesetQuotes(ctaLink.label) : 'Open project';
-	});
+	function ctaLabel(link: ProjectLink): string {
+		if (link.type === 'install')
+			return link.label ? `Install from ${typesetQuotes(link.label)}` : 'Install';
+		return link.label ? typesetQuotes(link.label) : 'Open project';
+	}
 
 	// What a reader checks before installing: where it runs, whether it is
 	// released, and under what licence.
@@ -110,7 +117,7 @@ reader checks before installing anything.
 	 * restates its own call to action is apparatus about nothing.
 	 */
 	const ledgerIsTheCta = $derived(
-		Boolean(ctaLink) && linkGroups.length === 1 && (linkGroups[0]?.links.length ?? 0) === 1
+		ctaLinks.length === 1 && linkGroups.length === 1 && (linkGroups[0]?.links.length ?? 0) === 1
 	);
 </script>
 
@@ -132,7 +139,7 @@ reader checks before installing anything.
 					<dt class="meta-key">{group.key}</dt>
 					<dd
 						class="meta-value address-stack"
-						class:meta-value--accent={group.type === 'site' && !ctaLink}
+						class:meta-value--accent={group.type === 'site' && ctaLinks.length === 0}
 					>
 						{#each group.links as link (link.url)}
 							<ExternalLink class="meta-link" href={link.url} glyph>
@@ -146,11 +153,21 @@ reader checks before installing anything.
 	</div>
 {/if}
 
-{#if ctaLink}
+{#if ctaLinks.length > 0}
 	<div class="rail-cta">
-		<ExternalLink class="btn btn-accent btn-block" href={ctaLink.url} glyph>
-			{ctaLabel}
-		</ExternalLink>
+		{#each ctaLinks as link, i (link.url)}
+			{@const icon = storeLinkIcon(link)}
+			<ExternalLink
+				class="btn {i === 0 ? 'btn-accent' : 'btn-outline-primary'} btn-block"
+				href={link.url}
+				glyph
+			>
+				{#if icon}
+					<Icon {icon} width="16" height="16" aria-hidden="true" />
+				{/if}
+				{ctaLabel(link)}
+			</ExternalLink>
+		{/each}
 	</div>
 {/if}
 

@@ -49,9 +49,11 @@ notes). A `/software` index would then list `projectGroup(record) ===
 ## Install links
 
 A link of `type: 'install'` is where an application is obtained: its store
-listing first, then any alternative (GitHub releases). The record rail makes
-the first of them its button (_Install from Microsoft Store_); the CV and the
-rail print them under an _Install_ key, between _Site_ and _Code_.
+listings first, then any alternative (GitHub releases). The record rail prints
+the store listings as its install buttons (_Install from Microsoft Store_,
+_Install from Mac App Store_, with only the first taking the pine accent); the
+CV and the rail print all install links under an _Install_ key, between _Site_
+and _Code_.
 
 ## Keeping the records true
 
