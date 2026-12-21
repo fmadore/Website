@@ -13,25 +13,7 @@
  * list of contributors — and a naive reader reports all of them.
  */
 
-/**
- * Titles must survive a round trip through two databases, so normalise hard:
- * strip diacritics (French titles are half this corpus), drop punctuation, and
- * collapse whitespace. Comparing raw strings would miss "Côte d'Ivoire" vs
- * "Cote d Ivoire" and every curly-vs-straight apostrophe.
- */
-export const normTitle = (s) =>
-	(s ?? '')
-		.normalize('NFD')
-		.replace(/[̀-ͯ]/g, '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, ' ')
-		.trim();
-
-export const normDoi = (s) =>
-	(s ?? '')
-		.toLowerCase()
-		.replace(/^https?:\/\/(dx\.)?doi\.org\//, '')
-		.trim();
+import { normDoi, normTitle } from '../lib/work-keys.mjs';
 
 /**
  * A volume's title without its subtitle, normalised.
@@ -171,7 +153,9 @@ export function groupKey(work) {
 				? work.container
 				: '';
 	if (container) return `volume:${mainTitle(container)}`;
-	return doiStem(work.doi) ?? work.doi ?? `title:${normTitle(work.title)}`;
+	// `||`, not `??`: `normDoi` gives a work with no DOI an empty string, and
+	// keyed on that, every such work citing one publication is one group.
+	return doiStem(work.doi) || work.doi || `title:${normTitle(work.title)}`;
 }
 
 /** Overlap of two reference lists, 0 (disjoint) to 1 (identical). */

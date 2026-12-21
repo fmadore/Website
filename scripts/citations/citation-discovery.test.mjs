@@ -11,7 +11,7 @@ import {
 	markdownHref,
 	normUrl
 } from './citation-discovery.mjs';
-import { normTitle } from './citation-grouping.mjs';
+import { normTitle } from '../lib/work-keys.mjs';
 
 /**
  * Fixtures mirror the payload shapes these three APIs actually return — Solr

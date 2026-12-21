@@ -25,7 +25,7 @@
  *
  * Pure: the network calls stay in `check-citations.mjs`.
  */
-import { normDoi, normTitle } from './citation-grouping.mjs';
+import { normDoi, normTitle } from '../lib/work-keys.mjs';
 
 /**
  * Values OR-ed into one filter. OpenAlex caps how many one filter takes; 50

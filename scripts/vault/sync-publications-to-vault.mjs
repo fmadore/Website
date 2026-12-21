@@ -31,7 +31,6 @@ import {
 	vaultRoot,
 	walkData,
 	loadModule,
-	normTitle,
 	hyphenTag,
 	yamlStr,
 	splitNote,
@@ -40,6 +39,7 @@ import {
 	spliceGenerated,
 	createNote
 } from '../lib/vault-sync-lib.mjs';
+import { isDoiUrl, normDoi, normTitle } from '../lib/work-keys.mjs';
 import {
 	loadPublications,
 	loadProjects,
@@ -56,15 +56,6 @@ const ZOTERO_DIR = path.join(VAULT, 'Zotero');
 const SITE = SITE_ORIGIN;
 
 const WRITE = process.argv.includes('--write');
-
-// Anchored to the host so only a real doi.org URL counts as a DOI.
-const DOI_URL_RE = /^https?:\/\/(dx\.)?doi\.org\//i;
-const normDoi = (s) =>
-	String(s || '')
-		.toLowerCase()
-		.replace(DOI_URL_RE, '')
-		.replace(/^doi:\s*/, '')
-		.trim();
 
 const TYPE_LABEL = {
 	book: 'Book',
@@ -112,7 +103,7 @@ if (existsSync(ZOTERO_DIR)) {
 		const citekey = f.slice(0, -3);
 		const get = (key) => fm?.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1]?.trim() ?? '';
 		const title = get('title').replace(/^["']|["']$/g, '');
-		const doi = normDoi(get('doi') || (DOI_URL_RE.test(get('url')) ? get('url') : ''));
+		const doi = normDoi(get('doi') || (isDoiUrl(get('url')) ? get('url') : ''));
 		if (doi) zByDoi.set(doi, citekey);
 		if (title) zByTitle.set(normTitle(title), citekey);
 	}
@@ -240,7 +231,7 @@ function render(p, matches) {
 
 	const urls = [];
 	if (p.doi) urls.push(`[DOI](https://doi.org/${p.doi})`);
-	if (p.url && !DOI_URL_RE.test(p.url)) urls.push(`[Link](${p.url})`);
+	if (p.url && !isDoiUrl(p.url)) urls.push(`[Link](${p.url})`);
 	if (p.pdfUrl) urls.push(`[PDF](${p.pdfUrl})`);
 	for (const u of p.additionalUrls || []) urls.push(`[${u.label}](${u.url})`);
 	urls.push(`[Website](${SITE}/publications/${p.id})`);

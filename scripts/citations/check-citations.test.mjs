@@ -51,9 +51,9 @@ const hadjWork = (citedByCount) => ({
  *
  * `orcid` and `author` answer the two author routes; `indexed` is every work
  * OpenAlex holds, which the DOI and id lookups search; `cites` answers each
- * `cites:` query.
+ * `cites:` query, and one it does not hold fails, as `failing` says to expect.
  */
-function runWatcher({ orcid, author, indexed, cites, wikidata }) {
+function runWatcher({ orcid, author, indexed, cites, wikidata, failing = false }) {
 	const directory = mkdtempSync(join(tmpdir(), 'citation-watch-'));
 	const reportPath = join(directory, 'report.md');
 	const fixture = { orcid, author, indexed, cites, wikidata };
@@ -93,13 +93,15 @@ function runWatcher({ orcid, author, indexed, cites, wikidata }) {
 				'scripts/citations/check-citations.mjs',
 				'--skip-discovery',
 				...(wikidata ? [] : ['--skip-wikidata']),
-				`--report=${reportPath}`
+				'--report',
+				reportPath
 			],
 			{ cwd: ROOT, encoding: 'utf8', timeout: 10_000 }
 		);
 		expect(result.error).toBeUndefined();
 		expect(result.status, result.stderr).toBe(0);
-		expect(result.stderr).not.toMatch(/could not fetch|OpenAlex unreachable|lookup failed/);
+		expect(result.stderr).not.toContain('OpenAlex unreachable');
+		expect(result.stderr.includes('lookup failed'), result.stderr).toBe(failing);
 		return { stdout: result.stdout, report: readFileSync(reportPath, 'utf8') };
 	} finally {
 		rmSync(directory, { recursive: true, force: true });
@@ -181,6 +183,32 @@ describe('a work OpenAlex has detached from the author', () => {
 		expect(report).toContain(HADJ_FILE);
 		expect(report).toContain('[W123](https://openalex.org/W123), filed under Someone Else (A999)');
 	});
+});
+
+it('does not hold the issue open for an attribution alone', () => {
+	const citing = citingFixtures(false);
+	const { report } = runWatcher({
+		orcid: pinnedWorks,
+		author: pinnedWorks,
+		indexed: [hadjWork(citing.length), ...pinnedWorks],
+		cites: { 'cites:W123': citing }
+	});
+	expect(report).toContain('<!-- citation-watch: clean -->');
+	expect(report).toContain('## 1 publication OpenAlex does not file under the author');
+});
+
+it('does not read as clean when a citation query failed', () => {
+	const own = [hadjWork(1), ...pinnedWorks];
+	const { report } = runWatcher({
+		orcid: own,
+		author: own,
+		indexed: own,
+		cites: {},
+		failing: true
+	});
+	expect(report).toContain('<!-- citation-watch: findings -->');
+	expect(report).toContain('## Incomplete run');
+	expect(report).toContain('OpenAlex citations (W123, ');
 });
 
 describe('the Wikidata pass', () => {

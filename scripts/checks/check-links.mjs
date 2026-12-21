@@ -45,6 +45,8 @@
  */
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { argv, exit } from 'node:process';
+import { optionValue } from '../lib/cli-args.mjs';
+import { classifyNetworkError, classifyStatus } from './link-triage.mjs';
 
 const BUILD_DIR = 'build';
 const SITE_HOST = 'www.frederickmadore.com';
@@ -55,8 +57,8 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const CONCURRENCY = 8; // deliberately gentle: this walks other people's servers
 const ATTEMPTS = 2;
 
-const reportPath = argv.find((a) => a.startsWith('--report='))?.slice('--report='.length) ?? null;
-const only = argv.find((a) => a.startsWith('--only='))?.slice('--only='.length) ?? null;
+const reportPath = optionValue(argv, 'report');
+const only = optionValue(argv, 'only');
 
 /**
  * Hosts that are pointless to check over HTTP: they answer bots with a
@@ -212,19 +214,6 @@ async function checkDoi(doi) {
 // Web link verification
 // ---------------------------------------------------------------------------
 
-/**
- * Triage an HTTP status into rot vs. noise.
- *
- * Only 404/410 — the codes that actually mean "this resource is gone" — count
- * as dead. 401/403/405/406/429 and 5xx mean the server declined to answer a
- * robot, which says nothing about whether a human would see the page.
- */
-function classify(status) {
-	if (status >= 200 && status < 400) return 'ok';
-	if (status === 404 || status === 410) return 'dead';
-	return 'blocked';
-}
-
 async function checkWebLink(url) {
 	const host = new URL(url).hostname.toLowerCase();
 	if (isUncheckable(host)) return { url, status: 'unverified', reason: `${host} blocks robots` };
@@ -237,7 +226,7 @@ async function checkWebLink(url) {
 			let res = await request(url, 'HEAD');
 			if (!res.ok) res = await request(url, 'GET');
 
-			const verdict = classify(res.status);
+			const verdict = classifyStatus(res.status);
 			if (verdict === 'ok') return { url, status: 'ok' };
 			if (verdict === 'dead') return { url, status: 'dead', reason: `HTTP ${res.status}` };
 			return { url, status: 'unverified', reason: `HTTP ${res.status} (robot blocked)` };
@@ -247,16 +236,7 @@ async function checkWebLink(url) {
 		}
 	}
 
-	// Distinguish "the host no longer exists" (real rot, and the single most
-	// common way an academic link dies) from a timeout, which is usually us.
-	const cause = lastError?.cause?.code ?? lastError?.name ?? String(lastError);
-	if (cause === 'ENOTFOUND' || cause === 'EAI_AGAIN') {
-		return { url, status: 'dead', reason: 'domain does not resolve' };
-	}
-	if (cause === 'TimeoutError') {
-		return { url, status: 'inconclusive', reason: 'timed out' };
-	}
-	return { url, status: 'inconclusive', reason: `network error (${cause})` };
+	return { url, ...classifyNetworkError(lastError) };
 }
 
 // ---------------------------------------------------------------------------

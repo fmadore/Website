@@ -29,11 +29,14 @@
  * Usage:
  *   node scripts/checks/check-bundle-budget.mjs
  *
- * Exit code 1 on a budget breach or a static leak.
+ * Exit code 1 on a budget breach, a static leak, or a heavy library no chunk
+ * matches any more. The three sourcemap checks are skipped when the maps are
+ * not there, except under CI, where that is a failure: they run straight after
+ * the build, so missing maps mean the checks have silently stopped checking.
  */
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { exit } from 'node:process';
+import { env, exit } from 'node:process';
 import {
 	staticGraph as walkGraph,
 	pageRoots,
@@ -113,6 +116,16 @@ const sizeOf = (file) => {
 
 const problems = [];
 
+/** Report a sourcemap check that had no sourcemaps to read. */
+const skipped = (check) => {
+	if (env.CI) {
+		problems.push(
+			`The ${check} check found no sourcemaps beside the chunks, so it checked nothing. Run it before they are stripped, and keep \`build.sourcemap\` on in vite.config.ts.`
+		);
+	}
+	return `[bundle-budget] ${check}: SKIPPED — no sourcemaps beside the chunks (they are stripped before the Pages upload; run this straight after \`npm run build\`)`;
+};
+
 // --- 1. Shared entry budget ------------------------------------------------
 
 const entryKeys = staticGraph(APP_ENTRY, KIT_ENTRY);
@@ -163,6 +176,20 @@ for (const root of [APP_ENTRY, KIT_ENTRY, ...routeKeys]) {
 				`${lib} is statically reachable from ${manifest[root]?.name ?? root} via ${file}. It must be dynamically imported so only the pages that use it pay for it.`
 			);
 		}
+	}
+}
+
+// A signature that matches nothing guards nothing: a library that renames the
+// string it was known by would walk into the shell unseen.
+const emitted = new Set(Object.values(manifest).map((chunk) => chunk.file));
+const recognised = new Set(
+	[...emitted].filter((file) => file?.endsWith('.js')).flatMap((file) => heavyLibsIn(file))
+);
+for (const { name } of HEAVY) {
+	if (!recognised.has(name)) {
+		problems.push(
+			`No chunk over ${HEAVY_FLOOR_KIB} KiB matches the signature for ${name}. If the library was removed, drop it from HEAVY in scripts/checks/check-bundle-budget.mjs; if its code changed, update the signature.`
+		);
 	}
 }
 
@@ -288,7 +315,7 @@ for (const { source, packages, why } of FORBIDDEN_PACKAGES) {
 console.log(
 	mapsSeen > 0
 		? `[bundle-budget] chunk-group direction: checked ${FORBIDDEN_PACKAGES.length} route(s) against their sourcemaps`
-		: '[bundle-budget] chunk-group direction: SKIPPED — no sourcemaps beside the chunks (they are stripped before the Pages upload; run this straight after `npm run build`)'
+		: skipped('chunk-group direction')
 );
 
 // --- 5. The shell carries no dataset ---------------------------------------
@@ -322,7 +349,7 @@ if (shellDatasets.size > 0) {
 console.log(
 	shellMapsSeen > 0
 		? `[bundle-budget] shell datasets: ${shellDatasets.size} dataset module(s) in the entry + root layout`
-		: '[bundle-budget] shell datasets: SKIPPED — no sourcemaps beside the chunks (run this straight after `npm run build`)'
+		: skipped('shell datasets')
 );
 
 // --- 6. No passengers ------------------------------------------------------
@@ -370,7 +397,7 @@ for (const { name, roots } of pages) {
 console.log(
 	passengerMapsSeen > 0
 		? `[bundle-budget] passengers: checked ${pages.length} routes' chunks against their source imports`
-		: '[bundle-budget] passengers: SKIPPED — no sourcemaps beside the chunks (run this straight after `npm run build`)'
+		: skipped('passengers')
 );
 
 // --- Report ----------------------------------------------------------------

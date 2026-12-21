@@ -1,20 +1,14 @@
 import { cleanTitle } from '../lib/citation-text.mjs';
+import { titleKey } from '../lib/work-keys.mjs';
 
-export const normalizeTitle = (value) =>
-	cleanTitle(value)
-		.normalize('NFKD')
-		.replace(/\p{M}/gu, '')
-		.toLowerCase()
-		.replace(/[^\p{L}\p{N}]+/gu, ' ')
-		.trim();
 const substantial = (value) => value.length >= 24 && value.split(' ').length >= 4;
 const mainTitle = (value) =>
-	normalizeTitle(cleanTitle(value).split(/[:：]|\s[—–-]\s|[.!?]\s+(?=\p{Lu})/u)[0]);
+	titleKey(cleanTitle(value).split(/[:：]|\s[—–-]\s|[.!?]\s+(?=\p{Lu})/u)[0]);
 
 /** Bounded query expansion: retrieval must broaden before local scoring can help. */
 export function titleQueries(title) {
 	const full = cleanTitle(title).replace(/\s+/gu, ' ').trim();
-	const normalized = normalizeTitle(full);
+	const normalized = titleKey(full);
 	const main = mainTitle(full);
 	const queries = [full, normalized];
 	if (main !== normalized && substantial(main)) queries.push(main);
@@ -42,8 +36,8 @@ function similarity(a, b) {
 
 /** Scores rank review candidates, never prove identity or authorize QID writes. */
 export function titleSimilarity(left, right) {
-	const a = normalizeTitle(left),
-		b = normalizeTitle(right);
+	const a = titleKey(left),
+		b = titleKey(right);
 	if (!a || !b) return { score: 0, method: 'empty' };
 	if (a === b) return { score: 1, method: 'normalized-exact' };
 	const compactA = a.replace(/ /g, ''),

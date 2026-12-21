@@ -80,16 +80,25 @@ jobs:
           exit 1
 
       # Cover posters drift separately: a deck can stay correctly linked while
-      # its title slide is re-cut, leaving the mirrored poster stale.
+      # its title slide is re-cut, leaving the mirrored poster stale. As above,
+      # exit 2 is a cover that could not be fetched, which says nothing about
+      # the poster: it never opens the issue, never closes it, and fails the job
+      # at the end, once whatever drift was found has been filed.
       - name: Check the mirrored cover posters
         id: posters
         if: steps.decks.outputs.exit_code != '2'
         run: |
           set +e
           node scripts/generate/generate-slide-posters.mjs --check > poster-report.txt 2>&1
-          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          status=$?
           set -e
           cat poster-report.txt
+          # An uncaught script error also exits 1; only a report names drift.
+          if [ "$status" = "1" ] && ! grep -qE 'poster\(s\) out of date|link no deck' poster-report.txt; then
+            echo "::error::The poster check failed before producing a report."
+            exit 1
+          fi
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
 
       - name: Compose issue body
         if: steps.decks.outputs.exit_code == '1' || steps.posters.outputs.exit_code == '1'
@@ -152,3 +161,9 @@ jobs:
           else
             echo "No open slides-check issue; nothing to close."
           fi
+
+      - name: Fail loudly when a cover could not be fetched
+        if: steps.posters.outputs.exit_code == '2'
+        run: |
+          echo "::error::Could not fetch every deck cover; the poster check is incomplete."
+          exit 1

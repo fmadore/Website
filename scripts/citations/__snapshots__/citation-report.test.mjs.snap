@@ -1,0 +1,104 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderCitationReport > renders each finding as the document the issue carries 1`] = `
+"<!-- citation-watch: findings -->
+## 2 new citations
+
+Present in OpenAlex, absent from the \`citedBy\` array of the matching data file. Each block is ready to paste.
+
+### Cited work
+
+\`src/lib/data/publications/articles/x.ts\`
+
+\`\`\`ts
+{
+	authors: ['D\\'Arc'],
+	year: 2024,
+	title: 'Ends in \\\\',
+	url: 'https://doi.org/10.1234/b'
+},
+{
+	authors: [],
+	year: undefined,
+	title: 'Bare',
+	source: 'J',
+},
+\`\`\`
+
+## 1 work not on the site
+
+Filed under the ORCID or the OpenAlex author record but with no matching file in \`src/lib/data/publications/\`. Some will be duplicates or records of reviews rather than new work — verify before adding.
+
+- **2021** · Un titre \\[x\\] — https://doi.org/10.1234/abc _(article)_
+
+## 1 OpenAlex id to record
+
+Publications with no DOI of their own — none at all, or one they share with other publications on the site (a volume's on its chapters, an issue's on the pieces in it) — so OpenAlex could only be matched to them by title. A title is the weakest key there is: edit one here and the match is gone. Add the line to the data file and the work is matched on its id from then on.
+
+### No DOI
+
+\`src/lib/data/publications/articles/x.ts\`
+
+\`\`\`ts
+openAlexId: 'W1',
+\`\`\`
+
+OpenAlex also matches [W2](https://openalex.org/W2) (0 citations): a duplicate record, or a work of the same title. The id above, [W1](https://openalex.org/W1), carries the most citations (1 citation); the others are still followed while their titles match.
+
+## 1 recorded OpenAlex id that no longer resolves
+
+OpenAlex retires an id when it merges a duplicate record into another. Find the work on openalex.org again and replace the \`openAlexId\` in the data file.
+
+- **Retired** — \`src/lib/data/publications/articles/x.ts\` · nope is not an OpenAlex work id
+
+## 1 lead from full-text search
+
+Works whose text names the author, found by searching Google Books and HAL rather than by following the citation graph — so this is where monographs, theses and francophone grey literature turn up, and also where bibliography name-checks and false positives do. **Verify before recording.** Unlike the blocks above these are not ready to paste: a full-text hit does not say which publication it cites, and that is the one thing a \`citedBy\` entry has to get right.
+
+Record a real citation in the \`citedBy\` array of the work it cites and it stops appearing here. For anything that is not a citation, paste its key into \`scripts/citations/citation-discovery-ack.json\`.
+
+- **n.d.** · Thèse — A, B
+  · HAL
+  · \`10.5/z\`
+  > said \\*Madore\\*
+  · dismiss with \`"hal:1": "not a citation"\`
+
+## 1 Wikipedia article naming the author
+
+Found with CirrusSearch \`insource:\`, which matches the wikitext, so these are usually citation templates in a reference list. Verify what is actually being cited, then record it in the \`citedBy\` array of that work — with the article URL as \`url\`, which is what marks it as recorded — and it stops appearing here. An article that names the author without citing him is not a citation: dismiss it in \`scripts/citations/citation-discovery-ack.json\`.
+
+- \`fr\` · [X](https://fr.wikipedia.org/wiki/X)
+  · not a citation? dismiss with \`"wikipedia:fr:X": "names but does not cite"\`
+
+## 1 citation on Wikidata not on the site
+
+Items that cite a publication (\`cites work\`, P2860) and that no \`citedBy\` entry records by its \`wikidataId\`. Verify the citation, then add the entry with \`wikidataId\` set to the item and it stops appearing here. A link that is wrong belongs on Wikidata, not here; anything else that should not be listed can be dismissed in \`scripts/citations/citation-discovery-ack.json\`.
+
+- **n.d.** · _untitled item_ — [Q1](https://www.wikidata.org/wiki/Q1), citing One; Two
+  · not to be listed? dismiss with \`"wikidata:Q1": "…"\`
+
+## 1 recorded citation Wikidata lacks
+
+\`citedBy\` entries whose \`wikidataId\` item does not cite the publication. Add the \`cites work\` (P2860) link with the wikicite skill, or correct the QID.
+
+- Theirs ([Q2](https://www.wikidata.org/wiki/Q2)) → Ours ([Q3](https://www.wikidata.org/wiki/Q3)) — \`src/a.ts\`
+
+## Incomplete run
+
+These sources could not be reached, so the discovery sections above are missing whatever they would have contributed. Nothing else in this report is affected.
+
+- **HAL** — 503 down
+
+These Wikidata endpoints could not be reached, so the Wikidata sections above lack what they hold, and recorded citations are not checked against them.
+
+- **query.wikidata.org** — HTTP 500
+
+## Totals
+
+- 2 works found in OpenAlex, cited 3 times: 2 under the ORCID, 1 under author record A1, 1 of the site's 4 DOIs, 0 of its 1 recorded ids
+- 5 publications on the site, 2 of them found in OpenAlex
+- 3 of the 7 recorded citations name their Wikidata item; Wikidata holds 9 citation links to the site's publications
+
+_OpenAlex indexes fewer citations than Google Scholar, so these counts are a floor — which is what the full-text sources are there to raise._
+"
+`;

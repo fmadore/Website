@@ -13,7 +13,7 @@
 		"dev": "vite dev",
 		"predev": "npm run gen:images",
 		"build": "vite build",
-		"prebuild": "npm run gen:refs && npm run gen:summaries && npm run gen:analysis && npm run gen:prose && npm run gen:images",
+		"prebuild": "npm run gen:refs && npm run gen:summaries && npm run gen:analysis && npm run gen:prose && npm run gen:images && npm run gen:og-cards",
 		"gen:images": "node scripts/generate/generate-image-variants.mjs",
 		"check:images": "node scripts/generate/generate-image-variants.mjs --check",
 		"check:fonts": "node scripts/checks/check-fonts.mjs",
@@ -62,7 +62,7 @@
 		"sync:sections": "node scripts/vault/sync-sections-to-vault.mjs",
 		"sync:teaching": "node scripts/vault/sync-teaching-to-vault.mjs",
 		"audit:publications": "node scripts/vault/audit-publications.mjs",
-		"check:generated": "node scripts/generate/generate-reference-index.mjs --check && node scripts/generate/generate-summaries.mjs --check && node scripts/generate/generate-analysis-summaries.mjs --check && node scripts/generate/generate-research-prose.mjs --check && node scripts/generate/generate-og-cards.mjs --check",
+		"check:generated": "node scripts/generate/generate-reference-index.mjs --check && node scripts/generate/generate-summaries.mjs --check && node scripts/generate/generate-analysis-summaries.mjs --check && node scripts/generate/generate-research-prose.mjs --check && node scripts/generate/generate-image-variants.mjs --check --manifest-only && node scripts/generate/generate-og-cards.mjs --check",
 		"test:timezones": "node scripts/tools/test-timezones.mjs",
 		"test:lifecycle": "tsc --project tests-lifecycle/tsconfig.json --noEmit && vitest run --config vitest.lifecycle.config.ts --coverage",
 		"verify": "node scripts/tools/verify.mjs"
@@ -88,6 +88,7 @@
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.9",
 		"eslint-plugin-svelte": "^3.24.1",
+		"fontkit": "^3.1.1",
 		"globals": "^17.15.0",
 		"pdfjs-dist": "^6.5.438",
 		"playwright": "^1.65.1",
@@ -105,14 +106,16 @@
 		"vitest": "^5.1.2"
 	},
 	"overrides": {
-		"devalue": "^5.9.4",
 		"brace-expansion": "^5.0.9",
 		"dompurify": "^3.4.17",
 		"fast-uri": "^3.1.9",
 		"@hono/node-server": "^2.1.3",
 		"minimatch": "^11.0.1",
 		"serve-handler": {
-			"minimatch": "3.1.5"
+			"minimatch": {
+				".": "3.1.5",
+				"brace-expansion": "^1.1.22"
+			}
 		},
 		"hono": "^4.12.34",
 		"protocol-buffers-schema": "^3.6.1",

@@ -30,8 +30,8 @@
  *   node scripts/generate/generate-research-prose.mjs --check  # CI freshness check:
  *       regenerate in memory and exit 1 if the committed file is stale.
  */
-import { globSync, readFileSync } from 'node:fs';
 import { CHECK_MODE, emitGenerated } from '../lib/generated-file.mjs';
+import { researchPages } from '../lib/research-pages.mjs';
 
 const OUT_FILE = 'src/lib/data/researchProse.generated.ts';
 
@@ -68,39 +68,6 @@ function replaceToFixedPoint(text, pattern) {
 		current = current.replace(pattern, '');
 	} while (current !== previous);
 	return current;
-}
-
-/**
- * Extract the children of `<ResearchProjectLayout …>`. The opening tag can span
- * many lines and contain `{...spread}` expressions, so find its end by scanning
- * for the `>` that closes it rather than by regex.
- */
-function layoutChildren(source, file) {
-	const open = source.indexOf('<ResearchProjectLayout');
-	if (open === -1) return null; // redirect stubs and other non-project pages
-	const close = source.indexOf('</ResearchProjectLayout>');
-	if (close === -1) throw new Error(`${file}: unterminated <ResearchProjectLayout>`);
-
-	let depth = 0;
-	let start = -1;
-	for (let i = open; i < close; i += 1) {
-		const char = source[i];
-		if (char === '{') depth += 1;
-		else if (char === '}') depth -= 1;
-		else if (char === '>' && depth === 0) {
-			start = i + 1;
-			break;
-		}
-	}
-	if (start === -1) throw new Error(`${file}: could not find the end of the opening tag`);
-	return source.slice(start, close);
-}
-
-/** The slug this page renders, taken from its own data lookup. */
-function slugOf(source, file) {
-	const match = source.match(/researchProject\(\s*'([^']+)'\s*\)/);
-	if (!match) throw new Error(`${file}: no researchProject('…') call to identify the project`);
-	return match[1];
 }
 
 /** Ids cited inline, in document order, de-duplicated. */
@@ -162,19 +129,14 @@ function toPlainText(markup, file) {
 		.join('\n\n');
 }
 
-const pages = globSync('src/routes/research/*/+page.svelte').sort();
+const pages = researchPages();
 const prose = {};
 
-for (const file of pages) {
-	const source = readFileSync(file, 'utf8');
-	const children = layoutChildren(source, file);
-	if (children === null) continue;
-
-	const slug = slugOf(source, file);
-	const body = toPlainText(children, file);
+for (const { slug, file, markup } of pages) {
+	const body = toPlainText(markup, file);
 	if (body.length < 200) throw new Error(`${file}: extracted only ${body.length} characters`);
 
-	prose[slug] = { body, references: referencedIds(children) };
+	prose[slug] = { body, references: referencedIds(markup) };
 }
 
 if (Object.keys(prose).length === 0) throw new Error('No research project pages found.');

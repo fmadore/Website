@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
-import { cleanTitle } from '../lib/citation-text.mjs';
+import { normDoi, titleKey } from '../lib/work-keys.mjs';
 import { linkedData } from '../../src/lib/data/siteConfig.ts';
 import { isForthcoming } from '../../src/lib/utils/date-formatter.ts';
 export { isForthcoming };
@@ -12,19 +12,9 @@ export const ENDPOINTS = [
 ];
 export const API = 'https://www.wikidata.org/w/api.php';
 export const hash = (source) => createHash('sha256').update(source).digest('hex');
-export const doi = (value = '') =>
-	value
-		.trim()
-		.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
-		.replace(/^doi:\s*/i, '')
-		.toUpperCase();
-export const titleKey = (value) =>
-	cleanTitle(value)
-		.normalize('NFKD')
-		.replace(/\p{M}/gu, '')
-		.toLowerCase()
-		.replace(/[^\p{L}\p{N}]+/gu, ' ')
-		.trim();
+/** A DOI as Wikidata stores one: the shared key, in capitals. */
+export const doi = (value) => normDoi(value).toUpperCase();
+export { titleKey };
 export function qid(value) {
 	if (!/^Q[1-9]\d*$/.test(value)) throw new Error(`Invalid QID: ${value}`);
 	return value;

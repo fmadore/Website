@@ -40,6 +40,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { optionValue } from '../lib/cli-args.mjs';
 import { walkData, loadModule } from '../lib/vault-sync-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -59,9 +60,8 @@ const UNLINKED_ACK = JSON.parse(
 );
 
 const argv = process.argv.slice(2);
-const arg = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
-const sitemapPath = arg('sitemap');
-const reportPath = arg('report');
+const sitemapPath = optionValue(argv, 'sitemap');
+const reportPath = optionValue(argv, 'report');
 
 /** `https://slides.frederickmadore.com/talks/<slug>/` -> `<slug>`. */
 function deckSlug(url) {
