@@ -46,6 +46,7 @@ import { createDocumentLoader } from '#lib/utils/apiDocumentLoader.ts';
 import {
 	SEARCH_DEFAULT_LIMIT,
 	SEARCH_FIELDS,
+	resolveProjectName,
 	SEARCH_MAX_LIMIT,
 	WEIGHTED_FIELDS,
 	findRecord,
@@ -241,7 +242,10 @@ const PUBLICATION_FILTERS = {
 	type: { type: 'string', enum: PUBLICATION_TYPES, description: 'Publication type.' },
 	tag: { type: 'string', description: 'A subject tag the publication carries.' },
 	country: { type: 'string', description: 'A country the work covers, e.g. "Benin" or "Togo".' },
-	project: { type: 'string', description: 'The research project the work belongs to.' },
+	project: {
+		type: 'string',
+		description: 'The research project the work belongs to: its title, projectName or id.'
+	},
 	language: { type: 'string', description: 'Language of publication, e.g. "English" or "French".' },
 	year_from: YEAR_FROM,
 	year_to: YEAR_TO
@@ -443,11 +447,15 @@ function buildTools({ navigate, fetch }: WebMcpOptions): WebMcpTool[] {
 		const { limit, offset } = page(args);
 		const { yearFrom, yearTo } = yearRange(args);
 		const query = text(args, 'query');
+		const { project } = filters;
 		const { hits, total } = search(await loadDataset(dataset), {
 			query,
 			fields: SEARCH_FIELDS[dataset],
 			weighted: WEIGHTED_FIELDS,
-			filters,
+			filters: {
+				...filters,
+				project: project && resolveProjectName(await loadDataset('research'), project)
+			},
 			exact,
 			yearFrom,
 			yearTo,
@@ -462,7 +470,7 @@ function buildTools({ navigate, fetch }: WebMcpOptions): WebMcpTool[] {
 		tool({
 			name: 'search_publications',
 			title: 'Search publications',
-			description: `Search ${author.name}'s own publications: books, journal articles, chapters, edited volumes, special issues, reports, encyclopedia entries, theses and working papers. Free text matches titles, abstracts, authors, tags and venues. Returns one compact row per match (id, title, type, year, venue, url); pass an id to get_publication for the full record, or to get_citation to cite it.`,
+			description: `Search ${author.name}'s own publications: books, journal articles, chapters, edited volumes, special issues, reports, encyclopedia entries, theses and working papers. Free text matches titles, abstracts, authors, editors, tags and venues (journal, book, proceedings, encyclopedia, series, publisher, university). Returns one compact row per match (id, title, type, year, venue, url); pass an id to get_publication for the full record, or to get_citation to cite it.`,
 			inputSchema: schema({ ...PUBLICATION_FILTERS, limit: LIMIT, offset: OFFSET }),
 			outputSchema: SEARCH_OUTPUT,
 			run: (args) =>
@@ -494,12 +502,15 @@ function buildTools({ navigate, fetch }: WebMcpOptions): WebMcpTool[] {
 		tool({
 			name: 'search_communications',
 			title: 'Search talks and events',
-			description: `Search ${author.name}'s talks and events: conference papers, invited lectures, seminars, workshops, panels, posters and podcast appearances. Free text matches titles, abstracts, authors, conference names, panels and locations. Returns one compact row per match (id, title, type, year, venue, url); pass an id to get_communication for the full record.`,
+			description: `Search ${author.name}'s talks and events: conference papers, invited lectures, seminars, workshops, panels, posters and podcast appearances. Free text matches titles, abstracts, authors, conference names, panels with their papers and participants, and locations. Returns one compact row per match (id, title, type, year, venue, url); pass an id to get_communication for the full record.`,
 			inputSchema: schema({
 				query: QUERY,
 				type: { type: 'string', enum: COMMUNICATION_TYPES, description: 'Kind of talk or event.' },
 				country: { type: 'string', description: 'Country the event took place in.' },
-				project: { type: 'string', description: 'The research project the talk belongs to.' },
+				project: {
+					type: 'string',
+					description: 'The research project the talk belongs to: its title, projectName or id.'
+				},
 				tag: { type: 'string', description: 'A subject tag the talk carries.' },
 				year_from: YEAR_FROM,
 				year_to: YEAR_TO,

@@ -274,6 +274,17 @@ async function exercise(entry) {
 			!/[<>]/.test(text(reference)),
 			text(reference).slice(0, 120)
 		);
+		const inProceedings = publications.items.find((item) => item.proceedingsTitle);
+		const byVenue = await client.callTool({
+			name: 'search_publications',
+			arguments: { query: inProceedings.proceedingsTitle }
+		});
+		check(
+			'search reaches the proceedings title and returns it as the venue',
+			byVenue.structuredContent.items.some(
+				(item) => item.id === inProceedings.id && item.venue === inProceedings.proceedingsTitle
+			)
+		);
 
 		// Every dataset's substantive writing has to be reachable, not merely
 		// indexed. Each of these fetches the full record and asserts the prose

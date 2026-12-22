@@ -1,13 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import {
 	NO_MATCH_HINT,
+	SEARCH_FIELDS,
 	SEARCH_DEFAULT_LIMIT,
 	findRecord,
 	normalise,
+	resolveProjectName,
 	search,
-	summariseStructured
+	summariseStructured,
+	venueOfItem
 } from './apiSearch';
 import type { ApiItem as Item } from '#lib/apiContract.ts';
+import { allPublications } from '#lib/data/publications/index.ts';
+import { allCommunications } from '#lib/data/communications/index.ts';
+import { allResearchProjects } from '#lib/data/research/index.ts';
+import { splitNames } from '#lib/utils/nameUtils.ts';
 
 const items: Item[] = [
 	{
@@ -186,6 +193,73 @@ describe('summariseStructured', () => {
 		expect(page.items).toEqual([{ id: 'untitled', title: 'untitled' }]);
 		expect(page).toMatchObject({ has_more: false });
 		expect(page).not.toHaveProperty('next_offset');
+	});
+});
+
+describe('the fields the search tools read', () => {
+	const finds = (dataset: 'publications' | 'communications', record: unknown, query: string) =>
+		search([record as Item], { query, fields: SEARCH_FIELDS[dataset] }).total === 1;
+
+	it('finds every publication by each venue and editor it records', () => {
+		for (const pub of allPublications) {
+			for (const value of [
+				pub.journal,
+				pub.book,
+				pub.proceedingsTitle,
+				pub.encyclopediaTitle,
+				pub.series,
+				pub.publisher,
+				pub.university,
+				...splitNames(pub.editors ?? '')
+			].filter(Boolean)) {
+				expect(finds('publications', pub, value!), `${pub.id}: ${value}`).toBe(true);
+			}
+		}
+	});
+
+	it('finds every talk by its participants, papers and place', () => {
+		for (const talk of allCommunications) {
+			for (const value of [
+				talk.conference,
+				talk.location,
+				talk.country,
+				...(talk.participants ?? []).map((person) => person.name),
+				...(talk.papers ?? []).flatMap((paper) => [
+					paper.title,
+					...(paper.authors ?? []).map((person) => person.name)
+				])
+			].filter(Boolean)) {
+				expect(finds('communications', talk, value!), `${talk.id}: ${value}`).toBe(true);
+			}
+		}
+	});
+
+	it('names the host of a work before the body that published it', () => {
+		const venue = (fields: Record<string, unknown>) => venueOfItem({ id: 'x', ...fields } as Item);
+		expect(venue({ proceedingsTitle: 'Proceedings', publisher: 'ACM' })).toBe('Proceedings');
+		expect(venue({ encyclopediaTitle: 'EI Three', publisher: 'Brill' })).toBe('EI Three');
+		expect(venue({ type: 'working-paper', series: 'Texts', publisher: 'ZMO' })).toBe('Texts');
+		expect(venue({ type: 'book', series: 'Studies 64', publisher: 'LIT' })).toBe('LIT');
+		expect(venue({ university: 'Université Laval' })).toBe('Université Laval');
+		expect(venue({})).toBeUndefined();
+	});
+});
+
+describe('resolveProjectName', () => {
+	const projects = allResearchProjects as unknown as Item[];
+
+	it('accepts the title, the projectName and the id of every project', () => {
+		for (const project of allResearchProjects) {
+			for (const name of [project.title, project.projectName, project.id]) {
+				const resolved = normalise(resolveProjectName(projects, name));
+				expect(normalise(project.projectName), name).toContain(resolved);
+			}
+		}
+	});
+
+	it('passes on a partial name records can match, and one no project answers to', () => {
+		expect(resolveProjectName(projects, 'Campuses')).toBe('Campuses');
+		expect(resolveProjectName(projects, 'Nothing Like It')).toBe('Nothing Like It');
 	});
 });
 

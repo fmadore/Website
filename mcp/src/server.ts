@@ -4,6 +4,7 @@ import { findItem, loadApiDocument, loadCv, loadDataset, type Item } from './dat
 import {
 	SEARCH_DEFAULT_LIMIT,
 	SEARCH_FIELDS,
+	resolveProjectName,
 	SEARCH_MAX_LIMIT,
 	WEIGHTED_FIELDS,
 	search,
@@ -128,8 +129,13 @@ async function searchPage(
 	dataset: keyof typeof SEARCH_FIELDS,
 	options: Omit<SearchOptions, 'fields' | 'weighted'> & { offset: number }
 ): Promise<ToolSuccess<ReturnType<typeof summariseStructured>>> {
+	const project = options.filters?.project;
 	const { hits, total } = search(await loadDataset(dataset), {
 		...options,
+		filters: {
+			...options.filters,
+			project: project && resolveProjectName(await loadDataset('research'), project)
+		},
 		fields: SEARCH_FIELDS[dataset],
 		weighted: WEIGHTED_FIELDS
 	});
@@ -202,14 +208,19 @@ export function createWebsiteServer(): McpServer {
 		'search_publications',
 		{
 			title: 'Search publications',
-			description: `Search ${author.name}'s own publications — books, journal articles, chapters, edited volumes, special issues, reports, encyclopedia entries, theses, working papers. Searches titles, abstracts, authors, tags and venues. All arguments are optional; omit everything to list the most recent. Returns one compact row per match (id, title, type, year, venue, url); pass an id to get_publication for the full record, or to get_citation to cite it.`,
+			description: `Search ${author.name}'s own publications — books, journal articles, chapters, edited volumes, special issues, reports, encyclopedia entries, theses, working papers. Searches titles, abstracts, authors, editors, tags and venues (journal, book, proceedings, encyclopedia, series, publisher, university). All arguments are optional; omit everything to list the most recent. Returns one compact row per match (id, title, type, year, venue, url); pass an id to get_publication for the full record, or to get_citation to cite it.`,
 			inputSchema: z
 				.object({
 					query: query().describe('Free text; every word must appear somewhere.'),
 					type: z.enum(PUBLICATION_TYPES).optional().describe('Publication type.'),
 					tag: z.string().optional(),
 					country: z.string().optional().describe("Country covered, e.g. 'Benin'."),
-					project: z.string().optional().describe('Research project name.'),
+					project: z
+						.string()
+						.optional()
+						.describe(
+							'Research project: the title, projectName or id list_research_projects returns.'
+						),
 					language: z.string().optional().describe("e.g. 'English', 'French'."),
 					year_from: yearFrom,
 					year_to: yearTo,
@@ -257,13 +268,18 @@ export function createWebsiteServer(): McpServer {
 		{
 			title: 'Search talks and events',
 			description:
-				'Search conference papers, invited lectures, seminars, workshops, panels, posters and podcast appearances. Searches titles, abstracts, authors, conference names, panels and locations. Returns one compact row per match; pass an id to get_communication for the full record.',
+				'Search conference papers, invited lectures, seminars, workshops, panels, posters and podcast appearances. Searches titles, abstracts, authors, conference names, panels with their papers and participants, and locations. Returns one compact row per match; pass an id to get_communication for the full record.',
 			inputSchema: z
 				.object({
 					query: query(),
 					type: z.enum(COMMUNICATION_TYPES).optional().describe('Kind of talk or event.'),
 					country: z.string().optional().describe('Country the event took place in.'),
-					project: z.string().optional(),
+					project: z
+						.string()
+						.optional()
+						.describe(
+							'Research project: the title, projectName or id list_research_projects returns.'
+						),
 					tag: z.string().optional(),
 					year_from: yearFrom,
 					year_to: yearTo,

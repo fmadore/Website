@@ -18,10 +18,41 @@ import type { ApiItem as Item, DatasetName } from '#lib/apiContract.ts';
 import { normalizeSearchText as normalise, searchTerms } from '#lib/utils/searchText.ts';
 export { normalise };
 
-/** The datasets a search tool scans, and the fields its free text reaches. */
+/**
+ * The datasets a search tool scans, and the fields its free text reaches. They
+ * include every name and venue the site's own index search reads
+ * (`publicationSearchFields`, `communicationSearchFields`), since a field
+ * missing here is a false "No matches"; `apiSearch.test.ts` checks it over the
+ * records.
+ */
 export const SEARCH_FIELDS = {
-	publications: ['title', 'abstract', 'authors', 'tags', 'journal', 'book', 'publisher', 'editors'],
-	communications: ['title', 'abstract', 'authors', 'conference', 'panelTitle', 'location', 'tags'],
+	publications: [
+		'title',
+		'abstract',
+		'authors',
+		'tags',
+		'journal',
+		'book',
+		'proceedingsTitle',
+		'conferenceName',
+		'encyclopediaTitle',
+		'series',
+		'publisher',
+		'university',
+		'editors'
+	],
+	communications: [
+		'title',
+		'abstract',
+		'authors',
+		'conference',
+		'panelTitle',
+		'participants',
+		'papers',
+		'location',
+		'country',
+		'tags'
+	],
 	activities: ['title', 'description', 'content', 'tags']
 } as const satisfies Partial<Record<DatasetName, readonly string[]>>;
 
@@ -196,19 +227,56 @@ export interface StructuredSearchResult {
 	hint?: string;
 }
 
+/**
+ * Where a record appeared or took place, for the one-line row both renderings
+ * of a search page print: the work or event that hosts it before the body that
+ * published it.
+ */
+export function venueOfItem(item: Item): string | undefined {
+	const venue =
+		item.journal ??
+		item.book ??
+		item.proceedingsTitle ??
+		item.encyclopediaTitle ??
+		item.conference ??
+		(item.type === 'working-paper' ? item.series : undefined) ??
+		item.publisher ??
+		item.university ??
+		item.years;
+	return typeof venue === 'string' ? venue : undefined;
+}
+
+/**
+ * The value records file a project under, from whatever a caller calls it.
+ *
+ * Publications and talks carry the project's `projectName`, which is not always
+ * the title the project list shows ("… and AI in …" against "… and Artificial
+ * Intelligence in …"). A name some record could match is passed on unchanged;
+ * otherwise the project whose title or id contains it supplies its own.
+ */
+export function resolveProjectName(projects: Item[], wanted: string): string {
+	const target = normalise(wanted.trim());
+	const holds = (value: unknown) => typeof value === 'string' && normalise(value).includes(target);
+	if (!target || projects.some((project) => holds(project.projectName))) return wanted;
+	const match = projects.find((project) =>
+		[project.title, project.shortTitle, project.id].some(holds)
+	);
+	return typeof match?.projectName === 'string' ? match.projectName : wanted;
+}
+
 export function summariseStructured(
 	items: Item[],
 	total: number,
 	offset = 0
 ): StructuredSearchResult {
 	const summaries = items.map((item) => {
-		const venue = item.journal ?? item.book ?? item.conference ?? item.publisher ?? item.years;
+		const venue = venueOfItem(item);
 		return {
 			id: item.id,
 			title: item.title ?? item.id,
 			...(typeof item.type === 'string' ? { type: item.type } : {}),
 			...(typeof item.year === 'number' ? { year: item.year } : {}),
-			...(typeof venue === 'string' ? { venue } : {}),
+			...(venue ? { venue } : {}),
 			...(typeof item.url === 'string' ? { url: item.url } : {})
 		};
 	});

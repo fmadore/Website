@@ -285,6 +285,16 @@ describe('publication tools', () => {
 		expect(await fails(tools, 'get_publication', { id: pub.id.slice(0, -2) })).toContain(pub.id);
 	});
 
+	it('filters by a project under the title the project list shows', async () => {
+		const { tools } = register();
+		const count = async (project: string) =>
+			(await ok<SearchPage>(tools, 'search_publications', { project })).total;
+		expect(await count('Digital Humanities and Artificial Intelligence in African Studies')).toBe(
+			await count('Digital Humanities and AI in African Studies')
+		);
+		expect(await count('dh-ai-african-studies')).toBeGreaterThan(0);
+	});
+
 	it('cites in both of the site’s formats', async () => {
 		const { tools } = register();
 		for (const pub of docs.publications) {

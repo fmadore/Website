@@ -1,5 +1,5 @@
 import type { Item } from './datasets.js';
-import { NO_MATCH_HINT } from '#lib/utils/apiSearch.ts';
+import { NO_MATCH_HINT, venueOfItem } from '#lib/utils/apiSearch.ts';
 
 /**
  * Text rendering of tool results.
@@ -15,8 +15,7 @@ import { NO_MATCH_HINT } from '#lib/utils/apiSearch.ts';
 /** One scannable line: id, title, dateline, and the page it lives on. */
 export function summarise(item: Item): string {
 	const dateline = [item.type, item.year].filter(Boolean).join(' · ');
-	const venue =
-		item.journal ?? item.book ?? item.conference ?? item.publisher ?? item.years ?? undefined;
+	const venue = venueOfItem(item);
 
 	return [
 		`${item.title ?? item.id}`,
