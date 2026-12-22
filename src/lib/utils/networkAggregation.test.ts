@@ -67,6 +67,7 @@ describe('splitNameList', () => {
 
 describe('buildEgoNetwork', () => {
 	type Item = {
+		id?: string;
 		title: string;
 		direct: string[];
 		groups?: { members: string[]; bridgeTo?: string[] }[];
@@ -74,7 +75,12 @@ describe('buildEgoNetwork', () => {
 	const build = (items: Item[]) =>
 		buildEgoNetwork(
 			items,
-			(i) => ({ title: i.title, direct: i.direct, contributorGroups: i.groups }),
+			(i) => ({
+				id: i.id ?? i.title,
+				title: i.title,
+				direct: i.direct,
+				contributorGroups: i.groups
+			}),
 			{ centerName: CENTER }
 		);
 
@@ -94,13 +100,29 @@ describe('buildEgoNetwork', () => {
 		expect(node(network, 'Bob')?.weight).toBe(1);
 	});
 
-	it('counts unique item titles, not raw appearances', () => {
+	it('counts records, not raw appearances nor titles', () => {
 		const network = build([
-			{ title: 'Same', direct: ['Ann'] },
-			{ title: 'Same', direct: ['Ann'] }
+			{ id: 'a', title: 'Same', direct: ['Ann', 'Ann'] },
+			{ id: 'b', title: 'Same', direct: ['Ann'] }
 		]);
-		expect(node(network, 'Ann')?.weight).toBe(1);
-		expect(node(network, 'Ann')?.items).toEqual(['Same']);
+		expect(node(network, 'Ann')?.weight).toBe(2);
+		expect(node(network, 'Ann')?.items).toEqual(['Same', 'Same']);
+	});
+
+	it('joins the spellings of one person, the centre included', () => {
+		const network = buildEgoNetwork(
+			[
+				{ id: 'a', direct: ['Ann Ba', 'F. Madore', 'Bob'] },
+				{ id: 'b', direct: ['Anne Ba', 'Ann Ba'] }
+			],
+			({ id, direct }) => ({ id, title: id, direct }),
+			{ centerName: CENTER, names: { 'Anne Ba': 'Ann Ba', 'F. Madore': CENTER } }
+		);
+		expect(network.nodes.map((n) => [n.id, n.weight])).toEqual([
+			[CENTER, 2],
+			['Ann Ba', 2],
+			['Bob', 1]
+		]);
 	});
 
 	it('excludes the centre from every name list', () => {
@@ -331,16 +353,26 @@ describe('buildCommunicationCoPresenterNetwork', () => {
 });
 
 describe('buildCooccurrenceNetwork', () => {
-	type Item = { title: string; tags?: string[] };
+	type Item = { id?: string; title: string; tags?: string[] };
 	const build = (
 		items: Item[],
 		options: Partial<Parameters<typeof buildCooccurrenceNetwork<Item>>[1]> = {}
 	) =>
 		buildCooccurrenceNetwork(items, {
 			getKeys: (i) => i.tags,
+			getId: (i) => i.id ?? i.title,
 			getTitle: (i) => i.title,
 			...options
 		});
+
+	it('counts two items of one title as two', () => {
+		const network = build([
+			{ id: 'a', title: 'Same', tags: ['x', 'y'] },
+			{ id: 'b', title: 'Same', tags: ['x', 'y'] }
+		]);
+		expect(node(network, 'x')?.weight).toBe(2);
+		expect(edge(network, 'x', 'y')?.weight).toBe(2);
+	});
 
 	it('weights nodes by item count and edges by shared items', () => {
 		const network = build(

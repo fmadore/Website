@@ -40,7 +40,8 @@ Callers provide the mark position; the shared action contains the measured box.
 	{/if}
 	{#if content.lines && content.lines.length > 0}
 		<ul>
-			{#each content.lines as line (line)}
+			<!-- By position: two records can share a title. -->
+			{#each content.lines as line, index (index)}
 				<li>{line}</li>
 			{/each}
 		</ul>

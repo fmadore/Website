@@ -61,6 +61,8 @@
 	import { scaleKeyTerms } from '#lib/utils/keyTerms.ts';
 	import { COMMUNICATION_TYPE_CHART_LABELS } from '#lib/utils/typeUtils.ts';
 
+	let { data } = $props();
+
 	// The talks index, which every ranked row, matrix row and figure links into.
 	const talksIndex = resolve('/conference-activity');
 
@@ -126,7 +128,7 @@
 	// 7. Co-presenter network — anchored on Frédérick Madore, radiating out to
 	// every co-author, panel participant, and paper author.
 	const copresenterNetwork = $derived(
-		buildCommunicationCoPresenterNetwork(allCommunications, author.name)
+		buildCommunicationCoPresenterNetwork(allCommunications, author.name, data.peopleNames)
 	);
 	const copresenters = $derived(
 		networkRoster(copresenterNetwork, [{ kind: 'peer', label: 'Co-presenter' }])
@@ -140,13 +142,16 @@
 	// Institution network: institutions linked when their members appeared in the
 	// same panel, workshop, or event. Small affiliation corpus, so thresholds stay
 	// at 1/1 (see buildInstitutionNetwork). Olive entity nodes.
-	const institutionNetwork = $derived(buildInstitutionNetwork(allCommunications));
+	const institutionNetwork = $derived(
+		buildInstitutionNetwork(allCommunications, { names: data.institutionNames })
+	);
 
 	// Tag co-occurrence network: tags linked when they appear on the same
 	// communication. Keeps the page symmetric with the publications one.
 	const tagNetwork = $derived(
 		buildCooccurrenceNetwork(allCommunications, {
 			getKeys: (comm) => comm.tags,
+			getId: (comm) => comm.id,
 			getTitle: (comm) => comm.title
 		})
 	);

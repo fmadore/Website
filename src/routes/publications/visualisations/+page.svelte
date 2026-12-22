@@ -64,6 +64,8 @@
 	import { corpusSummary } from '#lib/data/analysis/corpusSummary.generated.ts';
 	import type { NgramFrequency } from '#lib/types/index.ts';
 
+	let { data } = $props();
+
 	// The bibliography, which every ranked row, matrix row and figure links into.
 	const publicationsIndex = resolve('/publications');
 
@@ -158,7 +160,7 @@
 	// Author collaboration network (nodes + weighted edges), built by the shared
 	// tested aggregator.
 	const collaborationNetwork = $derived(
-		buildPublicationCollaborationNetwork(allPublications, author.name)
+		buildPublicationCollaborationNetwork(allPublications, author.name, data.peopleNames)
 	);
 	const collaborators = $derived(
 		networkRoster(collaborationNetwork, [
@@ -178,6 +180,7 @@
 	const keywordNetwork = $derived(
 		buildCooccurrenceNetwork(allPublications, {
 			getKeys: (pub) => pub.tags,
+			getId: (pub) => pub.id,
 			getTitle: (pub) => pub.title
 		})
 	);

@@ -47,6 +47,8 @@ const BUILD_DIR = 'build';
  * baselines were re-measured on 2026-12-02, when the ECharts plates that drew
  * projects by year, pages and citations per year and the ranked bars became
  * printed HTML (issue #222): a canvas is no markup, a printed figure is.
+ * The talks one was re-measured on 2026-12-22, when its load began to send the
+ * spellings its networks join on (`#lib/server/networkNames.ts`, 0.5 kB).
  */
 const PAGES = [
 	{
@@ -80,8 +82,8 @@ const PAGES = [
 	{
 		path: '/conference-activity/visualisations',
 		container: 'main',
-		baseline: { shell: 28644, css: 18478, density: 6.328, structuredData: 1074 },
-		ceiling: { shell: 29800, density: 6.6, structuredData: 1350 }
+		baseline: { shell: 29809, css: 18658, density: 6.067, structuredData: 1090 },
+		ceiling: { shell: 31000, density: 6.6, structuredData: 1350 }
 	}
 ];
 

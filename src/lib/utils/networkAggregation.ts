@@ -60,6 +60,15 @@ export interface NetworkData {
 	edges: NetworkEdge[];
 }
 
+/**
+ * The one order of nodes: heaviest first, ties on the name. The builders
+ * return it, `selectGraph` cuts it and the search box ranks by it, so the first
+ * N of a list are the N a plate draws.
+ */
+function byRank(a: NetworkNode, b: NetworkNode): number {
+	return b.weight - a.weight || a.id.localeCompare(b.id);
+}
+
 /** The subset of a `NetworkData` a chart actually draws. */
 export interface SelectedGraph {
 	nodes: NetworkNode[];
@@ -93,7 +102,7 @@ export function selectGraph(
 	const centerNode = centerId ? nodes.find((n) => n.id === centerId) : undefined;
 	const others = nodes
 		.filter((n) => n.id !== centerId)
-		.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))
+		.sort(byRank)
 		.slice(0, Math.max(0, maxNodes));
 
 	const kept = centerNode ? [centerNode, ...others] : others;
@@ -168,10 +177,26 @@ function pairKey(a: string, b: string): string {
 	return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
+/**
+ * A publication or talk behind a node or an edge. It is counted by its id:
+ * two talks can carry one title, and counting titles made them one.
+ */
+interface NetworkRecord {
+	id: string;
+	title: string;
+}
+
+/**
+ * Spelling → the name a node takes, for the spellings that differ from it.
+ * Built from the registries by `#lib/server/networkNames.ts`.
+ */
+export type NameMap = Readonly<Record<string, string>>;
+
 interface PairAccumulator {
 	source: string;
 	target: string;
-	items: Set<string>;
+	/** Record id → title. */
+	items: Map<string, string>;
 	kind: NetworkEdgeKind;
 	/** Σ of the per-item shares, when the builder weights by item size. */
 	strength?: number;
@@ -182,7 +207,7 @@ function addPair(
 	pairs: Map<string, PairAccumulator>,
 	a: string,
 	b: string,
-	title: string,
+	record: NetworkRecord,
 	kind: NetworkEdgeKind,
 	share?: number
 ): void {
@@ -190,11 +215,12 @@ function addPair(
 	const key = pairKey(a, b);
 	let pair = pairs.get(key);
 	if (!pair) {
-		pair = { source: a, target: b, items: new Set(), kind };
+		pair = { source: a, target: b, items: new Map(), kind };
 		pairs.set(key, pair);
 	}
-	if (share !== undefined && !pair.items.has(title)) pair.strength = (pair.strength ?? 0) + share;
-	pair.items.add(title);
+	if (share !== undefined && !pair.items.has(record.id))
+		pair.strength = (pair.strength ?? 0) + share;
+	pair.items.set(record.id, record.title);
 }
 
 function pairsToEdges(pairs: Map<string, PairAccumulator>): NetworkEdge[] {
@@ -203,7 +229,7 @@ function pairsToEdges(pairs: Map<string, PairAccumulator>): NetworkEdge[] {
 		target: pair.target,
 		weight: pair.items.size,
 		...(pair.strength === undefined ? {} : { strength: pair.strength }),
-		items: Array.from(pair.items),
+		items: Array.from(pair.items.values()),
 		kind: pair.kind
 	}));
 }
@@ -212,8 +238,7 @@ function pairsToEdges(pairs: Map<string, PairAccumulator>): NetworkEdge[] {
  * One item's contribution to an egocentric network, as seen from the centre
  * person. The builder excludes the centre from every name list itself.
  */
-export interface EgoContribution {
-	title: string;
+export interface EgoContribution extends NetworkRecord {
 	/** People who co-signed the item with the centre (co-authors, co-presenters…). */
 	direct: string[];
 	/**
@@ -238,48 +263,52 @@ export interface EgoContribution {
 export function buildEgoNetwork<T>(
 	items: T[],
 	getContribution: (item: T) => EgoContribution,
-	options: { centerName: string }
+	options: { centerName: string; names?: NameMap }
 ): NetworkData {
-	const { centerName } = options;
-	const notCenter = (name: string) => name !== centerName;
+	const { centerName, names = {} } = options;
+	/** The people of a credit list, one name each, without the centre. */
+	const peopleOf = (credits: string[]) =>
+		splitNameList(splitNameList(credits).map((name) => names[name] ?? name)).filter(
+			(name) => name !== centerName
+		);
 
-	const people = new Map<string, { items: Set<string>; everDirect: boolean }>();
-	const centerItems = new Set<string>();
+	const people = new Map<string, { items: Map<string, string>; everDirect: boolean }>();
+	const centerItems = new Map<string, string>();
 	const peerPairs = new Map<string, PairAccumulator>();
 	const contributorPairs = new Map<string, PairAccumulator>();
 
-	const track = (name: string, title: string, direct: boolean) => {
+	const track = (name: string, record: NetworkRecord, direct: boolean) => {
 		let person = people.get(name);
 		if (!person) {
-			person = { items: new Set(), everDirect: false };
+			person = { items: new Map(), everDirect: false };
 			people.set(name, person);
 		}
-		person.items.add(title);
+		person.items.set(record.id, record.title);
 		person.everDirect ||= direct;
-		centerItems.add(title);
+		centerItems.set(record.id, record.title);
 	};
 
 	for (const item of items) {
-		const { title, direct, contributorGroups } = getContribution(item);
-		const directNames = splitNameList(direct).filter(notCenter);
+		const { direct, contributorGroups, ...record } = getContribution(item);
+		const directNames = peopleOf(direct);
 
-		for (const name of directNames) track(name, title, true);
+		for (const name of directNames) track(name, record, true);
 		for (let i = 0; i < directNames.length; i++) {
 			for (let j = i + 1; j < directNames.length; j++) {
-				addPair(peerPairs, directNames[i]!, directNames[j]!, title, 'peer');
+				addPair(peerPairs, directNames[i]!, directNames[j]!, record, 'peer');
 			}
 		}
 
 		for (const group of contributorGroups ?? []) {
-			const members = splitNameList(group.members).filter(notCenter);
-			const bridgeTo = splitNameList(group.bridgeTo ?? []).filter(notCenter);
-			for (const name of members) track(name, title, false);
+			const members = peopleOf(group.members);
+			const bridgeTo = peopleOf(group.bridgeTo ?? []);
+			for (const name of members) track(name, record, false);
 			for (let i = 0; i < members.length; i++) {
 				for (let j = i + 1; j < members.length; j++) {
-					addPair(contributorPairs, members[i]!, members[j]!, title, 'contributor');
+					addPair(contributorPairs, members[i]!, members[j]!, record, 'contributor');
 				}
 				for (const bridged of bridgeTo) {
-					addPair(contributorPairs, members[i]!, bridged, title, 'contributor');
+					addPair(contributorPairs, members[i]!, bridged, record, 'contributor');
 				}
 			}
 		}
@@ -289,15 +318,15 @@ export function buildEgoNetwork<T>(
 		.map(([id, person]) => ({
 			id,
 			weight: person.items.size,
-			items: Array.from(person.items),
+			items: Array.from(person.items.values()),
 			kind: (person.everDirect ? 'collaborator' : 'contributor') as NetworkNodeKind
 		}))
-		.sort((a, b) => b.weight - a.weight);
+		.sort(byRank);
 
 	const centerNode: NetworkNode = {
 		id: centerName,
 		weight: centerItems.size,
-		items: Array.from(centerItems),
+		items: Array.from(centerItems.values()),
 		kind: 'center'
 	};
 
@@ -328,7 +357,8 @@ export function buildEgoNetwork<T>(
  */
 export function buildPublicationCollaborationNetwork(
 	pubs: Publication[],
-	centerName: string
+	centerName: string,
+	names?: NameMap
 ): NetworkData {
 	return buildEgoNetwork(
 		pubs,
@@ -349,9 +379,9 @@ export function buildPublicationCollaborationNetwork(
 				if (tocAuthors.length > 0) contributorGroups.push({ members: tocAuthors });
 			}
 
-			return { title: pub.title, direct, contributorGroups };
+			return { id: pub.id, title: pub.title, direct, contributorGroups };
 		},
-		{ centerName }
+		{ centerName, names }
 	);
 }
 
@@ -361,11 +391,13 @@ export function buildPublicationCollaborationNetwork(
  */
 export function buildCommunicationCoPresenterNetwork(
 	comms: Communication[],
-	centerName: string
+	centerName: string,
+	names?: NameMap
 ): NetworkData {
 	return buildEgoNetwork(
 		comms,
 		(comm) => ({
+			id: comm.id,
 			title: comm.title,
 			direct: [
 				...getContributorNames(comm.authors?.filter(isPersonContributor)),
@@ -373,13 +405,15 @@ export function buildCommunicationCoPresenterNetwork(
 				...(comm.papers ?? []).flatMap((paper) => (paper.authors ?? []).map((a) => a.name))
 			].filter(Boolean)
 		}),
-		{ centerName }
+		{ centerName, names }
 	);
 }
 
 export interface CooccurrenceOptions<T> {
 	/** Keys (tags, affiliations…) attached to an item. Nullish → item skipped. */
 	getKeys: (item: T) => string[] | null | undefined;
+	/** What an item is counted by: its id, since two may share a title. */
+	getId: (item: T) => string;
 	getTitle: (item: T) => string;
 	/** Drop keys appearing on fewer items than this. Default 2 (no singletons). */
 	minNodeWeight?: number;
@@ -407,6 +441,7 @@ export function buildCooccurrenceNetwork<T>(
 ): NetworkData {
 	const {
 		getKeys,
+		getId,
 		getTitle,
 		minNodeWeight = 2,
 		minEdgeWeight = 2,
@@ -414,7 +449,7 @@ export function buildCooccurrenceNetwork<T>(
 		shareLargeItems = false
 	} = options;
 
-	const entities = new Map<string, Set<string>>();
+	const entities = new Map<string, Map<string, string>>();
 	const pairs = new Map<string, PairAccumulator>();
 
 	for (const item of items) {
@@ -422,27 +457,27 @@ export function buildCooccurrenceNetwork<T>(
 		if (!raw) continue;
 		const keys = splitNameList(raw); // trims, dedupes per item
 		if (keys.length === 0) continue;
-		const title = getTitle(item);
+		const record = { id: getId(item), title: getTitle(item) };
 
 		for (const key of keys) {
-			let titles = entities.get(key);
-			if (!titles) {
-				titles = new Set();
-				entities.set(key, titles);
+			let records = entities.get(key);
+			if (!records) {
+				records = new Map();
+				entities.set(key, records);
 			}
-			titles.add(title);
+			records.set(record.id, record.title);
 		}
 		const share = shareLargeItems ? 1 / Math.max(1, keys.length - 1) : undefined;
 		for (let i = 0; i < keys.length; i++) {
 			for (let j = i + 1; j < keys.length; j++) {
-				addPair(pairs, keys[i]!, keys[j]!, title, 'cooccurrence', share);
+				addPair(pairs, keys[i]!, keys[j]!, record, 'cooccurrence', share);
 			}
 		}
 	}
 
 	const keptIds = new Set(
 		Array.from(entities.entries())
-			.filter(([, titles]) => titles.size >= minNodeWeight)
+			.filter(([, records]) => records.size >= minNodeWeight)
 			.map(([id]) => id)
 	);
 
@@ -461,10 +496,15 @@ export function buildCooccurrenceNetwork<T>(
 
 	const nodes: NetworkNode[] = Array.from(keptIds)
 		.map((id) => {
-			const titles = entities.get(id)!;
-			return { id, weight: titles.size, items: Array.from(titles), kind: 'entity' as const };
+			const records = entities.get(id)!;
+			return {
+				id,
+				weight: records.size,
+				items: Array.from(records.values()),
+				kind: 'entity' as const
+			};
 		})
-		.sort((a, b) => b.weight - a.weight);
+		.sort(byRank);
 
 	return { nodes, edges };
 }
@@ -539,18 +579,25 @@ export function institutionKey(affiliation: string, countries: ReadonlySet<strin
  * Thresholds default to 1/1 — the affiliation corpus is small, and the page
  * can tighten them once real density is known.
  *
- * Three corrections on the raw credit lines, each a rule rather than a list:
+ * Four corrections on the raw credit lines, each a rule rather than a list:
  * role descriptions are not institutions (`isInstitutionalAffiliation`); a
  * trailing country is folded into the institution it qualifies
  * (`institutionKey`, against `englishRegionNames` plus any `countries`
- * passed); and an event's pairs
+ * passed); a body's other names and spellings take its registry name
+ * (`names`); and an event's pairs
  * share one unit of tie strength (`shareLargeItems`), so a workshop with two
  * dozen institutions is drawn as the loose group it is rather than a clique.
  */
 export function buildInstitutionNetwork(
 	comms: Communication[],
-	options: { minNodeWeight?: number; minEdgeWeight?: number; countries?: Iterable<string> } = {}
+	options: {
+		minNodeWeight?: number;
+		minEdgeWeight?: number;
+		countries?: Iterable<string>;
+		names?: NameMap;
+	} = {}
 ): NetworkData {
+	const { names = {} } = options;
 	const countries = new Set([
 		...englishRegionNames(),
 		...[...(options.countries ?? [])].map(foldApostrophes)
@@ -564,7 +611,9 @@ export function buildInstitutionNetwork(
 				)
 			]
 				.filter(isInstitutionalAffiliation)
-				.map((affiliation) => institutionKey(affiliation, countries)),
+				.map((affiliation) => institutionKey(affiliation, countries))
+				.map((institution) => names[institution] ?? institution),
+		getId: (comm) => comm.id,
 		getTitle: (comm) => comm.title,
 		minNodeWeight: options.minNodeWeight ?? 1,
 		minEdgeWeight: options.minEdgeWeight ?? 1,
