@@ -10,7 +10,7 @@ function pub(fields: Partial<VenueSource> & Pick<VenueSource, 'type'>): VenueSou
 
 describe('venueOf', () => {
 	it('counts articles, special issues and bulletin pieces under their journal', () => {
-		for (const type of ['article', 'special-issue', 'bulletin-article']) {
+		for (const type of ['article', 'special-issue', 'bulletin-article'] as const) {
 			expect(venueOf(pub({ type, journal: 'Islamic Africa', publisher: 'Brill' }))).toEqual({
 				group: 'journals',
 				name: 'Islamic Africa'
@@ -29,8 +29,8 @@ describe('venueOf', () => {
 		expect(venueOf(pub({ type: 'working-paper', publisher: 'ZMO' }))?.name).toBe('ZMO');
 	});
 
-	it('counts books, chapters and encyclopedia entries under the book publisher', () => {
-		for (const type of ['book', 'chapter', 'encyclopedia']) {
+	it('counts books, chapters, encyclopedia entries and proceedings papers under the publisher', () => {
+		for (const type of ['book', 'chapter', 'encyclopedia', 'conference-proceedings'] as const) {
 			expect(venueOf(pub({ type, publisher: 'LIT Verlag', journal: 'Ignored' }))).toEqual({
 				group: 'publishers',
 				name: 'LIT Verlag'
@@ -39,7 +39,7 @@ describe('venueOf', () => {
 	});
 
 	it('has no venue for other types, or for a blank name', () => {
-		expect(venueOf(pub({ type: 'dissertation', publisher: 'Université Laval' }))).toBeNull();
+		expect(venueOf(pub({ type: 'phd-dissertation', publisher: 'Université Laval' }))).toBeNull();
 		expect(venueOf(pub({ type: 'article', journal: '  ' }))).toBeNull();
 		expect(venueOf(pub({ type: 'book' }))).toBeNull();
 	});
@@ -59,11 +59,14 @@ describe('buildVenueLedger', () => {
 		pub({ type: 'article', journal: 'Africa' }),
 		pub({ type: 'report', publisher: 'Bulletin FrancoPaix' }),
 		pub({ type: 'chapter', publisher: 'Brill' }),
-		pub({ type: 'blog-post' })
+		pub({ type: 'blogpost' })
 	]);
 
 	it('keeps journals first and drops works without a venue', () => {
-		expect(ledger.groups.map((g) => g.label)).toEqual(['Journals and series', 'Book publishers']);
+		expect(ledger.groups.map((g) => g.label)).toEqual([
+			'Journals and series',
+			'Book and proceedings publishers'
+		]);
 		expect(ledger.workCount).toBe(8);
 		expect(ledger.venueCount).toBe(5);
 	});
@@ -94,6 +97,15 @@ describe('buildVenueLedger', () => {
 		const live = buildVenueLedger(allPublications);
 		const withVenue = allPublications.filter((p) => venueOf(p) !== null).length;
 		expect(live.workCount).toBe(withVenue);
+		// Only theses, blog posts and works with no recorded publisher are left out.
+		const left = allPublications.filter((p) => venueOf(p) === null);
+		expect(
+			left.filter(
+				(p) =>
+					!['phd-dissertation', 'masters-thesis', 'blogpost'].includes(p.type) &&
+					(p.publisher || p.journal || p.series)
+			)
+		).toEqual([]);
 		const listed = live.groups.flatMap((g) => [...g.ranked, ...g.singles]);
 		expect(listed).toHaveLength(live.venueCount);
 		expect(new Set(listed.flatMap((v) => v.works.map((w) => w.id))).size).toBe(withVenue);

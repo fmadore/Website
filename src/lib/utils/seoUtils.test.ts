@@ -57,28 +57,49 @@ describe('createPublicationSEODescription', () => {
 				year: 2021
 			})
 		);
-		expect(result).toBe('Book: Islam and Politics Published in Brill, Leiden, 2021.');
+		expect(result).toBe('Book: Islam and Politics. Published in Brill, Leiden, 2021.');
 	});
 
 	it('uses the journal as venue for articles', () => {
 		const result = createPublicationSEODescription(
 			pub({ type: 'article', title: 'Salafism in Benin', journal: 'Islamic Africa', year: 2019 })
 		);
-		expect(result).toBe('Journal article: Salafism in Benin Published in Islamic Africa, 2019.');
+		expect(result).toBe('Journal article: Salafism in Benin. Published in Islamic Africa, 2019.');
 	});
 
 	it('uses the containing book as the venue for chapters', () => {
 		const result = createPublicationSEODescription(
 			pub({ type: 'chapter', title: 'A Chapter', book: 'An Edited Volume', year: 2020 })
 		);
-		expect(result).toBe('Book chapter: A Chapter Published in An Edited Volume, 2020.');
+		expect(result).toBe('Book chapter: A Chapter. Published in An Edited Volume, 2020.');
+	});
+
+	it('names the venue of proceedings papers, bulletin articles and blog posts', () => {
+		const venue = (over: Record<string, unknown>) =>
+			createPublicationSEODescription(pub({ title: 'A Title', year: 2026, ...over }));
+		expect(
+			venue({ type: 'conference-proceedings', proceedingsTitle: 'Proceedings of JCDL' })
+		).toMatch(/: A Title\. Published in Proceedings of JCDL, 2026\.$/);
+		expect(venue({ type: 'bulletin-article', journal: 'ZMO Bulletin' })).toMatch(
+			/: A Title\. Published in ZMO Bulletin, 2026\.$/
+		);
+		expect(venue({ type: 'blogpost', publisher: 'The Digital Orientalist' })).toMatch(
+			/: A Title\. Published in The Digital Orientalist, 2026\.$/
+		);
+	});
+
+	it('adds no second stop to a title that ends its own sentence', () => {
+		const result = createPublicationSEODescription(
+			pub({ type: 'article', title: 'Whose Islam?', journal: 'Africa', year: 2020 })
+		);
+		expect(result).toBe('Journal article: Whose Islam? Published in Africa, 2020.');
 	});
 
 	it('falls back to the compact venue when the lead is short but the full sentence overflows', () => {
 		const title = 'Muslim Activism and the Politics of Belonging in Francophone West Africa';
 		const journal = 'Journal of Religious Movements in Contemporary Francophone Africa';
 		const lead = `Journal article: ${title}`;
-		const sentence = ` Published in ${journal}, 2021.`;
+		const sentence = `. Published in ${journal}, 2021.`;
 		// Preconditions that select the compact branch:
 		expect(lead.length).toBeLessThan(100);
 		expect(lead.length + sentence.length).toBeGreaterThan(160);
@@ -94,7 +115,7 @@ describe('createPublicationSEODescription', () => {
 		const journal = 'Journal of Religious Movements in Contemporary Francophone Africa';
 		const lead = `Journal article: ${title}`;
 		expect(lead.length).toBeGreaterThanOrEqual(100);
-		expect(lead.length + ` Published in ${journal}, 2021.`.length).toBeGreaterThan(160);
+		expect(lead.length + `. Published in ${journal}, 2021.`.length).toBeGreaterThan(160);
 
 		const result = createPublicationSEODescription(pub({ title, journal, year: 2021 }));
 		expect(result).toBe(lead);
@@ -111,7 +132,7 @@ describe('createPublicationSEODescription', () => {
 			})
 		);
 		expect(result).toBe(
-			'Book: Islam in Benin Published in Brill, 2021. Examines Muslim student activism on university campuses.'
+			'Book: Islam in Benin. Published in Brill, 2021. Examines Muslim student activism on university campuses.'
 		);
 	});
 
@@ -125,7 +146,7 @@ describe('createPublicationSEODescription', () => {
 				abstract: 'Too short.'
 			})
 		);
-		expect(result).toBe('Book: Islam in Benin Published in Brill, 2021.');
+		expect(result).toBe('Book: Islam in Benin. Published in Brill, 2021.');
 	});
 
 	it('caps the description at 160 chars via smart truncation', () => {

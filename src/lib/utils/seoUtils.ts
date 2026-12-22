@@ -315,30 +315,44 @@ export function recordPageTitle(
 // PUBLICATIONS
 // ============================================================================
 
-/** Publication venue context (highly valuable for academic publications). */
-function publicationVenueInfo(publication: Publication) {
-	const { type, journal, publisher, book, year, placeOfPublication } = publication;
-
-	const venueInfo: string[] = [];
-	if (type === 'article' || type === 'special-issue') {
-		if (journal) venueInfo.push(journal);
-	} else if (type === 'chapter') {
-		if (book) venueInfo.push(book);
-	} else if (type === 'book' || type === 'report') {
-		if (publisher) venueInfo.push(publisher);
-		if (placeOfPublication) venueInfo.push(placeOfPublication);
-	} else if (type === 'working-paper') {
-		// The series is the venue; the issuing body follows only if distinct.
-		const seriesTitle = publication.series || journal;
-		if (seriesTitle) venueInfo.push(seriesTitle);
-		if (publisher && publisher !== seriesTitle) venueInfo.push(publisher);
-	} else if (type === 'encyclopedia') {
-		if (publication.encyclopediaTitle) venueInfo.push(publication.encyclopediaTitle);
-	} else if (type === 'masters-thesis' || type === 'phd-dissertation') {
-		if (publication.university) venueInfo.push(publication.university);
+/**
+ * Where a publication appeared, in reading order. Every type is named and there
+ * is no `default`, so a new one fails the type-check here.
+ */
+function publicationVenue(publication: Publication): (string | undefined)[] {
+	const { type, journal, publisher, placeOfPublication } = publication;
+	switch (type) {
+		case 'article':
+		case 'special-issue':
+		case 'bulletin-article':
+			return [journal];
+		case 'chapter':
+			return [publication.book];
+		case 'conference-proceedings':
+			return [publication.proceedingsTitle];
+		case 'encyclopedia':
+			return [publication.encyclopediaTitle];
+		case 'book':
+		case 'report':
+			return [publisher, placeOfPublication];
+		case 'working-paper': {
+			// The series is the venue; the issuing body follows only if distinct.
+			const seriesTitle = publication.series || journal;
+			return [seriesTitle, publisher === seriesTitle ? undefined : publisher];
+		}
+		case 'masters-thesis':
+		case 'phd-dissertation':
+			return [publication.university];
+		case 'blogpost':
+			return [publisher];
 	}
-	if (year) venueInfo.push(year.toString());
-	return venueInfo;
+}
+
+/** Publication venue context (highly valuable for academic publications). */
+function publicationVenueInfo(publication: Publication): string[] {
+	return [...publicationVenue(publication), publication.year?.toString()].filter(
+		(part): part is string => Boolean(part)
+	);
 }
 
 const PUBLICATION_SEO_DESCRIPTION: SeoDescriptionConfig<Publication> = {
@@ -350,7 +364,10 @@ const PUBLICATION_SEO_DESCRIPTION: SeoDescriptionConfig<Publication> = {
 		contextSegment(
 			(publication) => {
 				const venueInfo = publicationVenueInfo(publication);
-				return venueInfo.length > 0 ? ` Published in ${venueInfo.join(', ')}.` : undefined;
+				if (venueInfo.length === 0) return undefined;
+				// The title before it closes its own sentence, unless it already does.
+				const stop = /[.?!…]["'’”»)]*$/.test(publication.title ?? '') ? '' : '.';
+				return `${stop} Published in ${venueInfo.join(', ')}.`;
 			},
 			(publication) => ` (${publicationVenueInfo(publication)[0] || publication.year})`
 		),

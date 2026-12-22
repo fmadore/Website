@@ -48,6 +48,44 @@ function getBibtexMonth(dateISO: string | undefined): string | undefined {
 	return undefined;
 }
 
+/**
+ * The BibTeX entry type of each publication type. A `Record`, so a new
+ * publication type fails the type-check until it is given one here. An edited
+ * special issue is the one exception, settled in `entryTypeOf`.
+ *
+ * Working papers join reports as @techreport: the entry type that carries an
+ * issuing body (institution) plus a series number. BibTeX has no entry for an
+ * encyclopedia article, which is a signed piece in an edited work, as a chapter
+ * is, nor for a blog post, which keeps its host in `howpublished`.
+ */
+const ENTRY_TYPES: Record<Publication['type'], string> = {
+	article: 'article',
+	'bulletin-article': 'article',
+	'special-issue': 'article',
+	book: 'book',
+	chapter: 'incollection',
+	encyclopedia: 'incollection',
+	'conference-proceedings': 'inproceedings',
+	report: 'techreport',
+	'working-paper': 'techreport',
+	'phd-dissertation': 'phdthesis',
+	'masters-thesis': 'mastersthesis',
+	blogpost: 'misc'
+};
+
+function entryTypeOf({ type, isEditedWork }: Publication): string {
+	// The issue itself is the work, credited to its editors.
+	if (type === 'special-issue' && isEditedWork) return 'book';
+	return ENTRY_TYPES[type] ?? 'misc';
+}
+
+/** The work a chapter, encyclopedia entry or proceedings paper appeared in. */
+function hostTitle({ type, book, encyclopediaTitle, proceedingsTitle }: Publication) {
+	if (type === 'encyclopedia') return encyclopediaTitle;
+	if (type === 'conference-proceedings') return proceedingsTitle;
+	return book;
+}
+
 // Helper function to validate required fields for each BibTeX entry type
 function validateRequiredFields(publication: Publication, bibtexType: string): string[] {
 	const warnings: string[] = [];
@@ -77,14 +115,14 @@ function validateRequiredFields(publication: Publication, bibtexType: string): s
 		case 'incollection':
 			if (!publication.authors || publication.authors.length === 0) warnings.push('author');
 			if (!publication.title) warnings.push('title');
-			if (!publication.book) warnings.push('booktitle');
+			if (!hostTitle(publication)) warnings.push('booktitle');
 			if (!publication.publisher) warnings.push('publisher');
 			if (!publication.dateISO && !publication.year) warnings.push('year');
 			break;
 		case 'inproceedings':
 			if (!publication.authors || publication.authors.length === 0) warnings.push('author');
 			if (!publication.title) warnings.push('title');
-			if (!publication.book) warnings.push('booktitle');
+			if (!hostTitle(publication)) warnings.push('booktitle');
 			if (!publication.dateISO && !publication.year) warnings.push('year');
 			break;
 		case 'phdthesis':
@@ -122,45 +160,7 @@ function validateRequiredFields(publication: Publication, bibtexType: string): s
 export function generateBibtex(publication: Publication): string {
 	const bibtexFields: string[] = [];
 	const id = publication.id;
-	let bibtexType: string;
-
-	// Determine BibTeX entry type based on publication type
-	if (publication.type === 'book' && publication.isEditedVolume) {
-		bibtexType = 'book'; // Edited volumes are still books in BibTeX
-	} else {
-		switch (publication.type) {
-			case 'article':
-				bibtexType = 'article';
-				break;
-			case 'book': // This is now for non-edited books
-				bibtexType = 'book';
-				break;
-			case 'chapter':
-				bibtexType = 'incollection';
-				break;
-			case 'phd-dissertation':
-				bibtexType = 'phdthesis';
-				break;
-			case 'masters-thesis':
-				bibtexType = 'mastersthesis';
-				break;
-			// Working papers join reports as @techreport: the entry type that
-			// carries an issuing body (institution) plus a series number.
-			case 'report':
-			case 'working-paper':
-				bibtexType = 'techreport';
-				break;
-			case 'special-issue': // if it's an edited work, might be 'proceedings' or 'book'
-				bibtexType = publication.isEditedWork ? 'book' : 'article'; // Use 'book' for edited special issues
-				break;
-			case 'encyclopedia': // No direct BibTeX, treat as 'incollection' or 'misc'
-			case 'blogpost':
-				bibtexType = 'misc';
-				break;
-			default:
-				bibtexType = 'misc';
-		}
-	}
+	const bibtexType = entryTypeOf(publication);
 
 	// Validate required fields and add warnings as comments
 	const missingFields = validateRequiredFields(publication, bibtexType);
@@ -200,8 +200,10 @@ export function generateBibtex(publication: Publication): string {
 
 	if (publication.abstract)
 		bibtexFields.push(`  abstract = {${escapeBibtex(publication.abstract)}}`);
-	if (publication.doi) bibtexFields.push(`  doi = {${escapeBibtex(publication.doi)}}`);
-	if (publication.url) bibtexFields.push(`  url = {${escapeBibtex(publication.url)}}`);
+	// Verbatim fields: BibLaTeX and Zotero read both as written, so an escaped
+	// underscore would become part of the address and break it.
+	if (publication.doi) bibtexFields.push(`  doi = {${publication.doi}}`);
+	if (publication.url) bibtexFields.push(`  url = {${publication.url}}`);
 	if (publication.language)
 		bibtexFields.push(`  language = {${escapeBibtex(publication.language)}}`);
 
@@ -222,7 +224,15 @@ export function generateBibtex(publication: Publication): string {
 				bibtexFields.push(`  pages = {${escapeBibtex(formatPageRange(publication.pages))}}`);
 			if (publication.issn) bibtexFields.push(`  issn = {${escapeBibtex(publication.issn)}}`);
 			break;
-		case 'book': // For both regular books and edited volumes
+		case 'book': // Regular books, edited volumes and edited special issues
+			if (publication.type === 'special-issue') {
+				if (publication.journal)
+					bibtexFields.push(`  journal = {${escapeBibtex(publication.journal)}}`);
+				if (publication.volume)
+					bibtexFields.push(`  volume = {${escapeBibtex(publication.volume)}}`);
+				if (publication.issue) bibtexFields.push(`  number = {${escapeBibtex(publication.issue)}}`);
+				if (publication.issn) bibtexFields.push(`  issn = {${escapeBibtex(publication.issn)}}`);
+			}
 			if (publication.publisher)
 				bibtexFields.push(`  publisher = {${escapeBibtex(publication.publisher)}}`);
 			if (publication.placeOfPublication)
@@ -232,8 +242,10 @@ export function generateBibtex(publication: Publication): string {
 			if (publication.pageCount && publication.pageCount > 0)
 				bibtexFields.push(`  pages = {${publication.pageCount}}`);
 			break;
-		case 'incollection': // Chapters
-			if (publication.book) bibtexFields.push(`  booktitle = {${escapeBibtex(publication.book)}}`);
+		case 'incollection': // Chapters and encyclopedia entries
+		case 'inproceedings':
+			if (hostTitle(publication))
+				bibtexFields.push(`  booktitle = {${escapeBibtex(hostTitle(publication))}}`);
 			if (publication.publisher)
 				bibtexFields.push(`  publisher = {${escapeBibtex(publication.publisher)}}`);
 			if (publication.placeOfPublication)
@@ -270,10 +282,21 @@ export function generateBibtex(publication: Publication): string {
 				bibtexFields.push(
 					`  institution = {${escapeBibtex(publication.institution || publication.publisher)}}`
 				);
-			if (publication.reportNumber)
-				bibtexFields.push(`  number = {${escapeBibtex(publication.reportNumber)}}`);
+			if (publication.series) bibtexFields.push(`  series = {${escapeBibtex(publication.series)}}`);
+			if (publication.volume) bibtexFields.push(`  volume = {${escapeBibtex(publication.volume)}}`);
+			if (publication.reportNumber || publication.issue)
+				bibtexFields.push(
+					`  number = {${escapeBibtex(publication.reportNumber || publication.issue)}}`
+				);
+			if (publication.pages)
+				bibtexFields.push(`  pages = {${escapeBibtex(formatPageRange(publication.pages))}}`);
 			if (publication.placeOfPublication)
 				bibtexFields.push(`  address = {${escapeBibtex(publication.placeOfPublication)}}`);
+			break;
+		case 'misc': // Blog posts: the blog is the venue
+			if (publication.publisher)
+				bibtexFields.push(`  howpublished = {${escapeBibtex(publication.publisher)}}`);
+			if (publication.issn) bibtexFields.push(`  issn = {${escapeBibtex(publication.issn)}}`);
 			break;
 	}
 

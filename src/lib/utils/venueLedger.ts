@@ -13,6 +13,8 @@
  * unit tested here rather than buried in the page.
  */
 
+import type { Publication } from '#lib/types/publication.ts';
+
 export type VenueGroupKey = 'journals' | 'publishers';
 
 /** The fields of a publication the venue rule reads. */
@@ -20,7 +22,7 @@ export interface VenueSource {
 	id: string;
 	title: string;
 	year: number;
-	type: string;
+	type: Publication['type'];
 	journal?: string;
 	publisher?: string;
 	series?: string;
@@ -61,7 +63,7 @@ export interface VenueLedger {
 
 const GROUP_LABELS: Record<VenueGroupKey, string> = {
 	journals: 'Journals and series',
-	publishers: 'Book publishers'
+	publishers: 'Book and proceedings publishers'
 };
 
 const GROUP_ORDER: readonly VenueGroupKey[] = ['journals', 'publishers'];
@@ -77,8 +79,9 @@ function named(group: VenueGroupKey, name: string | undefined) {
  * Articles, special issues and bulletin pieces count under their journal.
  * Reports count under their publisher and working papers under their numbered
  * series; both are periodical venues, so they sit with the journals. Books,
- * chapters and encyclopedia entries count under the book publisher. Everything
- * else (theses, blog posts, reviews) has no venue in this sense.
+ * chapters, encyclopedia entries and proceedings papers count under the
+ * publisher. Theses and blog posts have no venue in this sense. Every type is
+ * named and there is no `default`, so a new one fails the type-check here.
  */
 export function venueOf(pub: VenueSource): { group: VenueGroupKey; name: string } | null {
 	switch (pub.type) {
@@ -93,8 +96,11 @@ export function venueOf(pub: VenueSource): { group: VenueGroupKey; name: string 
 		case 'book':
 		case 'chapter':
 		case 'encyclopedia':
+		case 'conference-proceedings':
 			return named('publishers', pub.publisher);
-		default:
+		case 'phd-dissertation':
+		case 'masters-thesis':
+		case 'blogpost':
 			return null;
 	}
 }

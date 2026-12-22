@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateBibtex } from './bibtexGenerator';
 import type { Publication } from '#lib/types/publication.ts';
+import { allPublications } from '#lib/data/publications/index.ts';
 
 // Minimal fixture factory: supplies every required Publication field so tests
 // only spell out the fields the branch under test actually reads.
@@ -44,6 +45,107 @@ describe('generateBibtex', () => {
 		);
 		expect(generateBibtex(pub({ type: 'report', institution: 'ZMO' }))).toMatch(/^@techreport\{/);
 		expect(generateBibtex(pub({ type: 'blogpost' }))).toMatch(/^@misc\{/);
+	});
+
+	it('gives a proceedings paper its proceedings, pages, publisher and editors', () => {
+		const bib = generateBibtex(
+			pub({
+				type: 'conference-proceedings',
+				proceedingsTitle: 'Proceedings of JCDL',
+				editors: 'Jane Doe, John Smith',
+				pages: '1-12',
+				publisher: 'ACM',
+				placeOfPublication: 'New York, NY'
+			})
+		);
+		expect(bib).toMatch(/^@inproceedings\{/);
+		expect(bib).toContain('booktitle = {Proceedings of JCDL}');
+		expect(bib).toContain('editor = {Jane Doe and John Smith}');
+		expect(bib).toContain('pages = {1--12}');
+		expect(bib).toContain('publisher = {ACM}');
+		expect(bib).toContain('address = {New York, NY}');
+	});
+
+	it('gives an encyclopedia entry its encyclopedia', () => {
+		const bib = generateBibtex(
+			pub({
+				type: 'encyclopedia',
+				encyclopediaTitle: 'EI Three',
+				publisher: 'Brill',
+				pages: '66-67'
+			})
+		);
+		expect(bib).toMatch(/^@incollection\{/);
+		expect(bib).toContain('booktitle = {EI Three}');
+		expect(bib).toContain('pages = {66--67}');
+	});
+
+	it('gives a bulletin article its journal and a blog post its blog', () => {
+		const bulletin = generateBibtex(
+			pub({ type: 'bulletin-article', journal: 'ZMO Bulletin', issue: '44' })
+		);
+		expect(bulletin).toMatch(/^@article\{/);
+		expect(bulletin).toContain('journal = {ZMO Bulletin}');
+		expect(bulletin).toContain('number = {44}');
+		expect(generateBibtex(pub({ type: 'blogpost', publisher: 'Remoboko blog' }))).toContain(
+			'howpublished = {Remoboko blog}'
+		);
+	});
+
+	it('gives an edited special issue its journal, volume and number', () => {
+		const bib = generateBibtex(
+			pub({
+				type: 'special-issue',
+				isEditedWork: true,
+				journal: 'Islamic Africa',
+				volume: '12',
+				issue: '2',
+				publisher: 'Brill'
+			})
+		);
+		expect(bib).toMatch(/^@book\{/);
+		expect(bib).toContain('editor = {Frédérick Madore}');
+		expect(bib).toContain('journal = {Islamic Africa}');
+		expect(bib).toContain('volume = {12}');
+		expect(bib).toContain('number = {2}');
+	});
+
+	it('numbers a working paper in its series', () => {
+		const bib = generateBibtex(
+			pub({ type: 'working-paper', series: 'ZMO Texts', issue: '16', publisher: 'ZMO' })
+		);
+		expect(bib).toMatch(/^@techreport\{/);
+		expect(bib).toContain('series = {ZMO Texts}');
+		expect(bib).toContain('number = {16}');
+	});
+
+	it('writes the DOI and URL as they are', () => {
+		const bib = generateBibtex(
+			pub({ doi: '10.1163/1573-3912_ei3_com_27698', url: 'https://example.org/a_b?c=1&d=2' })
+		);
+		expect(bib).toContain('doi = {10.1163/1573-3912_ei3_com_27698}');
+		expect(bib).toContain('url = {https://example.org/a_b?c=1&d=2}');
+	});
+
+	it('loses no recorded host, and lacks nothing its entry type requires', () => {
+		for (const record of allPublications) {
+			const bib = generateBibtex(record);
+			// One proceedings paper has no publisher on record; BibTeX does not ask for it.
+			expect(bib, record.id).not.toMatch(/^% WARNING/);
+			for (const host of [
+				record.journal,
+				record.book,
+				record.proceedingsTitle,
+				record.encyclopediaTitle,
+				record.series,
+				record.publisher
+			].filter(Boolean)) {
+				if (record.type === 'article' || record.type === 'bulletin-article') {
+					if (host !== record.journal) continue;
+				}
+				expect(bib.replaceAll('\\', ''), `${record.id}: ${host}`).toContain(`{${host}}`);
+			}
+		}
 	});
 
 	it('treats an edited volume as a book with an editor field', () => {

@@ -625,7 +625,7 @@
 
 	<VizSection
 		{...sections.venues}
-		description="Where the work appears: journals and report series in one ledger, book publishers in the other. Each venue carrying more than one work has a row, with a square per work; the venues carrying one are listed together beneath. Select a year or a venue to open the work."
+		description="Where the work appears: journals and report series in one ledger, book and proceedings publishers in the other. Each venue carrying more than one work has a row, with a square per work; the venues carrying one are listed together beneath. Select a year or a venue to open the work."
 	>
 		{#if venueLedger.groups.length > 0}
 			<VenueLedger ledger={venueLedger} />
