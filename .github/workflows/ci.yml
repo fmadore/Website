@@ -345,10 +345,9 @@ jobs:
           uploadArtifacts: true
           artifactName: lighthouse-results
 
-      # The Agentic Browsing category PageSpeed Insights now reports, which the
-      # Lighthouse 12 bundled in LHCI predates: Lighthouse 13 (pinned in the
-      # script) on three pages, with Chrome's experimental web platform features
-      # on, so the WebMCP audits apply whether or not the origin-trial token is
+      # The Agentic Browsing category on three pages (Lighthouse 13, pinned in
+      # the script), apart from the budgets above because it needs Chrome's
+      # experimental web platform features on, so the WebMCP audits apply whether or not the origin-trial token is
       # current. Fails unless the category scores 1 and Lighthouse lists exactly
       # the tools in src/lib/utils/webmcpToolNames.ts. Runs even when the budgets
       # above fail, so one PR shows both results.

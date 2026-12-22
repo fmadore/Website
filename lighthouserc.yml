@@ -31,23 +31,14 @@ ci:
       # Chrome refuses to start as root (containers) without --no-sandbox; a
       # no-op on GitHub's runners.
       chromeFlags: --no-sandbox
-      # robots.txt carries `Content-Signal:` (Cloudflare's Content Signals
-      # Policy). Lighthouse 13, which PageSpeed Insights runs, safelists that
-      # directive; the Lighthouse 12.6.1 bundled with @lhci/cli 0.15.1 predates
-      # the safelist and fails `robots-txt` on it as an unknown directive,
-      # which alone cost 8 SEO points on every page. Skipping the audit removes
-      # it from the SEO score, so the floor below still holds every other SEO
-      # audit. Drop this when LHCI ships Lighthouse 13 (lhci issue #1136).
-      skipAudits:
-        - robots-txt
   assert:
     # A matrix rather than one assertion set: every entry whose pattern matches
     # a URL applies to it, and LHCI evaluates each matching entry on its own
-    # and reports every failure (@lhci/utils 0.15.1, assertions.js: no merging,
+    # and reports every failure (@lhci/utils, assertions.js: no merging,
     # no override). A per-page budget therefore cannot sit under `.*` and be
-    # relaxed further down: /cv would still fail the `.*` value. The two
-    # metrics with a page-specific budget (LCP and document size on /cv) are
-    # asserted by two mutually exclusive patterns, everything else by `.*`.
+    # relaxed further down: /cv would still fail the `.*` value. The one
+    # metric with a page-specific budget (document size on /cv) is asserted by
+    # two mutually exclusive patterns, everything else by `.*`.
     assertMatrix:
       - matchingUrlPattern: '.*'
         assertions:
@@ -55,18 +46,22 @@ ci:
           # Performance takes the best of the three runs: CPU time on a shared
           # runner is the one input the simulation cannot normalise, and a
           # single slow run must not fail a PR. The floor sits under the
-          # current mobile scores (81 on /cv, 86–93 elsewhere, measured
-          # 2026-09-11 after 5.1) so it catches a step change, not the noise.
+          # current mobile scores (96 on /cv, 99–100 elsewhere on GitHub's
+          # runners under Lighthouse 13.9, 2026-12-22; 81–88 on /cv in a
+          # container half as fast) so it catches a step change, not the noise.
           categories:performance: [error, { minScore: 0.8, aggregationMethod: optimistic }]
-          # Accessibility scores 100 everywhere but /cv, which sits at 95 on one
-          # pre-existing audit (target-size: the small links in the CV's
-          # digital-humanities rows). The floor leaves room for that page.
-          categories:accessibility: [error, { minScore: 0.9 }]
+          # Accessibility, best practices and SEO score 100 on all five pages.
+          categories:accessibility: [error, { minScore: 0.95 }]
           categories:best-practices: [error, { minScore: 0.95 }]
           categories:seo: [error, { minScore: 0.95 }]
 
-          # ── Core Web Vitals, lab (LCP is below, per pattern) ──────────────
+          # ── Core Web Vitals, lab ──────────────────────────────────────────
           cumulative-layout-shift: [error, { maxNumericValue: 0.1 }]
+          # LCP: measured 1.44 s on the home page and 0.8–1.0 s on the others,
+          # /cv included (2026-12-22). Lighthouse 12 simulated 2.5–3.2 s for the
+          # same pages, so older figures do not compare.
+          largest-contentful-paint:
+            [error, { maxNumericValue: 2000, aggregationMethod: optimistic }]
           total-blocking-time: [error, { maxNumericValue: 400, aggregationMethod: optimistic }]
 
           # ── Resource budgets — the sensitive tripwires ────────────────────
@@ -91,10 +86,6 @@ ci:
       # Every page but the CV.
       - matchingUrlPattern: '^(?!.*/cv$).*'
         assertions:
-          # LCP: measured 2.5–2.7 s (best of three, 2026-12-22); 3.5–4.1 s
-          # before the font files were cut.
-          largest-contentful-paint:
-            [error, { maxNumericValue: 3500, aggregationMethod: optimistic }]
           # Document: 33–37 KB (2026-11-12, after the footer's glyph sprite),
           # of which ~27 KB is the shell every page shares. A fixed cap is right
           # for these pages: their prerendered content does not grow with the
@@ -104,12 +95,9 @@ ci:
       # The CV prerenders its whole record (seventeen sections, ~360 KB of
       # HTML, and the section components in the hydration graph) since 5.1
       # — an owner's ruling that a complete static record outranks the lab
-      # number. It measured 4.68 s then and measures 3.17 s since the font
-      # files were cut (2026-12-22); the budget holds the line at 4.2 s.
+      # number. Its document is therefore the one with a ceiling of its own.
       - matchingUrlPattern: '/cv$'
         assertions:
-          largest-contentful-paint:
-            [error, { maxNumericValue: 4200, aggregationMethod: optimistic }]
           # The CV's document grows with the record, about 95 bytes of gzip
           # per entry (≈675 raw), at 30–47 entries a year in 2025–26, so a
           # fixed cap tight enough to be a tripwire fails, sooner or later, a

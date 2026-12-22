@@ -49,9 +49,8 @@ npm run check:lighthouse # Lighthouse (mobile, the PageSpeed Insights lab profil
                         # floors, Core Web Vitals and resource budgets. Serves `build/` with
                         # `serve` like the E2E suite; ci.yml runs it on every PR
                         # and on main, alongside the deploy
-npm run check:agentic   # Lighthouse 13's Agentic Browsing category (LHCI's Lighthouse 12
-                        # predates it) on three pages, Chrome's experimental web platform
-                        # features on: category 1, and exactly the WebMCP tools in
+npm run check:agentic   # Lighthouse's Agentic Browsing category on three pages, Chrome's
+                        # experimental web platform features on: category 1, and exactly the WebMCP tools in
                         # utils/webmcpToolNames.ts listed. Same `serve`, same `lighthouse`
                         # job in ci.yml. Locally CHROME_PATH must name a Chrome ≥ 149
                         # (WebMCP); on Windows the CLI's exit 1 after the report is ignored
@@ -109,7 +108,9 @@ npm run gen:posters -- --check  # report stale/missing posters, write nothing
 >
 > **Lighthouse gate**: `lighthouserc.yml` is the single source of truth for the
 > PageSpeed budget; CI (`ci.yml`, `lighthouse` job) and `check:lighthouse` read
-> the same file. The resource budgets (font/stylesheet counts, script bytes,
+> the same file. The Lighthouse version is set twice, by the action's pin in
+> `ci.yml` and by `@lhci/cli` in `package.json`; move them together (a new major
+> measures LCP differently). The resource budgets (font/stylesheet counts, script bytes,
 > request count) are the sensitive tripwires — a category score moves a few
 > points for a webfont or a render-blocking stylesheet, a budget fails outright.
 > Raise a budget only with the regression named in the commit. The document
