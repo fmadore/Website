@@ -18,6 +18,7 @@ const pages: { name: string; path: string }[] = [
 	// configurations, where the "All" chips' Label in Name failure also shipped.
 	{ name: 'talks index', path: '/conference-activity' },
 	{ name: 'activities log', path: '/activities' },
+	{ name: 'search results', path: '/search?q=togo' },
 	{ name: 'CV', path: '/cv' },
 	// Projects and applications on one index, and an application record: the
 	// rail's install button and Application ledger.

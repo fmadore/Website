@@ -35,7 +35,13 @@ test('mobile navigation is usable without horizontal overflow', async ({ page, i
 	});
 	expect(centring, 'chip label should be vertically centred').toBeLessThanOrEqual(1);
 
-	for (const path of ['/', '/publications', '/cv', '/publications/visualisations']) {
+	for (const path of [
+		'/',
+		'/publications',
+		'/search?q=togo',
+		'/cv',
+		'/publications/visualisations'
+	]) {
 		await page.goto(path);
 		await ready(page);
 		await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
