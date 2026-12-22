@@ -51,6 +51,19 @@ describe('activityToRSSItem', () => {
 	});
 });
 
+describe('activityToRSSItem content', () => {
+	it('makes root-relative links and images absolute, and nothing else', () => {
+		const content =
+			'<a href="/publications/p1">x</a><img src=\'/images/a.webp\'>' +
+			'<a href="//cdn.example.org/y">y</a><a href="https://example.org/z">z</a>';
+		const item = activityToRSSItem(activity({ content }), SITE);
+		expect(item.content).toBe(
+			`<a href="${SITE}/publications/p1">x</a><img src='${SITE}/images/a.webp'>` +
+				'<a href="//cdn.example.org/y">y</a><a href="https://example.org/z">z</a>'
+		);
+	});
+});
+
 describe('publicationToRSSItem', () => {
 	it('links to the publication detail page', () => {
 		const item = publicationToRSSItem(pub({ id: 'p9' }), SITE);

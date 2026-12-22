@@ -570,15 +570,12 @@
 	--container-md: 768px;
 	--container-lg: 1024px;
 	--container-xl: 1280px;
-	--container-2xl: 1536px;
 
 	/* Content widths for reading */
 	--content-width-xs: 20rem;
 	/* 320px */
 	--content-width-sm: 24rem;
 	/* 384px */
-	--content-width-6xl: 72rem;
-	/* 1152px */
 
 	/* ===== Z-INDEX SCALE ===== */
 	/* Consistent layering system */

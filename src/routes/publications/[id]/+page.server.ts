@@ -2,24 +2,24 @@ import { relatedItems } from '#lib/server/relatedItems.ts';
 import { researchProjectPath } from '#lib/data/research/index.ts';
 import { allGrants } from '#lib/data/grants/index.ts';
 import { allPeople } from '#lib/data/people/index.ts';
+import { keyTermsByPublication } from '#lib/data/analysis/keyTerms.generated.ts';
 import { allPublications } from '#lib/data/publications/index.ts';
 import { buildPublicationJsonLd, resolvePublicationJsonLdType } from '#lib/utils/entityJsonLd.ts';
+import { publicationGrants } from '#lib/utils/grants.ts';
 import { loadEntityDetail } from '#lib/utils/entityPageLoader.ts';
 import { titleLangAttr } from '#lib/utils/languageUtils.ts';
 import { siteUrl } from '#lib/utils/siteHelpers.ts';
+import type { Publication } from '#lib/types/index.ts';
 import type { PageServerLoad } from './$types';
 
 const peopleById = new Map(allPeople.map((person) => [person.id, person]));
 
-function publicationFundingIds(projectName: string | undefined): string[] {
-	const path = researchProjectPath(projectName);
-	if (!path || !projectName) return [];
+/** The MonetaryGrant nodes this record names, by their `@id` on the project page. */
+function publicationFundingIds(publication: Publication): string[] {
+	const path = researchProjectPath(publication.project);
+	if (!path) return [];
 	const pageUrl = siteUrl(path);
-	return allGrants
-		.filter(
-			(grant) => grant.project === projectName && (!grant.status || grant.status === 'Awarded')
-		)
-		.map((grant) => `${pageUrl}#grant-${grant.id}`);
+	return publicationGrants(publication, allGrants).map((grant) => `${pageUrl}#grant-${grant.id}`);
 }
 
 /**
@@ -40,7 +40,7 @@ export const load: PageServerLoad = ({ params }) => {
 		buildJsonLd: (record) =>
 			buildPublicationJsonLd(record, {
 				peopleById,
-				fundingIds: publicationFundingIds(record.project)
+				fundingIds: publicationFundingIds(record)
 			}),
 		notFound: 'Publication not found'
 	});
@@ -55,6 +55,8 @@ export const load: PageServerLoad = ({ params }) => {
 			...item,
 			titleLang: titleLangAttr(allPublications.find((p) => p.id === item.id)?.language)
 		})),
-		projectPath: researchProjectPath(publication.project)
+		projectPath: researchProjectPath(publication.project),
+		// This work's own terms: the projection holds those of every analysed work.
+		keyTerms: keyTermsByPublication[publication.id] ?? []
 	};
 };

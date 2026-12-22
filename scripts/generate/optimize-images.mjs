@@ -9,15 +9,19 @@
  * WebP at quality 80. A rewrite is kept only when it saves at least 10% —
  * otherwise the original is left untouched.
  *
+ * Run by hand: no npm script, workflow or build step calls it.
+ *
  * Usage: node scripts/generate/optimize-images.mjs [--dry-run]
  * Re-run it after adding new images; it is idempotent (already-optimal files
  * are left as they are).
  */
 import { readdir, stat, rename, unlink } from 'node:fs/promises';
 import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const ROOT = new URL('../../static/images', import.meta.url).pathname;
+// Not `.pathname`, which on Windows is `/C:/…` with its spaces percent-encoded.
+const ROOT = fileURLToPath(new URL('../../static/images', import.meta.url));
 
 /** Max width per category. Anything not listed is skipped. */
 const MAX_WIDTHS = {

@@ -1,7 +1,9 @@
 /**
  * Shared loader for the build-time generators that project the TypeScript
  * data files under src/lib/data/** into committed, slimmer modules
- * (the reference index and the publication, talk and activity summaries).
+ * (the reference index and the publication, talk and activity summaries), and
+ * for the vault, slides and citation scripts that read the same records. One
+ * loader, so one list of what is not a record.
  *
  * It relies on Node's built-in TypeScript type stripping (enabled by default
  * since Node v22.18 / v23.6, so in every supported Node line today), which
@@ -17,7 +19,7 @@
  */
 import { registerHooks } from 'node:module';
 import { globSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { basename, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import {
@@ -56,6 +58,18 @@ export function isDataItem(file) {
 	);
 }
 
+/** Every data item under `dir`, directory by directory in name order. */
+export function dataFiles(dir) {
+	const byName = (file) => file.split(sep).join('\0');
+	return globSync('**/*.ts', { cwd: dir })
+		.filter(isDataItem)
+		.sort((a, b) => (byName(a) < byName(b) ? -1 : 1))
+		.map((file) => join(dir, file));
+}
+
+/** Import a data file as plain Node would run it: see the note on type stripping above. */
+export const importDataFile = (file) => import(pathToFileURL(resolve(file)).href);
+
 /** Pick the exported data object (the one export shaped like a record). */
 export function pickRecord(mod, source = 'data module') {
 	return selectDataRecord(mod, source);
@@ -72,8 +86,7 @@ export async function collectRecords(globPattern, label) {
 	const seen = new Map(); // id → first file it came from
 	const duplicates = [];
 	for (const file of files) {
-		const mod = await import(pathToFileURL(resolve(file)).href);
-		const record = pickRecord(mod, file);
+		const record = pickRecord(await importDataFile(file), file);
 		if (TEMPLATE_IDS.has(record.id)) continue;
 		if (seen.has(record.id)) {
 			duplicates.push(`"${record.id}" (${seen.get(record.id)} and ${file})`);

@@ -579,7 +579,7 @@ function buildTools({ navigate, fetch }: WebMcpOptions): WebMcpTool[] {
 		tool({
 			name: 'list_dh_projects',
 			title: 'List digital humanities projects and software',
-			description: `Digital archives, datasets, tools and standalone applications built by ${author.name}, including the Islam West Africa Collection (IWAC) and open-source desktop applications for researchers: title, years, group, summary, skills, awards, the article describing each and its published reviews. A record's group is 'project' or 'software'; an application also carries its status, operating system, architectures and licence. Use get_dh_project for a record's full description and embedded views.`,
+			description: `Digital archives, datasets, tools and standalone applications built by ${author.name}, including the Islam West Africa Collection (IWAC) and open-source desktop applications for researchers: title, years, group, summary, skills, awards, the article describing each and its published reviews. A record's group is 'project' or 'software'; an application also carries its status, operating systems (with processors) and licence. Use get_dh_project for a record's full description and embedded views.`,
 			inputSchema: schema({
 				group: {
 					type: 'string',

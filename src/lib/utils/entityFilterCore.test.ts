@@ -6,6 +6,7 @@ import {
 	countActiveFilters,
 	matchesSearchTerms,
 	summariseYears,
+	currentBarYear,
 	toggleArrayValue,
 	normalizeYearRange,
 	clampYearRange,
@@ -491,6 +492,19 @@ describe('matchesSearchTerms', () => {
 	it('never matches a term across two fields', () => {
 		// "islamtogo" would only exist if the fields ran together.
 		expect(matchesSearchTerms(fields, 'islamtogo')).toBe(false);
+	});
+});
+
+describe('currentBarYear', () => {
+	const { bars } = summariseYears([2024, 2025, 2027]);
+
+	it('is the running year, not a forthcoming one', () => {
+		expect(currentBarYear(bars, 2025)).toBe(2025);
+	});
+
+	it('falls back to the latest year with an entry', () => {
+		expect(currentBarYear(bars, 2026)).toBe(2025);
+		expect(currentBarYear(bars, 2020)).toBeUndefined();
 	});
 });
 

@@ -28,7 +28,7 @@
  * Everything here is pure so it can be tested against captured payload shapes
  * rather than against three live APIs that change under you.
  */
-import { normDoi, normTitle } from './citation-grouping.mjs';
+import { normDoi, normTitle } from '../lib/work-keys.mjs';
 import { cleanTitle, flatten } from '../lib/citation-text.mjs';
 
 /**

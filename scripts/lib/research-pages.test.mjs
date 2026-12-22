@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { layoutChildren, researchPages } from './research-pages.mjs';
+
+describe('layoutChildren', () => {
+	it('skips an arrow in the opening tag', () => {
+		const source =
+			'<ResearchProjectLayout\n\tuse={() => 1}\n>\n<p>Prose</p></ResearchProjectLayout>';
+		expect(layoutChildren(source, 'x').trim()).toBe('<p>Prose</p>');
+	});
+
+	it('is null on a page with no project, and throws on one it cannot read', () => {
+		expect(layoutChildren('<p>Redirect</p>', 'x')).toBeNull();
+		expect(() => layoutChildren('<ResearchProjectLayout>', 'x')).toThrow('unterminated');
+	});
+});
+
+it('finds every project page, under the id its folder gives it', () => {
+	const pages = researchPages();
+	expect(pages.length).toBeGreaterThan(4);
+	for (const { slug, file, markup } of pages) {
+		expect(file.replaceAll('\\', '/')).toBe(`src/routes/research/${slug}/+page.svelte`);
+		expect(markup).toContain('<p>');
+	}
+});

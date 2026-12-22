@@ -411,6 +411,7 @@ export const publicationSummaries: PublicationSummary[] = [
 	},
 	{
 		"id": "dh-ai-african-studies-edited-volume",
+		"openAlexId": "W7103880623",
 		"type": "book",
 		"title": "Digital Humanities and Artificial Intelligence in African Studies",
 		"authors": [

@@ -132,7 +132,7 @@ export const muslimWomenBurkinaFaso: Publication = {
 			title:
 				"L'influence du retour des scolaires burkinabè de la Côte d'Ivoire sur l'islam au Burkina Faso",
 			source: "Les Cahiers de l'ACAREF 3, no. 6 (2021): 321-41",
-			url: 'https://web.archive.org/web/20250429100739/https://revues.acaref.net/wp-content/uploads/sites/3/2021/06/18Aboubakar-Sidiki-Segda.pdf'
+			url: 'https://web.archive.org/web/20240623145336/https://revues.acaref.net/wp-content/uploads/sites/3/2021/06/18Aboubakar-Sidiki-Segda.pdf'
 		},
 		{
 			wikidataId: 'Q114243279',

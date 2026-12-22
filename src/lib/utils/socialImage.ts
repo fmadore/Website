@@ -10,7 +10,8 @@
  *   writes one at every ladder width narrower than the source), since several
  *   platforms reject AVIF;
  * - a vector (programme logos), an AVIF too small to have a derivative, or a
- *   format nothing renders falls back to the site's default card, the
+ *   format nothing renders falls back to the card generated for the page
+ *   (`npm run gen:og-cards`), and failing that to the site's default card, the
  *   portrait. No major platform renders an SVG card.
  *
  * The card type follows the shape: a landscape image gets the large card, a
@@ -92,6 +93,37 @@ function onSite(
 	return undefined;
 }
 
+/** The page's own image as a card, or undefined when no platform could render it. */
+function ownCard(
+	src: string | undefined,
+	pageUrl: string,
+	manifest: Readonly<Record<string, ImageVariantManifestEntry>>
+): SocialImage | undefined {
+	if (!src) return undefined;
+	const url = new URL(src, pageUrl);
+	if (url.origin !== new URL(website.url).origin) {
+		// An external image is used as given when its format is safe; its size
+		// is unknown, so it keeps the large card the site has always declared.
+		return SOCIAL_IMAGE_FORMATS.test(url.pathname)
+			? { url: url.href, card: 'summary_large_image', fallback: false }
+			: undefined;
+	}
+	if (!url.pathname.startsWith(IMAGES_PREFIX)) return undefined;
+	return onSite(decode(url.pathname.slice(IMAGES_PREFIX.length)), manifest);
+}
+
+/**
+ * Whether a record's own image can be its social card. `src` is the image as
+ * the data holds it, a path from the site root. `generate-og-cards.mjs` draws a
+ * card for every record that says no here, so the two cannot disagree.
+ */
+export function hasOwnSocialImage(
+	src: string | undefined,
+	manifest: Readonly<Record<string, ImageVariantManifestEntry>> = imageVariantManifest
+): boolean {
+	return ownCard(src, `${website.url}/`, manifest) !== undefined;
+}
+
 /**
  * Resolve a page's card image. `src` is what the page passed — usually a
  * page-relative path from `asset()`/`assetHref()` — and `pageUrl` the page's
@@ -103,34 +135,20 @@ export function socialImage(
 	manifest: Readonly<Record<string, ImageVariantManifestEntry>> = imageVariantManifest,
 	ogCards: Readonly<Record<string, string>> = ogCardManifest
 ): SocialImage {
-	const fallback = (): SocialImage => {
-		const pathname = new URL(pageUrl).pathname.replace(/\/+$/, '') || '/';
-		const generatedPath = ogCards[pathname];
-		if (generatedPath) {
-			return {
-				url: `${website.url}${generatedPath}`,
-				width: OG_CARD_WIDTH,
-				height: OG_CARD_HEIGHT,
-				card: 'summary_large_image',
-				fallback: false,
-				generated: true
-			};
-		}
-		return {
-			...onSite(DEFAULT_SOCIAL_IMAGE, manifest)!,
-			fallback: true
-		};
-	};
-	if (!src) return fallback();
+	const own = ownCard(src, pageUrl, manifest);
+	if (own) return own;
 
-	const url = new URL(src, pageUrl);
-	if (url.origin !== new URL(website.url).origin) {
-		// An external image is used as given when its format is safe; its size
-		// is unknown, so it keeps the large card the site has always declared.
-		return SOCIAL_IMAGE_FORMATS.test(url.pathname)
-			? { url: url.href, card: 'summary_large_image', fallback: false }
-			: fallback();
+	const pathname = new URL(pageUrl).pathname.replace(/\/+$/, '') || '/';
+	const generatedPath = ogCards[pathname];
+	if (generatedPath) {
+		return {
+			url: `${website.url}${generatedPath}`,
+			width: OG_CARD_WIDTH,
+			height: OG_CARD_HEIGHT,
+			card: 'summary_large_image',
+			fallback: false,
+			generated: true
+		};
 	}
-	if (!url.pathname.startsWith(IMAGES_PREFIX)) return fallback();
-	return onSite(decode(url.pathname.slice(IMAGES_PREFIX.length)), manifest) ?? fallback();
+	return { ...onSite(DEFAULT_SOCIAL_IMAGE, manifest)!, fallback: true };
 }

@@ -2,10 +2,10 @@
 	import ExternalLink from '#lib/components/atoms/ExternalLink.svelte';
 	import Icon from '@iconify/svelte';
 	import type { ReviewWork } from '#lib/types/publication.ts';
+	import { hasOwnReviewTitle } from '#lib/utils/reviewTitle.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
-	// Prop to receive the array of reviews.
-	let { reviewedBy = [] }: { reviewedBy?: ReviewWork[] } = $props();
+	let { reviewedBy = [], bookTitle }: { reviewedBy?: ReviewWork[]; bookTitle: string } = $props();
 
 	// Sort the array by year descending (copy first — never mutate the prop), then
 	// typeset the four prose fields. The excerpt is a quotation lifted from a
@@ -18,7 +18,8 @@
 				excerpt: typesetQuotes(review.excerpt),
 				author: typesetQuotes(review.author),
 				journal: typesetQuotes(review.journal),
-				title: typesetQuotes(review.title)
+				title: typesetQuotes(review.title),
+				ownTitle: hasOwnReviewTitle(review.title, bookTitle)
 			}))
 	);
 </script>
@@ -60,16 +61,20 @@
 						{/if}
 					</p>
 
-					<!-- Full review reference in serif — the record behind the quote. -->
-					<p class="review-ref">
-						{#if review.url}
-							<ExternalLink href={review.url} class="review-ref-link">
+					<!-- Only a heading of the review's own. Most are headed by the
+					     citation of the book reviewed, which this page is about: five
+					     reviews printed it five times. -->
+					{#if review.ownTitle}
+						<p class="review-ref">
+							{#if review.url}
+								<ExternalLink href={review.url} class="review-ref-link">
+									{review.title}
+								</ExternalLink>
+							{:else}
 								{review.title}
-							</ExternalLink>
-						{:else}
-							{review.title}
-						{/if}
-					</p>
+							{/if}
+						</p>
+					{/if}
 				</article>
 			{/each}
 		</div>

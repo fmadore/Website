@@ -390,3 +390,57 @@ test('the publications index filters by open access', async ({ page }) => {
 	);
 	await expect(page.getByText(/Access: Open access/)).toBeVisible();
 });
+
+test('a year bar narrows the list to its year, and pressed again gives the years back', async ({
+	page
+}) => {
+	await page.goto('/publications');
+	await ready(page);
+	const bar = page.locator('.year-bar-hit[title^="2020:"]');
+	const count = Number((await bar.getAttribute('title'))!.match(/: (\d+)/)![1]);
+	await bar.click();
+	await expect(page).toHaveURL(/2020/);
+	await expect(page.locator(bibItems)).toHaveCount(count);
+	await expect(page.locator('.year-bar-hit[title^="2019:"]')).toHaveClass(/--outside/);
+	await bar.click();
+	await expect(page).toHaveURL(/\/publications$/);
+});
+
+test('rare types wait behind one control, and a type that is set is always drawn', async ({
+	page
+}) => {
+	const types = page.getByRole('group', { name: 'Type', exact: true });
+	await page.goto('/publications');
+	await ready(page);
+	await expect(types.getByRole('button', { name: /^Reports/ })).toHaveCount(0);
+	await types.getByRole('button', { name: /more/ }).click();
+	await expect(types.getByRole('button', { name: /^Reports/ })).toBeVisible();
+
+	await page.goto('/publications?type=report');
+	await ready(page);
+	await expect(types.getByRole('button', { name: /^Reports/ })).toHaveClass(/chip--selected/);
+});
+
+test('talks given at one place are all listed by their one map mark', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+	);
+	// Every talk held in the country shares one venue, so the map centres on it
+	// and draws one mark whatever the zoom.
+	await page.goto('/conference-activity?country=Niger');
+	await ready(page);
+	const talks = await page.locator(bibItems).count();
+	expect(talks).toBeGreaterThan(1);
+	await page.getByRole('button', { name: 'Map' }).click();
+	const canvas = page.locator('.maplibregl-canvas');
+	await expect(canvas).toBeVisible({ timeout: 15_000 });
+	const popup = page.locator('.map-popup');
+	// The marks are drawn on the canvas, with no element to wait for.
+	await expect(async () => {
+		await canvas.click();
+		await expect(popup).toBeVisible({ timeout: 1000 });
+	}).toPass({ timeout: 20_000 });
+	await expect(popup.getByText(`${talks} talks here`)).toBeVisible();
+	await expect(popup.locator('a[href*="/communications/"]')).toHaveCount(talks);
+});

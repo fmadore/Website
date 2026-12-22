@@ -331,6 +331,15 @@ export function summariseYears(years: readonly number[]): {
 	return { minYear, maxYear, bars };
 }
 
+/**
+ * The bar the strip accents: the running year, or the latest year before it
+ * with an entry. The last bar is not it when the corpus holds forthcoming
+ * work, whose year has not begun.
+ */
+export function currentBarYear(bars: readonly YearBar[], thisYear: number): number | undefined {
+	return bars.findLast(({ year, count }) => count > 0 && year <= thisYear)?.year;
+}
+
 /** Immutable toggle: removes `value` if present, appends it otherwise. */
 export function toggleArrayValue(current: string[], value: string): string[] {
 	return current.includes(value) ? current.filter((v) => v !== value) : [...current, value];

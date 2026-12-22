@@ -14,6 +14,7 @@
 	} from '#lib/components/entity-index/EntityFilterBar.svelte';
 	import EntityFacetGrid from '#lib/components/entity-index/EntityFacetGrid.svelte';
 	import EntityEmptyState from '#lib/components/entity-index/EntityEmptyState.svelte';
+	import YearStrip from '#lib/components/entity-index/YearStrip.svelte';
 	import { urlFilterSync } from '#lib/actions/urlFilterSync.svelte.ts';
 	import { snapshot } from '$app/navigation';
 	import { sortItems, type SortKey } from '#lib/utils/sortUtils.ts';
@@ -133,24 +134,7 @@
 			</p>
 		</div>
 
-		<div class="index-hero-bars" aria-hidden="true">
-			<div class="year-bars" style="--year-bars-h: 88px;">
-				{#each yearBars as bar (bar.year)}
-					<span
-						class="year-bar"
-						class:year-bar--current={bar.year === maxYear}
-						style="height: {bar.pct}%"
-						title="{bar.year}: {bar.count} {bar.count === 1 ? 'publication' : 'publications'}"
-					></span>
-				{/each}
-			</div>
-			<!-- The legend names what the bars encode and nothing else: the
-			     eyebrow above already prints the span, and the strip reprinted
-			     its two end years under it. -->
-			<div class="year-bars-legend">
-				<span>Entries by year</span>
-			</div>
-		</div>
+		<YearStrip {filters} bars={yearBars} noun={['publication', 'publications']} />
 	</header>
 
 	<BibliographyGlyphs />

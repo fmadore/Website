@@ -133,3 +133,24 @@ test('back-to-top button appears after scrolling and returns to the top', async 
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 	await expect(button).toHaveCount(0);
 });
+
+/** A modified click belongs to the browser: the preview must not swallow it. */
+test('Ctrl/Cmd-click on an inline citation opens it in a new tab', async ({
+	page,
+	context,
+	isMobile
+}) => {
+	test.skip(isMobile, 'there is no modified click on a touch screen');
+	await page.goto('/research/muslim-minorities-southern-cities-benin-togo');
+	await ready(page);
+	const before = page.url();
+	const opened = context.waitForEvent('page');
+	await page
+		.locator('main .item-reference a')
+		.first()
+		.click({ modifiers: ['ControlOrMeta'] });
+	const tab = await opened;
+	await expect(tab).toHaveURL(/\/(publications|communications)\/[^/]+$/);
+	expect(page.url()).toBe(before);
+	await tab.close();
+});

@@ -9,10 +9,9 @@
  */
 
 .entity-index {
-	max-width: var(--content-width-6xl);
-	margin: 0 auto;
-	/* Block padding only: the gutter is the page rail's (the One Rail Rule),
-	 * and a second one set the index's left edge inside the masthead's. */
+	/* Block padding only: the width and the gutter are the page rail's (the
+	 * One Rail Rule), and a second one set the index's left edge inside the
+	 * masthead's. */
 	padding: var(--space-8) 0 var(--space-16);
 }
 
@@ -58,8 +57,28 @@
 	justify-content: flex-end;
 }
 
-.index-hero-bars .year-bar {
+/* Each bar stands in a hit area the full height of the strip, so a year with
+ * one entry is as easy to press as the busiest. */
+.year-bar-hit {
+	flex: 1 1 0;
 	min-width: 4px;
+	height: 100%;
+	display: flex;
+	align-items: flex-end;
+	cursor: pointer;
+}
+
+.year-bar-hit:disabled {
+	cursor: default;
+	opacity: 1;
+}
+
+.year-bar-hit:not(:disabled):hover .year-bar {
+	background: var(--color-accent);
+}
+
+.year-bar-hit--outside .year-bar {
+	background: var(--color-border);
 }
 
 /* ═══ FILTER BAR ═══ */
@@ -89,7 +108,7 @@
 @media (--lg) {
 	.filter-bar-top {
 		display: grid;
-		grid-template-columns: clamp(18rem, 26vw, 22rem) minmax(0, 1fr);
+		grid-template-columns: 18rem minmax(0, 1fr);
 		grid-template-areas:
 			'search chips'
 			'tally tally';
@@ -328,6 +347,12 @@
 	display: none;
 	margin-top: var(--space-lg);
 	padding-top: var(--rule-gap);
+}
+
+/* Whatever follows the apparatus (the list, the upcoming block, the map)
+ * stands one module below it, on every index alike. */
+.facet-grid + * {
+	margin-top: var(--space-2xl);
 }
 
 .facet-grid--open {
@@ -571,7 +596,6 @@
 
 /* ═══ BIBLIOGRAPHY / RECORD ═══ */
 .bibliography {
-	margin-top: var(--space-2xl);
 	padding-top: var(--rule-gap);
 }
 

@@ -99,14 +99,6 @@ export function hasWebGLSupport(): boolean {
 }
 
 /**
- * Respect `prefers-reduced-motion` for map transitions (flyTo/easeTo/panBy).
- */
-export function prefersReducedMotion(): boolean {
-	if (!browser) return false;
-	return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-}
-
-/**
  * Wait until a container element has non-zero layout dimensions. MapLibre
  * throws if the container has zero width/height at construction time.
  *

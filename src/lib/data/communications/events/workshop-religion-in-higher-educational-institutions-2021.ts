@@ -12,7 +12,7 @@ export const workshopReligionInHigherEducationalInstitutions2021: Communication 
 		{ name: 'Mahamadou Bello Adamou', personId: 'mahamadou-bello-adamou' },
 		{ name: 'Adéjoké Rafiat Adétòrò', personId: 'adejoke-rafiat-adetoro' }
 	],
-	date: '16-17 November 2021',
+	date: '16–17 November 2021',
 	dateISO: '2021-11-16',
 	year: 2021,
 	conference:

@@ -18,6 +18,7 @@
 	import ReferenceLink from './ReferenceLink.svelte';
 	import ReferencePreviewCard from './ReferencePreviewCard.svelte';
 	import { portal } from '#lib/actions/portal.ts';
+	import { isModifiedClick } from '#lib/utils/modifiedClick.ts';
 	import { motionDuration } from '#lib/utils/motion.ts';
 	import {
 		getActiveReferenceId,
@@ -64,7 +65,13 @@
 	let positionBelow = $state(false); // Position card above/below the link
 	let spanEl = $state<HTMLElement>(); // Reference <span> element
 	let closeTimer = $state<number | null>(null);
-	let isTouchDevice = $state(false); // Detect if device supports touch
+	/**
+	 * Whether the last pointer on the link was a finger. Read from the event
+	 * rather than the device: a laptop with a touchscreen still has a mouse, and
+	 * testing for touch support cost it every hover and focus preview. A tap
+	 * fires `pointerenter` before the focus and click it causes.
+	 */
+	let viaTouch = false;
 
 	/* ─────────────────────── Helper functions ────────────────────────── */
 	function clearCloseTimer() {
@@ -105,8 +112,10 @@
 		// otherwise a keyboard user could never reach the cited work, since the
 		// card's own link is out of the tab order (WCAG 2.1.1).
 		if (event.detail === 0) return;
+		// A modified click is the browser's: new tab, new window, download.
+		if (isModifiedClick(event)) return;
 		// On touch devices, first click opens preview, second click follows link
-		if (isTouchDevice) {
+		if (viaTouch) {
 			if (!showPreview) {
 				event.preventDefault();
 				togglePreview(true);
@@ -119,9 +128,10 @@
 		}
 	}
 
-	function handlePointerEnter() {
-		// Only auto-show on hover for non-touch devices
-		if (!isTouchDevice && !viaClick) {
+	function handlePointerEnter(event: PointerEvent) {
+		viaTouch = event.pointerType === 'touch';
+		// Only auto-show on hover, which a finger does not do
+		if (!viaTouch && !viaClick) {
 			// Add a small delay before showing to avoid accidental triggers
 			clearCloseTimer();
 			closeTimer = window.setTimeout(() => {
@@ -131,31 +141,28 @@
 	}
 
 	function handlePointerLeave() {
-		// Only auto-hide on non-touch devices
-		if (!isTouchDevice) {
+		if (!viaTouch) {
 			startCloseTimer();
 		}
 	}
 
 	function handleFocus() {
-		// Only auto-show on focus for non-touch devices
-		if (!isTouchDevice && !viaClick) {
+		// A tap focuses the link too; its click handler decides, not this one
+		if (!viaTouch && !viaClick) {
 			showPreview = true;
 		}
 	}
 
 	function handleBlur() {
-		// Only auto-hide on blur for non-touch devices
-		if (!isTouchDevice && !viaClick) {
+		if (!viaTouch && !viaClick) {
 			showPreview = false;
 		}
+		// The next focus may come from the keyboard, which fires no pointer event.
+		viaTouch = false;
 	}
 	/* ───────────────────────── Lifecycle ─────────────────────────────── */
 	$effect(() => {
 		if (!browser) return;
-
-		// Detect touch capability
-		isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
 		document.addEventListener('click', handleOutsideClick, true);
 

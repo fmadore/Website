@@ -307,6 +307,12 @@
 	text-align: right;
 }
 
+/* The button centres its label in a box of its own; inside this reserved width
+ * that set the word 28px short of the column edge. */
+.bib-action.bib-cite .btn-content {
+	justify-content: inherit;
+}
+
 /* Confirmed: pine for the one thing that just happened, and only for as long as
  * it is true (the label returns to "Cite" after a moment). */
 .bib-cite--confirmed {

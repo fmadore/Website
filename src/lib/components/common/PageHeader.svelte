@@ -3,14 +3,12 @@
 	import { pageHref } from '#lib/utils/paths.ts';
 	import { formatByline } from '#lib/utils/byline.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
-	import TagList from '#lib/components/molecules/TagList.svelte'; // Use the one from molecules
 
 	let {
 		title,
 		backLinkHref = undefined,
 		backLinkLabel = '← Back',
 		date = undefined,
-		tags = undefined,
 		typeBadgeText = undefined, // e.g., "Journal Article", "Conference Paper"
 		authors = undefined,
 		editors = undefined, // For publications
@@ -21,7 +19,6 @@
 		backLinkHref?: string | undefined;
 		backLinkLabel?: string;
 		date?: string | undefined;
-		tags?: string[] | undefined;
 		typeBadgeText?: string | undefined;
 		authors?: Contributor[] | undefined;
 		editors?: string | string[] | undefined;
@@ -83,12 +80,6 @@
 				Edited by {formatByline(editors)}
 			</div>
 		{/if}
-
-		{#if tags && tags.length > 0}
-			<div class="mt-4">
-				<TagList {tags} />
-			</div>
-		{/if}
 	</div>
 </header>
 
@@ -118,6 +109,13 @@
 	.page-header--index {
 		padding-bottom: 0;
 		border-bottom: 0;
+	}
+
+	/* The standfirst follows the name at the name's own margin, as it does in
+	 * the heroes the finding aids build themselves: a second margin here set
+	 * /research and /teaching a line lower than their siblings. */
+	.page-header.page-header--index {
+		margin-bottom: 0;
 	}
 
 	.header-content {

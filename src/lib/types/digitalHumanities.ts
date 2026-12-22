@@ -62,10 +62,12 @@ export type ApplicationStatus = 'released' | 'beta' | 'in-development';
  */
 export interface SoftwareApplication {
 	status: ApplicationStatus;
-	/** The operating system as printed, e.g. 'Windows 11'. */
+	/**
+	 * The operating systems as printed, each with the processors it ships for:
+	 * 'Windows 11 (x64, ARM64), Linux (x64)'. One string, because a list of
+	 * architectures beside it could not say which system each belongs to.
+	 */
 	operatingSystem: string;
-	/** The processor architectures it ships for, e.g. ['x64', 'ARM64']. */
-	architectures?: string[];
 	/** SPDX licence identifier, e.g. 'MIT'. */
 	licence?: string;
 	/** The interface languages, as printed, e.g. ['English', 'French']. */

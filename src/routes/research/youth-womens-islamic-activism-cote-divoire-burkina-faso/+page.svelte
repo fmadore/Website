@@ -1,13 +1,12 @@
 <script lang="ts">
 	import ResearchProjectLayout from '#lib/components/research/ResearchProjectLayout.svelte';
-	import { researchProject } from '#lib/data/research/index.ts';
 	import RelevantGrants from '#lib/components/panels/RelevantGrants.svelte';
 	import ItemReference from '#lib/components/reference/ItemReference.svelte';
+
+	let { data } = $props();
 </script>
 
-<ResearchProjectLayout
-	{...researchProject('youth-womens-islamic-activism-cote-divoire-burkina-faso')}
->
+<ResearchProjectLayout {...data}>
 	<p>
 		This research project is situated in the context of the increasing visibility of Islam in the
 		Ivorian and Burkinabe public sphere, particularly since the 1990s, and the growing engagement of
@@ -64,7 +63,5 @@
 		socio-political stakes involved in the assertion of Islam in the Ivorian and Burkinabe contexts.
 	</p>
 
-	<RelevantGrants
-		projectName="Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso"
-	/>
+	<RelevantGrants grants={data.grants} />
 </ResearchProjectLayout>

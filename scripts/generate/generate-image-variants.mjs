@@ -8,6 +8,13 @@
  * A content-addressed cache lives beside the ignored derivatives. This keeps
  * restored CI caches useful even when checkout mtimes change. The tracked
  * TypeScript manifest is consumed synchronously by imageVariants.ts.
+ *
+ * `--check` reports instead of writing: the derivatives and the manifest, as
+ * `check:images` runs it on a finished build. The derivatives are not in git,
+ * so a fresh checkout has none; `--check --manifest-only` compares the
+ * committed manifest alone, which is what `check:generated` can ask before a
+ * build, and must: `prebuild` rewrites the manifest, so nothing after it can
+ * find it stale.
  */
 import { createHash } from 'node:crypto';
 import { readdir, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -21,6 +28,8 @@ const OUT_DIR = join(IMAGES_DIR, '_r');
 const CACHE_FILE = join(OUT_DIR, '.variants-cache.json');
 const CLIENT_MANIFEST_FILE = join(root, 'src', 'lib', 'data', 'imageVariants.generated.ts');
 const CHECK_ONLY = process.argv.includes('--check');
+const MANIFEST_ONLY = process.argv.includes('--manifest-only');
+if (MANIFEST_ONLY && !CHECK_ONLY) throw new Error('--manifest-only needs --check');
 
 // The ladder. 160 and 240 exist because the site's densest pages are ledgers
 // of 56–120 CSS-px covers: without a step below 400 a phone at DPR 3 still
@@ -149,7 +158,9 @@ for (const file of files) {
 		const outputExists = await fileExists(outFile);
 
 		if (CHECK_ONLY) {
-			if (!cacheMatches || !outputExists) staleReasons.push(`${rel} (${width}w)`);
+			if (!MANIFEST_ONLY && (!cacheMatches || !outputExists)) {
+				staleReasons.push(`${rel} (${width}w)`);
+			}
 			continue;
 		}
 
@@ -175,7 +186,8 @@ if (CHECK_ONLY) {
 	if (currentManifest !== clientManifest) staleReasons.push('client manifest is stale');
 	if (staleReasons.length > 0) {
 		console.error(
-			`image variants are stale:\n${staleReasons.map((reason) => `  - ${reason}`).join('\n')}`
+			`image variants are stale:\n${staleReasons.map((reason) => `  - ${reason}`).join('\n')}\n` +
+				'Run `npm run gen:images` and commit src/lib/data/imageVariants.generated.ts.'
 		);
 		process.exitCode = 1;
 	} else {

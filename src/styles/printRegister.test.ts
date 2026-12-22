@@ -209,11 +209,6 @@ describe('the print register', () => {
 				file: 'lib/components/visualisations/MapVisualization.svelte',
 				matches: (d) => round(d) && selectorOf(d).includes('.legend-swatch'),
 				reason: 'legend key for the circular map markers'
-			},
-			{
-				file: 'lib/components/media/MediaPlayer.svelte',
-				matches: (d) => round(d) && selectorOf(d).includes('spinner'),
-				reason: 'the loading spinner is a ring'
 			}
 		]);
 		expect(uncovered).toEqual([]);
@@ -227,6 +222,11 @@ describe('the print register', () => {
 				file: 'styles/components/ink-signal.css',
 				matches: (d) => /^\.hbar(--current)?$/.test(selectorOf(d)),
 				reason: '.hbar: a hard stop whose position is the value (year meter)'
+			},
+			{
+				file: 'lib/components/media/VolumeControl.svelte',
+				matches: (d) => selectorOf(d) === '.volume-slider' && d.value.includes('var(--volume)'),
+				reason: "the volume slider's fill: a hard stop at the current volume"
 			}
 		]);
 		expect(uncovered).toEqual([]);
@@ -238,9 +238,7 @@ describe('the print register', () => {
 		);
 		const sanctionedInline = [
 			// .viz-legend-ramp: the matrix's continuous weight scale, a real ramp.
-			'lib/components/visualisations/NetworkMatrix.svelte',
-			// The volume slider's fill: a hard stop at the current volume.
-			'lib/components/media/VolumeControl.svelte'
+			'lib/components/visualisations/NetworkMatrix.svelte'
 		];
 		expect(inline.filter((hit) => !sanctionedInline.includes(hit.split(':')[0]!))).toEqual([]);
 		for (const file of sanctionedInline) {
@@ -271,8 +269,7 @@ describe('the print register', () => {
 		const sanctioned = [
 			{ file: 'lib/components/atoms/Button.svelte', name: 'btn-spin' },
 			{ file: 'lib/components/atoms/Button.svelte', name: 'btn-spinner-fill' },
-			{ file: 'lib/components/cv/PdfGenerator.svelte', name: 'spin' },
-			{ file: 'lib/components/media/MediaPlayer.svelte', name: 'spin' }
+			{ file: 'lib/components/cv/PdfGenerator.svelte', name: 'spin' }
 		];
 		const key = (k: { file: string; name: string }) => `${k.file} @keyframes ${k.name}`;
 		expect(keyframes.map(key).sort()).toEqual(sanctioned.map(key).sort());
@@ -295,7 +292,7 @@ describe('the print register', () => {
 				/:hover/.test(selectorOf(d))
 		);
 		/**
-		 * Two sites write a transform under `:hover` that is not motion. Each is
+		 * One site writes a transform under `:hover` that is not motion. It is
 		 * matched on its exact value, so a real nudge added beside it still fails.
 		 */
 		const { uncovered, dead } = audit(findings, [
@@ -304,12 +301,6 @@ describe('the print register', () => {
 				matches: (d) => /^translateY\(-50%\) scaleY\([01]\)$/.test(d.value),
 				reason:
 					'the left marker is drawn or not (scaleY 0/1, no transition): a state, not a movement'
-			},
-			{
-				file: 'lib/components/media/ProgressBar.svelte',
-				matches: (d) => d.value === 'translate(-50%, -50%)',
-				reason:
-					'restates the resting centring transform; the thumb only fades in (redundant, can go)'
 			}
 		]);
 		expect(uncovered).toEqual([]);

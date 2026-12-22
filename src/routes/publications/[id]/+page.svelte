@@ -131,7 +131,7 @@
      children with their own gap, so each is passed only when it prints
      something: an empty block would read as a stray interval in the column. -->
 {#snippet indexRail()}
-	<PublicationIndexRail {publication} />
+	<PublicationIndexRail {publication} keyTerms={data.keyTerms} />
 {/snippet}
 
 {#snippet documentColumn()}
@@ -154,7 +154,7 @@
 	<PublicationToc {publication} />
 
 	<!-- Reviews -->
-	<Reviews reviewedBy={reviews} />
+	<Reviews reviewedBy={reviews} bookTitle={publication.title} />
 
 	<!-- Cited by -->
 	<CitedBy {citedBy} />
@@ -183,7 +183,7 @@
 	jsonLdScriptId="publication-json-ld"
 	{jsonLdString}
 	main={hasDocument ? documentColumn : undefined}
-	railSecondary={hasIndexApparatus(publication) ? indexRail : undefined}
+	railSecondary={hasIndexApparatus(publication, data.keyTerms) ? indexRail : undefined}
 	related={relatedInProject.length > 0 ? relatedBlock : undefined}
 >
 	{#snippet railPrimary()}

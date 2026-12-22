@@ -18,7 +18,7 @@ _Software & Applications_ (`/digital-humanities#software`) in its dropdown.
 
 **One record per project.** An application is an ordinary record in
 `src/lib/data/digital-humanities/` that carries an `application` block
-(status, operating system, architectures, licence, interface languages). That
+(status, operating systems, licence, interface languages). That
 block alone files it under software (`projectGroup` in
 `src/lib/utils/projectGroups.ts`); nothing is duplicated, and every record
 keeps its `/digital-humanities/<id>` address. An application keeps its

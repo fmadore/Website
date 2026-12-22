@@ -21,7 +21,7 @@ const serialise = (project: DigitalHumanitiesProject) =>
 		years: project.years,
 		/** 'project' (digital humanities project) or 'software' (a standalone application). */
 		group: projectGroup(project),
-		/** Applications only: status, operating system, architectures, licence, interface languages. */
+		/** Applications only: status, operating systems, licence, interface languages. */
 		application: project.application,
 		shortDescription: project.shortDescription,
 		/** Full project description. HTML, as authored for the detail page. */

@@ -22,7 +22,7 @@ export const activity: Activity = {
 			<li>Centring African knowledge systems in digital research design</li>
 		</ol>
 
-		<h3>Submission details</h3>
+		<h2>Submission details</h2>
 		<p><strong>Deadline:</strong> Proposals of up to 500 words (in English or French) are due by <strong>30 April 2026</strong>.</p>
 
 		<p>Selected papers may be published in a special issue of the <a href="https://upjournals.up.ac.za/index.php/dhasa" target="_blank" rel="noopener noreferrer"><em>Journal of the Digital Humanities Association of Southern Africa</em></a> (JDHASA).</p>

@@ -7,18 +7,16 @@
 	import Breadcrumb from '#lib/components/molecules/Breadcrumb.svelte';
 	import { resolve } from '$app/paths';
 	import { basePrefix } from '#lib/utils/paths.ts';
-	import { communicationSummariesWithSlides as communicationsWithSlides } from '#lib/data/communications/summaries.ts';
 	import JsonLd from '#lib/components/common/JsonLd.svelte';
 	import { plateFallback } from '#lib/actions/plateFallback.ts';
 	import { buildSrcset, resolveImagePath } from '#lib/utils/imageVariants.ts';
-	import { resolveSlidePoster } from '#lib/utils/slidePoster.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
-	import { titleLangAttr } from '#lib/utils/languageUtils.ts';
-	import { COMMUNICATION_TYPE_LIST_LABELS } from '#lib/utils/typeUtils.ts';
 	import {
 		buildBreadcrumbJsonLd,
 		createSubsectionBreadcrumbs
 	} from '#lib/utils/breadcrumbJsonLd.ts';
+
+	let { data } = $props();
 
 	/**
 	 * The gallery was six equal tiles with ragged bottoms, a `01 02 03` stamp
@@ -28,71 +26,32 @@
 	 * and the cover posters the deck repo already mirrors are the plates it
 	 * hangs: the same catalogue entry /digital-humanities sets.
 	 *
-	 * The key hangs the talk's own date, split day-month over year exactly as
-	 * the home log's activity ledger does. Parsed as a string rather than
-	 * through `Date`, so a deck presented on the 1st cannot print the 31st for a
-	 * reader west of UTC.
-	 */
-	const MONTHS_MONO = [
-		'JAN',
-		'FEB',
-		'MAR',
-		'APR',
-		'MAY',
-		'JUN',
-		'JUL',
-		'AUG',
-		'SEP',
-		'OCT',
-		'NOV',
-		'DEC'
-	] as const;
-
-	function dateKey(isoDate: string | undefined, fallback: string) {
-		const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate ?? '');
-		if (!parts) return { dayMonth: fallback, year: '' };
-		const [, year = '', month = '', day = ''] = parts;
-		return { dayMonth: `${day} ${MONTHS_MONO[parseInt(month, 10) - 1]}`, year };
-	}
-
-	/**
-	 * Every deck, prepared once: the record it belongs to, the venue line, the
-	 * poster the deck repo mirrored, and the date split into the ledger key.
-	 *
-	 * A deck whose poster has never been mirrored simply has no plate. That is a
-	 * known absence at build time, not a load failure, so it draws nothing
-	 * rather than an empty `.plate--missing` box — which is reserved for bytes
-	 * that were promised and never arrived, and is what `use:plateFallback`
-	 * still puts up if a mirrored poster 404s at runtime.
+	 * The rows come from the server load; only what depends on the address the
+	 * page is rendered at is resolved here.
 	 */
 	const PLATE_SIZES = '(max-width: 768px) 96px, 176px';
-	const decks = communicationsWithSlides.map((communication) => {
-		const posterPath = resolveSlidePoster(communication.slidesUrl);
-		const posterSrc = resolveImagePath(posterPath, basePrefix());
-		return {
-			id: communication.id,
-			href: resolve('/communications/[id]', { id: communication.id }),
-			slidesUrl: communication.slidesUrl,
-			title: typesetQuotes(communication.title),
-			titleLang: titleLangAttr(communication.language),
-			venue: typesetQuotes(
-				[communication.conference, communication.location].filter(Boolean).join(' · ')
-			),
-			typeLabel:
-				COMMUNICATION_TYPE_LIST_LABELS[communication.type ?? 'conference'] ?? 'Academic event',
-			...dateKey(communication.dateISO, communication.date),
-			posterSrc,
-			posterSrcset: posterSrc ? buildSrcset(posterSrc) : ''
-		};
-	});
+	const decks = $derived(
+		data.decks.map((deck) => {
+			const posterSrc = resolveImagePath(deck.poster, basePrefix());
+			return {
+				...deck,
+				href: resolve('/communications/[id]', { id: deck.id }),
+				title: typesetQuotes(deck.title),
+				venue: typesetQuotes(deck.venue),
+				posterSrc,
+				posterSrcset: posterSrc ? buildSrcset(posterSrc) : ''
+			};
+		})
+	);
 
 	// The corpus figure the page never stated. Both ends come off the records,
 	// so the masthead cannot advertise a span the ledger does not hold.
-	const deckYears = decks.map((deck) => deck.year).filter(Boolean);
-	const deckSpan =
+	const deckYears = $derived(decks.map((deck) => deck.year).filter(Boolean));
+	const deckSpan = $derived(
 		deckYears.length > 0
 			? `${deckYears[deckYears.length - 1]}–${deckYears[0]}`.replace(/^(\d{4})–\1$/, '$1')
-			: '';
+			: ''
+	);
 
 	const breadcrumbItems = createSubsectionBreadcrumbs(
 		basePrefix(),
@@ -197,10 +156,10 @@
 </div>
 
 <style>
+	/* No inline padding: the global `.container` around it is the gutter (the One
+	 * Rail Rule), and a second one set this page 16px in from its siblings. */
 	.page-container {
-		max-width: var(--content-width-6xl);
-		margin: 0 auto;
-		padding: var(--space-xl) var(--space-md);
+		padding: var(--space-xl) 0;
 	}
 
 	/* ===== THE DECK LEDGER =====
@@ -310,7 +269,7 @@
 
 	@media (--md-down) {
 		.page-container {
-			padding: var(--space-md) var(--space-sm);
+			padding: var(--space-md) 0;
 		}
 	}
 </style>

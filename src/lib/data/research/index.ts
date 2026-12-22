@@ -58,9 +58,3 @@ export function researchProject(id: string): ResearchProject {
 	if (!project) throw new Error(`No research project record for id "${id}"`);
 	return project;
 }
-
-/** Ongoing work — the landing page's lead section. */
-export const currentResearchProjects = allResearchProjects.filter((project) => project.current);
-
-/** Concluded work — the landing page's "Earlier projects" section. */
-export const pastResearchProjects = allResearchProjects.filter((project) => !project.current);

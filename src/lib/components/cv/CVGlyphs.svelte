@@ -26,7 +26,7 @@
 	<Icon> each copy carried its full path data: 33 DOI marks were 54 KB of the
 	page's HTML, against a Lighthouse document budget with almost no headroom.
 	Each mark now references its symbol with a same-document `<use href="#…">`
-	(see `GlyphSprite`). The path data comes from the icons `icons.ts`
-	registers, so the glyphs cannot drift from the rest of the site's.
+	(see `GlyphSprite`). The path data comes from the icons `iconSet.ts`
+	lists, so the glyphs cannot drift from the rest of the site's.
 -->
 <GlyphSprite {icons} />

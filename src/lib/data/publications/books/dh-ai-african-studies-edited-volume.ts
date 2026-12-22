@@ -2,6 +2,7 @@ import type { Publication } from '#lib/types/index.ts';
 
 export const dhAiAfricanStudiesEditedVolume: Publication = {
 	id: 'dh-ai-african-studies-edited-volume',
+	openAlexId: 'W7103880623',
 	type: 'book',
 	title: 'Digital Humanities and Artificial Intelligence in African Studies',
 	authors: ['Frédérick Madore', { name: 'Vincent Hiribarren', personId: 'vincent-hiribarren' }],

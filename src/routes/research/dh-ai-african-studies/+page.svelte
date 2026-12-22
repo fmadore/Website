@@ -1,11 +1,12 @@
 <script lang="ts">
 	import ResearchProjectLayout from '#lib/components/research/ResearchProjectLayout.svelte';
-	import { researchProject } from '#lib/data/research/index.ts';
 	import RelevantGrants from '#lib/components/panels/RelevantGrants.svelte';
 	import ItemReference from '#lib/components/reference/ItemReference.svelte';
+
+	let { data } = $props();
 </script>
 
-<ResearchProjectLayout {...researchProject('dh-ai-african-studies')}>
+<ResearchProjectLayout {...data}>
 	<p>
 		Digital humanities (DH) and artificial intelligence (AI) are changing how knowledge is produced
 		in African studies. They make new kinds of analysis possible, and new narratives with them:
@@ -114,5 +115,5 @@
 		the volume of digital material African history now generates.
 	</p>
 
-	<RelevantGrants projectName="Digital Humanities and AI in African Studies" />
+	<RelevantGrants grants={data.grants} />
 </ResearchProjectLayout>

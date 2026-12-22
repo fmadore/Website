@@ -103,6 +103,7 @@ const uniqueLanguages = Array.from(new Set(allPublications.flatMap(publicationLa
 // Tags and authors surface most-used first so the truncated sidebar facet lists
 // show the meaningful ones; ties fall back to alphabetical.
 
+const typeFrequency = countOccurrences(allPublications.map((pub) => [pub.type]));
 const tagFrequency = countOccurrences(allPublications.map((pub) => pub.tags ?? []));
 const authorFrequency = countOccurrences(allPublications.map(publicationAuthorKeys));
 // Countries too: alphabetical and cut at eight, the list hid busy countries
@@ -166,9 +167,9 @@ export const publicationFilters = new EntityFilterSystem({
 			param: 'type',
 			label: 'Type',
 			placement: 'bar-primary',
-			options: Object.keys(publicationSummariesByType).sort((a, b) =>
-				(typeLabels[a] || a).localeCompare(typeLabels[b] || b)
-			),
+			options: byFrequencyThenAlpha(Object.keys(publicationSummariesByType), typeFrequency),
+			// A type with a single entry waits behind the row's "more" chip.
+			limit: [...typeFrequency.values()].filter((count) => count > 1).length,
 			match: (pub: Pub, values: string[]) => values.includes(pub.type),
 			countExtractor: (pub: Pub) => pub.type
 		},

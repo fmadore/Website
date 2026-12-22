@@ -5,7 +5,7 @@ export const volkswagenStiftungDHAIAfricanStudiesWorkshop2026: Communication = {
 	id: 'volkswagenstiftung-dh-ai-african-studies-workshop-2026',
 	title: 'Charting New Territory: Digital Humanities and AI in African Studies',
 	authors: ['Frédérick Madore', { name: 'Vincent Hiribarren', personId: 'vincent-hiribarren' }],
-	date: '18-20 February 2026',
+	date: '18–20 February 2026',
 	dateISO: '2026-02-18',
 	year: 2026,
 	conference: 'Charting New Territory: Digital Humanities and AI in African Studies',

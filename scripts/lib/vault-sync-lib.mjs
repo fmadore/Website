@@ -7,7 +7,6 @@
 // prose back into the repo, which is what keeps private notes out of a public
 // commit by construction rather than by discipline.
 
-import ts from 'typescript';
 import {
 	readFileSync,
 	readdirSync,
@@ -17,6 +16,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import path from 'node:path';
+import { dataFiles, importDataFile } from './data-records.mjs';
 
 export const BEGIN = '%% begin generated (website sync) %%';
 export const END = '%% end generated (website sync) %%';
@@ -29,10 +29,10 @@ export const END = '%% end generated (website sync) %%';
 export function vaultRoot() {
 	const dir = process.env.OBSIDIAN_VAULT;
 	if (!dir) {
-		const self = path.basename(process.argv[1] ?? 'sync-projects-to-vault.mjs');
+		const script = path.relative(process.cwd(), process.argv[1]).split(path.sep).join('/');
 		console.error(
 			'OBSIDIAN_VAULT is not set. Point it at the vault root, e.g.\n' +
-				`  OBSIDIAN_VAULT="/path/to/vault" node scripts/${self}`
+				`  OBSIDIAN_VAULT="/path/to/vault" node ${script}`
 		);
 		process.exit(2);
 	}
@@ -72,51 +72,19 @@ function readFileIfPresent(file) {
 	}
 }
 
-/** Every data record under `dir`, skipping barrels, templates and filter modules. */
-export function walkData(dir) {
-	const out = [];
-	for (const entry of readdirSync(dir, { withFileTypes: true })) {
-		const name = entry.name;
-		const full = path.join(dir, name);
-		if (entry.isDirectory()) out.push(...walkData(full));
-		else if (
-			name.endsWith('.ts') &&
-			name !== 'index.ts' &&
-			name !== 'cv.ts' &&
-			name !== 'order.ts' &&
-			!name.endsWith('.svelte.ts') &&
-			// A record module stands alone once transpiled, which is what lets
-			// `loadModule` import it from a data: URL. The data trees also hold
-			// modules that do not: the CV view (`cv.ts`), the sort helpers
-			// (`order.ts`, which import through `#lib/*`), the summary projection (`summaries.ts`, which
-			// imports its generated sibling), the generated projection itself,
-			// its config, and the Vitest spec that proves the projection faithful
-			// (`summaries.test.ts`, whose `import 'vitest'` cannot resolve from a
-			// data: URL and took the daily slides check down with it).
-			!name.endsWith('.test.ts') &&
-			!name.endsWith('.generated.ts') &&
-			!/template|filters|^summar/i.test(name)
-		)
-			out.push(full);
-	}
-	return out;
-}
+/** Every data file under `dir`: the generators' own list, from `data-records.mjs`. */
+export const walkData = dataFiles;
 
-/** Transpile a typed data module and return its record. */
+/**
+ * What a data file exports. Looser than the generators' `pickRecord`, because
+ * the vault also mirrors files that are not records with an `id`: the guest
+ * lectures are one array, and a set of citation contexts is keyed on the works
+ * it joins.
+ */
 export async function loadModule(file) {
-	const js = ts.transpileModule(readFileSync(file, 'utf8'), {
-		compilerOptions: {
-			module: ts.ModuleKind.ESNext,
-			target: ts.ScriptTarget.ES2022,
-			verbatimModuleSyntax: false
-		}
-	}).outputText;
-	const mod = await import('data:text/javascript,' + encodeURIComponent(js));
+	const mod = await importDataFile(file);
 	return mod.default ?? Object.values(mod)[0];
 }
-
-/** Strip combining marks, so "Côte d'Ivoire" and "Cote d'Ivoire" match. */
-export const stripDia = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '');
 
 /** Lowercase, straighten quotes, drop colons (illegal in Windows filenames). */
 export function normKey(s) {
@@ -125,16 +93,6 @@ export function normKey(s) {
 		.replace(/[‘’`]/g, "'")
 		.replace(/[“”]/g, '"')
 		.replace(/:/g, '')
-		.replace(/\s+/g, ' ')
-		.trim();
-}
-
-/** Aggressive title normalisation for cross-system matching (Zotero, vault). */
-export function normTitle(s) {
-	return stripDia(String(s || ''))
-		.toLowerCase()
-		.replace(/[‘’`]/g, "'")
-		.replace(/[^a-z0-9 ]+/g, ' ')
 		.replace(/\s+/g, ' ')
 		.trim();
 }

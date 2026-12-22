@@ -67,6 +67,9 @@ const allProjects = Array.from(
 // Tags and co-authors surface most-used first so the truncated sidebar facet
 // lists show the meaningful ones; ties fall back to alphabetical.
 
+const typeFrequency = countOccurrences(
+	allCommunications.map((comm) => (comm.type ? [comm.type] : []))
+);
 const tagFrequency = countOccurrences(allCommunications.map((comm) => comm.tags ?? []));
 const coAuthorFrequency = countOccurrences(allCommunications.map(coAuthorKeys));
 
@@ -132,7 +135,7 @@ export const communicationFilters = new EntityFilterSystem({
 			param: 'type',
 			label: 'Type',
 			placement: 'bar-primary',
-			options: Object.keys(communicationsByType || {}).sort(),
+			options: byFrequencyThenAlpha(Object.keys(communicationsByType || {}), typeFrequency),
 			match: (comm: Talk, values: string[]) => !!comm.type && values.includes(comm.type),
 			countExtractor: (comm: Talk) => comm.type
 		},

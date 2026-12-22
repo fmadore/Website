@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { website } from '#lib/data/siteConfig.ts';
 import { imageVariantManifest } from '#lib/data/imageVariants.generated.ts';
-import { DEFAULT_SOCIAL_IMAGE, socialImage } from './socialImage';
+import { DEFAULT_SOCIAL_IMAGE, hasOwnSocialImage, socialImage } from './socialImage';
 
 const PAGE = `${website.url}/communications/some-talk`;
 const manifest = {
@@ -78,5 +78,19 @@ describe('socialImage', () => {
 
 	it('finds the default card in the real manifest', () => {
 		expect(imageVariantManifest[DEFAULT_SOCIAL_IMAGE]).toBeDefined();
+	});
+});
+
+describe('hasOwnSocialImage', () => {
+	it('accepts the images socialImage would use, as the data writes them', () => {
+		expect(hasOwnSocialImage('images/publications/cover.webp', manifest)).toBe(true);
+		expect(hasOwnSocialImage('/images/publications/cover.avif', manifest)).toBe(true);
+		expect(hasOwnSocialImage('https://example.org/a.png', manifest)).toBe(true);
+	});
+
+	it('refuses those that need a generated card', () => {
+		expect(hasOwnSocialImage(undefined, manifest)).toBe(false);
+		expect(hasOwnSocialImage('images/communications/logo.svg', manifest)).toBe(false);
+		expect(hasOwnSocialImage('images/publications/tiny.avif', manifest)).toBe(false);
 	});
 });

@@ -1,17 +1,6 @@
 <script lang="ts">
-	import SEO from '#lib/SEO.svelte';
-	import { pageTitle } from '#lib/utils/siteHelpers.ts';
-	import PageHeader from '#lib/components/common/PageHeader.svelte';
-	import PageIntro from '#lib/components/common/PageIntro.svelte';
-	import Breadcrumb from '#lib/components/molecules/Breadcrumb.svelte';
 	import { resolve } from '$app/paths';
-	import { basePrefix } from '#lib/utils/paths.ts';
 	import { allPublications, publicationsByType } from '#lib/data/publications/index.ts';
-	import JsonLd from '#lib/components/common/JsonLd.svelte';
-	import {
-		buildBreadcrumbJsonLd,
-		createSubsectionBreadcrumbs
-	} from '#lib/utils/breadcrumbJsonLd.ts';
 	import YearColumns from '#lib/components/visualisations/YearColumns.svelte';
 	import RankedBars from '#lib/components/visualisations/RankedBars.svelte';
 	import StackedYearBars from '#lib/components/visualisations/StackedYearBars.svelte';
@@ -20,11 +9,14 @@
 	import VenueLedger from '#lib/components/visualisations/VenueLedger.svelte';
 	import CrossTabTable from '#lib/components/visualisations/CrossTabTable.svelte';
 	import ProjectYearMatrix from '#lib/components/visualisations/ProjectYearMatrix.svelte';
+	import KeyTermsCloud from '#lib/components/visualisations/KeyTermsCloud.svelte';
+	import LanguageShares from '#lib/components/visualisations/LanguageShares.svelte';
+	import VizEmpty from '#lib/components/visualisations/VizEmpty.svelte';
+	import VizPage from '#lib/components/visualisations/VizPage.svelte';
 	import VizSection from '#lib/components/visualisations/VizSection.svelte';
 	import VizDataTable from '#lib/components/visualisations/VizDataTable.svelte';
 	import CollaboratorExplorer from '#lib/components/visualisations/CollaboratorExplorer.svelte';
 	import { buildPublicationCollaborators } from '#lib/utils/collaboratorAggregation.ts';
-	import ContentsLedger from '#lib/components/common/ContentsLedger.svelte';
 	import LanguageToggle, {
 		languageToggleOptions
 	} from '#lib/components/visualisations/LanguageToggle.svelte';
@@ -37,16 +29,13 @@
 		buildTagPeriods,
 		buildCitationsByWorkYear,
 		buildStackedByYear,
-		fillYearSeries,
-		stackedTableRows
+		fillYearSeries
 	} from '#lib/utils/vizAggregation.ts';
 	import { allResearchProjects } from '#lib/data/research/index.ts';
 	import { parseProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { CollaboratorLocations } from '#lib/utils/collaboratorLocations.svelte.ts';
 	import LocationMapPlate from '#lib/components/visualisations/LocationMapPlate.svelte';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
-	// Shared page layout for the two visualisation routes.
-	import '#styles/components/viz-page.css';
 	import {
 		buildPublicationCollaborationNetwork,
 		buildCooccurrenceNetwork
@@ -57,13 +46,26 @@
 	import { buildVenueLedger } from '#lib/utils/venueLedger.ts';
 	import { author } from '#lib/data/siteConfig.ts';
 	import type { LocationDatum } from '#lib/data/geo.ts';
+	import {
+		arcHeight,
+		countOf,
+		indexLinks,
+		languageShares,
+		locationsCount,
+		networkRoster,
+		numberSections,
+		totalsByYear,
+		typeColors,
+		typeLabeller,
+		yearsCovered,
+		yearTableRows
+	} from '#lib/utils/vizPage.ts';
 	import { scaleKeyTerms } from '#lib/utils/keyTerms.ts';
 	import { corpusSummary } from '#lib/data/analysis/corpusSummary.generated.ts';
 	import type { NgramFrequency } from '#lib/types/index.ts';
 
-	type CitationYearData = { year: number; count: number };
-	type CitedAuthorData = { author: string; count: number };
-	type LanguageData = { language: string; count: number };
+	// The bibliography, which every ranked row, matrix row and figure links into.
+	const publicationsIndex = resolve('/publications');
 
 	/**
 	 * The year that has happened: the build's, so the prerendered page and the
@@ -74,7 +76,7 @@
 
 	// Citations per year, every year from the first to the last (empty ones as
 	// zero), so the axis never sets two distant years side by side.
-	const citationsPerYearData = $derived<CitationYearData[]>(
+	const citationsPerYearData = $derived(
 		fillYearSeries(
 			new Map(
 				tallyBy(allPublications, (pub) =>
@@ -86,7 +88,7 @@
 		).map(({ year, value }) => ({ year, count: value }))
 	);
 
-	const citedAuthorsData = $derived<CitedAuthorData[]>(
+	const citedAuthorsData = $derived(
 		tallyBy(allPublications, (pub) =>
 			pub.citedBy?.flatMap((citation) => (Array.isArray(citation.authors) ? citation.authors : []))
 		).map(({ key, count }) => ({ author: key, count }))
@@ -111,36 +113,11 @@
 				id: key,
 				label: key,
 				value: count,
-				href: `${publicationsIndex}?${new URLSearchParams({ country: key })}`
+				href: links.where({ country: key })
 			}))
 	);
 
-	// Split comma-separated languages and count each one
-	const languageData = $derived<LanguageData[]>(
-		tallyBy(allPublications, (pub) => pub.language?.split(',')).map(({ key, count }) => ({
-			language: key,
-			count
-		}))
-	);
-
-	/**
-	 * Language shares as `.hbar` proportion rows. A two-value split is a
-	 * proportion, not a distribution: the sanctioned meter states it in one line
-	 * per language where a doughnut spent a whole plate on two arcs. The
-	 * denominator is the language tally rather than the work count, because a
-	 * bilingual work is counted once in each language.
-	 */
-	const languageShares = $derived.by(() => {
-		const total = languageData.reduce((sum, d) => sum + d.count, 0);
-		if (total === 0) return [];
-		return [...languageData]
-			.sort((a, b) => b.count - a.count || a.language.localeCompare(b.language))
-			.map((d) => ({
-				language: d.language,
-				count: d.count,
-				pct: (d.count / total) * 100
-			}));
-	});
+	const languages = languageShares(allPublications);
 
 	// Keyword frequencies, scaled for the key-terms cloud. Each term links to the
 	// bibliography filtered to it — the cloud is an index, not an ornament.
@@ -148,71 +125,29 @@
 		tallyBy(allPublications, (pub) => pub.tags).map(({ key, count }) => ({ word: key, count }))
 	);
 	const keywordTerms = $derived(scaleKeyTerms(keywordCounts));
-	const uniqueKeywordCount = $derived(keywordCounts.length);
 
-	// Helper function to format type labels for display
-	const formatTypeLabel = (type: string): string =>
-		PUBLICATION_TYPE_CHART_LABELS[type] || type.charAt(0).toUpperCase() + type.slice(1);
-
-	const publicationTypesForStack = $derived(Object.keys(publicationsByType).sort());
-
-	// Formatted labels for display in the chart
-	const formattedPublicationTypes = $derived(
-		publicationTypesForStack.map((type) => formatTypeLabel(type))
-	);
-
-	/**
-	 * Categorical colours for the publication stack, keyed by the same label the
-	 * rows carry. The order is corpus size descending (journal article, book
-	 * chapter, bulletin article, book, blog post, special issue, working paper at
-	 * the time of writing), ties broken on the raw type key so a rebuild never
-	 * reshuffles the plate. Seven is the palette's length; every remaining type
-	 * folds into "Other" inside the chart. Deriving the order from the data keeps
-	 * the largest series on `--sys-viz-1` (pine) as the corpus grows.
-	 */
-	const publicationTypeColors = $derived(
-		Object.fromEntries(
-			Object.entries(publicationsByType)
-				.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-				.slice(0, 7)
-				.map(([type], i) => [formatTypeLabel(type), `var(--sys-viz-${i + 1})`])
-		)
-	);
+	const formatTypeLabel = typeLabeller(PUBLICATION_TYPE_CHART_LABELS);
+	const publicationTypes = Object.keys(publicationsByType).sort();
+	const formattedPublicationTypes = publicationTypes.map(formatTypeLabel);
 
 	// Stacked bar rows (Publications per Year by Type) via the shared aggregator.
 	const publicationsPerYearStackedData = $derived(
 		buildStackedByYear(allPublications, {
 			getYear: (pub) => pub.year,
 			getType: (pub) => pub.type,
-			typeKeys: publicationTypesForStack,
+			typeKeys: publicationTypes,
 			labelFor: formatTypeLabel
 		})
 	);
 
 	// Pages per year: every year from the first to the last, gaps as zeros.
 	const pagesPerYearData = $derived(
-		(() => {
-			const yearlyPageCounts: Record<number, number> = {};
-
-			allPublications.forEach((pub) => {
-				// Only include publications that have a pageCount value
-				if (pub.pageCount && pub.pageCount > 0) {
-					yearlyPageCounts[pub.year] = (yearlyPageCounts[pub.year] || 0) + pub.pageCount;
-				}
-			});
-
-			return fillYearSeries(
-				new Map(Object.entries(yearlyPageCounts).map(([year, pages]) => [parseInt(year), pages]))
-			);
-		})()
+		fillYearSeries(totalsByYear(allPublications, (pub) => pub.pageCount))
 	);
 
 	const totalPages = $derived(pagesPerYearData.reduce((sum, d) => sum + d.value, 0));
 
-	// Calculate total citations reactively
-	const totalCitations = $derived(
-		citationsPerYearData.reduce((sum: number, item: CitationYearData) => sum + item.count, 0)
-	);
+	const totalCitations = $derived(citationsPerYearData.reduce((sum, d) => sum + d.count, 0));
 
 	// The current year's bar takes pine — the Year-Bar Strip idiom — when it has
 	// one; a later, forthcoming year never does. Every other bar is ink.
@@ -221,41 +156,22 @@
 	);
 
 	// Author collaboration network (nodes + weighted edges), built by the shared
-	// tested aggregator. `collaborators` counts the non-centre nodes for the heading.
+	// tested aggregator.
 	const collaborationNetwork = $derived(
 		buildPublicationCollaborationNetwork(allPublications, author.name)
 	);
-	const collaboratorCount = $derived(
-		collaborationNetwork.nodes.filter((n) => n.kind !== 'center').length
+	const collaborators = $derived(
+		networkRoster(collaborationNetwork, [
+			{ kind: 'peer', label: 'Co-author' },
+			{ kind: 'contributor', label: 'Contributor' }
+		])
 	);
-	// Toggleable edge layers (peer + contributor) with live counts for the chips.
-	const collaborationEdgeOptions = $derived(
-		(
-			[
-				{ kind: 'peer', label: 'Co-author' },
-				{ kind: 'contributor', label: 'Contributor' }
-			] as const
-		)
-			.map((o) => ({
-				...o,
-				count: collaborationNetwork.edges.filter((e) => e.kind === o.kind).length
-			}))
-			.filter((o) => o.count > 0)
-	);
-	const collaborationSuggestions = $derived(
-		collaborationNetwork.nodes.filter((n) => n.kind !== 'center').map((n) => n.id)
-	);
+	const collaboratorCount = $derived(collaborators.people.length);
 
 	// Network control state (Author Collaboration Network).
 	let collabTopN = $state(20);
 	let collabVisibleKinds = $state<NetworkEdgeKind[]>(['peer', 'contributor']);
 	let collabSearch = $state('');
-	// A cap, not a size (VizChartCard): the ledger is as tall as its rows, plus
-	// room for the toolbar and a legend that wraps on a phone; past ~30 rows the
-	// plate scrolls instead.
-	const collabArcHeight = $derived(
-		Math.round(Math.min(Math.min(collabTopN, collaboratorCount) * 24 + 260, 1050))
-	);
 
 	// Keyword co-occurrence network: tags linked when they appear on the same
 	// publication. Entity nodes, single edge kind (co-occurrence, always on).
@@ -271,15 +187,7 @@
 	const tagPeriods = $derived(
 		buildTagPeriods(allPublications, { getYear: (item) => item.year, getTags: (item) => item.tags })
 	);
-	const tagPeriodByKey = $derived(new Map(tagPeriods.periods.map((p) => [p.key, p])));
-	const tagHref = (tag: string) => `${publicationsIndex}?${new URLSearchParams({ tag })}`;
-	const tagPeriodHref = (tag: string, key: string) => {
-		const period = tagPeriodByKey.get(key);
-		const query: Record<string, string> = period
-			? { tag, year_min: String(period.start), year_max: String(period.end) }
-			: { tag };
-		return `${publicationsIndex}?${new URLSearchParams(query)}`;
-	};
+	const links = $derived(indexLinks(publicationsIndex, tagPeriods.periods));
 
 	let keywordTopN = $state(25);
 	let keywordSearch = $state('');
@@ -298,12 +206,6 @@
 			(name) => parseProjectPeriod(projectYears.get(name), buildYear)
 		)
 	);
-	// A matrix row or figure opens the index filtered to it.
-	const publicationsIndex = resolve('/publications');
-	const projectHref = (project: string) =>
-		`${publicationsIndex}?${new URLSearchParams({ project })}`;
-	const projectYearHref = (project: string, year: number) =>
-		`${publicationsIndex}?${new URLSearchParams({ project, year_min: String(year), year_max: String(year) })}`;
 
 	// Calculate publisher location data for map visualization
 	const publisherLocationData: LocationDatum[] = $derived(
@@ -314,14 +216,8 @@
 		)
 	);
 
-	// Calculate total publications with publisher location
-	const totalWithLocation = $derived(
-		publisherLocationData.reduce((sum, loc) => sum + loc.count, 0)
-	);
+	const covered = yearsCovered(allPublications);
 
-	const collaborationYears = $derived(
-		[...new Set(allPublications.map((publication) => publication.year))].sort((a, b) => b - a)
-	);
 	// The locations section: the dataset toggle, the registries the collaborator
 	// view resolves, and the lazily loaded map (CollaboratorLocations).
 	const locations = new CollaboratorLocations({
@@ -339,14 +235,10 @@
 	 * a reader who wants the number for 2019 reads it rather than hovering for
 	 * it, and the two can never disagree.
 	 */
-	/** A year key for a table, marked when it holds forthcoming work. */
-	const yearKey = (year: number) => (year > buildYear ? `${year} (forthcoming)` : String(year));
 	const perYearTableRows = $derived(
-		stackedTableRows(publicationsPerYearStackedData, formattedPublicationTypes).map((row) => ({
-			...row,
-			label: yearKey(Number(row.label))
-		}))
+		yearTableRows(publicationsPerYearStackedData, formattedPublicationTypes, buildYear)
 	);
+
 	const locationDescription = $derived(
 		locations.dataset === 'collaborators'
 			? 'Institutional affiliations of co-authors and co-editors, with the shared works recorded for each person. Chapter contributors to the edited volumes appear in the collaboration network, not on this map.'
@@ -390,200 +282,136 @@
 
 	// ---------- The corpus, in numbers ----------
 
-	const publicationYears = $derived(allPublications.map((pub) => pub.year));
-	const firstYear = $derived(Math.min(...publicationYears));
-	const lastYear = $derived(Math.max(...publicationYears));
-	const yearSpan = $derived(lastYear - firstYear + 1);
-
-	type CorpusStat = { label: string; value: string; accent?: boolean };
-
-	const corpusStats = $derived<CorpusStat[]>([
-		{ label: 'Works', value: String(allPublications.length), accent: true },
-		{ label: 'Years covered', value: `${firstYear}–${lastYear}` },
-		{ label: 'Languages', value: String(languageData.length) },
-		{ label: 'Keywords', value: String(uniqueKeywordCount) },
-		{ label: 'Co-authors and contributors', value: String(collaboratorCount) },
-		{ label: 'Citations recorded', value: String(totalCitations) },
-		{ label: 'Citing authors', value: String(citedAuthorsData.length) }
+	const figures = $derived([
+		{ label: 'Works', value: allPublications.length },
+		{ label: 'Years covered', value: `${covered.first}–${covered.last}` },
+		{ label: 'Languages', value: languages.length },
+		{ label: 'Keywords', value: keywordCounts.length },
+		{ label: 'Co-authors and contributors', value: collaboratorCount },
+		{ label: 'Citations recorded', value: totalCitations },
+		{ label: 'Citing authors', value: citedAuthorsData.length }
 	]);
 
 	// ---------- Section register ----------
-
-	/** `12 works`, or an empty string when there is nothing to count. */
-	const countOf = (n: number, singular: string, plural = `${singular}s`) =>
-		n > 0 ? `${n} ${n === 1 ? singular : plural}` : '';
 
 	/**
 	 * One entry per section, in page order. `ContentsLedger` renders it as the
 	 * contents ledger and each entry is spread into its own `VizSection`, so the
 	 * ledger and the section heads can never drift apart.
 	 */
-	const sections = $derived({
-		perYear: {
-			id: 'per-year',
-			no: '§ 1',
-			title: 'Publications per year, by type',
-			count: countOf(allPublications.length, 'publication')
-		},
-		pages: {
-			id: 'pages-per-year',
-			no: '§ 2',
-			title: 'Pages published per year',
-			count: countOf(totalPages, 'page')
-		},
-		languages: {
-			id: 'languages',
-			no: '§ 3',
-			title: 'Publications by language',
-			count: countOf(languageData.length, 'language')
-		},
-		keywords: {
-			id: 'keywords',
-			no: '§ 4',
-			title: 'Keywords, by frequency',
-			count: countOf(uniqueKeywordCount, 'keyword')
-		},
-		keywordMatrix: {
-			id: 'keyword-matrix',
-			no: '§ 5',
-			title: 'Keyword co-occurrence matrix',
-			count: countOf(keywordNetwork.nodes.length, 'keyword')
-		},
-		tagPeriods: {
-			id: 'tags-by-period',
-			no: '§ 6',
-			title: 'Tags by period',
-			count: countOf(tagPeriods.rows.length, 'tag')
-		},
-		fullText: {
-			id: 'full-text-terms',
-			no: '§ 7',
-			title: 'Full-text terms, by frequency',
-			count: countOf(analysedCount, 'publication analysed', 'publications analysed')
-		},
-		bigrams: {
-			id: 'bigrams',
-			no: '§ 8',
-			title: 'Two-word phrases, by frequency',
-			count: countOf(bigramsData.length, 'phrase')
-		},
-		collaborators: {
-			id: 'collaborators',
-			no: '§ 9',
-			title: 'Author collaboration network',
-			count: countOf(collaboratorCount, 'collaborator')
-		},
-		venues: {
-			id: 'venues',
-			no: '§ 10',
-			title: 'Publication venues',
-			count: countOf(venueLedger.venueCount, 'venue')
-		},
-		projects: {
-			id: 'project-timeline',
-			no: '§ 11',
-			title: 'Research projects, over time',
-			count: countOf(projectTimelineData.length, 'project')
-		},
-		countriesStudied: {
-			id: 'countries-studied',
-			no: '§ 12',
-			title: 'Countries studied',
-			count: countOf(countriesStudied.length, 'country', 'countries')
-		},
-		locations: {
-			id: 'publisher-locations',
-			no: '§ 13',
-			title: 'Publisher and collaborator locations',
-			count:
-				locations.dataset === 'collaborators'
-					? locations.affiliationStatus === 'ready'
-						? countOf(locations.collaborators.mappedPeople, 'collaborator')
-						: ''
-					: publisherLocationData.length > 0
-						? `${publisherLocationData.length} countries, ${totalWithLocation} publications`
-						: ''
-		},
-		citationsPerYear: {
-			id: 'citations-per-year',
-			no: '§ 14',
-			title: 'Citations per year',
-			count: countOf(totalCitations, 'citation')
-		},
-		citationsByWork: {
-			id: 'citations-by-work',
-			no: '§ 15',
-			title: 'Citations by work and year',
-			count: countOf(citationsByWorkYear.rows.length, 'cited work', 'cited works')
-		},
-		citingAuthors: {
-			id: 'citing-authors',
-			no: '§ 16',
-			title: 'Authors citing the work most often',
-			count: countOf(citedAuthorsData.length, 'author')
-		}
-	});
-
-	const contentsItems = $derived(Object.values(sections));
-
-	// Define breadcrumb items
-	const breadcrumbItems = createSubsectionBreadcrumbs(
-		basePrefix(),
-		'Publications',
-		'/publications',
-		'Visualisations',
-		'/publications/visualisations'
+	const sections = $derived(
+		numberSections({
+			perYear: {
+				id: 'per-year',
+				title: 'Publications per year, by type',
+				count: countOf(allPublications.length, 'publication')
+			},
+			pages: {
+				id: 'pages-per-year',
+				title: 'Pages published per year',
+				count: countOf(totalPages, 'page')
+			},
+			languages: {
+				id: 'languages',
+				title: 'Publications by language',
+				count: countOf(languages.length, 'language')
+			},
+			keywords: {
+				id: 'keywords',
+				title: 'Keywords, by frequency',
+				count: countOf(keywordCounts.length, 'keyword')
+			},
+			keywordMatrix: {
+				id: 'keyword-matrix',
+				title: 'Keyword co-occurrence matrix',
+				count: countOf(keywordNetwork.nodes.length, 'keyword')
+			},
+			tagPeriods: {
+				id: 'tags-by-period',
+				title: 'Tags by period',
+				count: countOf(tagPeriods.rows.length, 'tag')
+			},
+			fullText: {
+				id: 'full-text-terms',
+				title: 'Full-text terms, by frequency',
+				count: countOf(analysedCount, 'publication analysed', 'publications analysed')
+			},
+			bigrams: {
+				id: 'bigrams',
+				title: 'Two-word phrases, by frequency',
+				count: countOf(bigramsData.length, 'phrase')
+			},
+			collaborators: {
+				id: 'collaborators',
+				title: 'Author collaboration network',
+				count: countOf(collaboratorCount, 'collaborator')
+			},
+			venues: {
+				id: 'venues',
+				title: 'Publication venues',
+				count: countOf(venueLedger.venueCount, 'venue')
+			},
+			projects: {
+				id: 'project-timeline',
+				title: 'Research projects, over time',
+				count: countOf(projectTimelineData.length, 'project')
+			},
+			countriesStudied: {
+				id: 'countries-studied',
+				title: 'Countries studied',
+				count: countOf(countriesStudied.length, 'country', 'countries')
+			},
+			locations: {
+				id: 'publisher-locations',
+				title: 'Publisher and collaborator locations',
+				count: locationsCount(locations, publisherLocationData, 'publication')
+			},
+			citationsPerYear: {
+				id: 'citations-per-year',
+				title: 'Citations per year',
+				count: countOf(totalCitations, 'citation')
+			},
+			citationsByWork: {
+				id: 'citations-by-work',
+				title: 'Citations by work and year',
+				count: countOf(citationsByWorkYear.rows.length, 'cited work', 'cited works')
+			},
+			citingAuthors: {
+				id: 'citing-authors',
+				title: 'Authors citing the work most often',
+				count: countOf(citedAuthorsData.length, 'author')
+			}
+		})
 	);
-
-	// JSON-LD for Breadcrumbs - uses reusable utility
-	const breadcrumbJsonLd = $derived(buildBreadcrumbJsonLd(breadcrumbItems));
 </script>
 
-<SEO
-	title={pageTitle('Publication Visualisations')}
+<VizPage
+	title="Publication Visualisations"
 	description="The publication record counted: works per year and type, languages, keywords, venues, collaborators and recorded citations."
 	keywords="publications, visualisations, citations, research analytics, Frédérick Madore"
-/>
-
-<JsonLd id="breadcrumb-json-ld-pub-viz" json={breadcrumbJsonLd} />
-<div class="viz-page-container">
-	<Breadcrumb items={breadcrumbItems} />
-	<PageHeader title="Publication Visualisations" />
-
-	<div class="viz-masthead">
-		<PageIntro>
-			The publication record, counted: {allPublications.length} works over {yearSpan} years, read by year,
-			language, keyword, venue and citation. Every figure below is computed from the same data files that
-			set the bibliography.
-		</PageIntro>
-
-		<aside class="corpus-aside" aria-labelledby="corpus-in-numbers">
-			<h2 class="rail-label" id="corpus-in-numbers">The corpus, in numbers</h2>
-			<div class="stat-ledger">
-				{#each corpusStats as stat (stat.label)}
-					<div class="stat-row">
-						<span>{stat.label}</span>
-						<span class="stat-value" class:stat-value--accent={stat.accent}>{stat.value}</span>
-					</div>
-				{/each}
-			</div>
-		</aside>
-	</div>
-
-	<ContentsLedger items={contentsItems} />
+	index={{ label: 'Publications', path: '/publications' }}
+	breadcrumbJsonLdId="breadcrumb-json-ld-pub-viz"
+	figures={{ id: 'corpus-in-numbers', title: 'The corpus, in numbers', rows: figures }}
+	{sections}
+>
+	{#snippet intro()}
+		The publication record, counted: {allPublications.length} works over {covered.span} years, read by
+		year, language, keyword, venue and citation. Every figure below is computed from the same data files
+		that set the bibliography.
+	{/snippet}
 
 	<VizSection
 		{...sections.perYear}
 		description="Every publication counted in the year it appeared and stacked by type, from the year and type recorded on each work. Years after {buildYear} hold forthcoming work, drawn in outline."
 		variant="stacked"
 		height="450px"
-		hasData={publicationsPerYearStackedData.length > 0 && publicationTypesForStack.length > 0}
+		hasData={publicationsPerYearStackedData.length > 0 && publicationTypes.length > 0}
 		empty="No publication years recorded."
 	>
 		<StackedYearBars
 			data={publicationsPerYearStackedData}
 			keys={formattedPublicationTypes}
-			colorMap={publicationTypeColors}
+			colorMap={typeColors(publicationsByType, formatTypeLabel)}
 			measure="Publications per year by type"
 			itemSingular="publication"
 			itemPlural="publications"
@@ -615,10 +443,7 @@
 				itemPlural="pages"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No page counts recorded.</p>
-			</div>
+			<VizEmpty>No page counts recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -626,23 +451,10 @@
 		{...sections.languages}
 		description="The share of the record written in each language. A work declaring two languages is counted once in each, so the bars are shares of the language tally rather than of the work count."
 	>
-		{#if languageShares.length > 0}
-			<ul class="proportion-ledger">
-				{#each languageShares as row (row.language)}
-					<li>
-						<div class="proportion-row">
-							<span class="proportion-key">{row.language}</span>
-							<span class="hbar" style="--pct: {row.pct.toFixed(1)}%" aria-hidden="true"></span>
-							<span class="proportion-meta">{row.count} · {Math.round(row.pct)}%</span>
-						</div>
-					</li>
-				{/each}
-			</ul>
+		{#if languages.length > 0}
+			<LanguageShares shares={languages} />
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No languages recorded.</p>
-			</div>
+			<VizEmpty>No languages recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -651,25 +463,13 @@
 		description="The keywords assigned to the publications, the sixty most frequent set at a size proportional to the number of works carrying each. Select a term to open the bibliography filtered to it."
 	>
 		{#if keywordTerms.length > 0}
-			<div class="key-terms">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- tag filter URLs -->
-				{#each keywordTerms as term (term.word)}
-					<a
-						href={resolve(`/publications?tag=${encodeURIComponent(term.word)}`)}
-						rel="nofollow"
-						style="font-size: {term.size}px;"
-						title={countOf(term.count, 'publication')}
-					>
-						{term.word}
-					</a>
-				{/each}
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</div>
+			<KeyTermsCloud
+				terms={keywordTerms}
+				itemSingular="publication"
+				href={(tag) => resolve(`/publications?tag=${encodeURIComponent(tag)}`)}
+			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No keywords recorded.</p>
-			</div>
+			<VizEmpty>No keywords recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -721,16 +521,13 @@
 				caption="Publications by tag and period of the record, with each tag's total and all publications in each period."
 				rowHeading="Tag"
 				totalLabel="All publications"
-				rowHref={tagHref}
-				cellHref={tagPeriodHref}
+				rowHref={links.tag}
+				cellHref={links.tagPeriod}
 				itemSingular="publication"
 				itemPlural="publications"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No tag is carried by five or more publications.</p>
-			</div>
+			<VizEmpty>No tag is carried by five or more publications.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -748,24 +545,15 @@
 			{/if}
 		{/snippet}
 		{#if fullTextTerms.length > 0}
-			<div class="key-terms">
-				{#each fullTextTerms as term (term.word)}
-					<span style="font-size: {term.size}px;" title={countOf(term.count, 'occurrence')}>
-						{term.word}
-					</span>
-				{/each}
-			</div>
+			<KeyTermsCloud terms={fullTextTerms} itemSingular="occurrence" />
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>
-					{#if corpusSummary.publicationCount === 0}
-						No full-text analysis is available for this visualisation.
-					{:else}
-						No full-text analysis is available for {languageLabel(corpusLanguage)} publications.
-					{/if}
-				</p>
-			</div>
+			<VizEmpty>
+				{#if corpusSummary.publicationCount === 0}
+					No full-text analysis is available for this visualisation.
+				{:else}
+					No full-text analysis is available for {languageLabel(corpusLanguage)} publications.
+				{/if}
+			</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -790,16 +578,13 @@
 				itemPlural="occurrences"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>
-					{#if corpusSummary.publicationCount === 0}
-						No full-text analysis is available for this visualisation.
-					{:else}
-						No phrase data is available for {languageLabel(bigramLanguage)} publications.
-					{/if}
-				</p>
-			</div>
+			<VizEmpty>
+				{#if corpusSummary.publicationCount === 0}
+					No full-text analysis is available for this visualisation.
+				{:else}
+					No phrase data is available for {languageLabel(bigramLanguage)} publications.
+				{/if}
+			</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -807,7 +592,7 @@
 		{...sections.collaborators}
 		description="Collaborators ranked by how many publications we share. The arcs on the left join people who have worked with each other. My own link to each of them is a given, so it is not drawn."
 		variant="arc"
-		height="{collabArcHeight}px"
+		height={arcHeight(collabTopN, collaboratorCount)}
 		placeholderHeight="400px"
 		hasData={collaboratorCount > 0}
 		empty="No collaborators recorded."
@@ -819,11 +604,11 @@
 					bind:visibleKinds={collabVisibleKinds}
 					bind:searchQuery={collabSearch}
 					maxN={collaboratorCount}
-					edgeKindOptions={collaborationEdgeOptions}
+					edgeKindOptions={collaborators.layers}
 					searchLabel="Search collaborators"
 					searchPlaceholder="Type a name…"
 					entityLabel="collaborators"
-					suggestions={collaborationSuggestions}
+					suggestions={collaborators.people}
 				/>
 			{/if}
 		{/snippet}
@@ -845,10 +630,7 @@
 		{#if venueLedger.groups.length > 0}
 			<VenueLedger ledger={venueLedger} />
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No venues recorded.</p>
-			</div>
+			<VizEmpty>No venues recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -861,16 +643,13 @@
 				data={projectTimelineData}
 				caption="Publications by research project and year, with each project's recorded period, total, and the publications that appeared outside it."
 				{buildYear}
-				rowHref={projectHref}
-				cellHref={projectYearHref}
+				rowHref={links.project}
+				cellHref={links.projectYear}
 				itemSingular="publication"
 				itemPlural="publications"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No project data recorded.</p>
-			</div>
+			<VizEmpty>No project data recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -886,10 +665,7 @@
 				itemPlural="publications"
 			/>
 		{:else}
-			<div class="viz-empty">
-				<span class="dateline">No data</span>
-				<p>No countries studied recorded.</p>
-			</div>
+			<VizEmpty>No countries studied recorded.</VizEmpty>
 		{/if}
 	</VizSection>
 
@@ -903,7 +679,7 @@
 			collaborators={locations.collaborators}
 			status={locations.affiliationStatus}
 			retry={locations.loadAffiliations}
-			years={collaborationYears}
+			years={covered.years}
 			basePath="/publications"
 			itemLabel="Publications"
 		>
@@ -921,53 +697,4 @@
 		workHref={citedWorkHref}
 		authorSection={sections.citingAuthors}
 	/>
-</div>
-
-<style>
-	/*
-	 * Page container comes from viz-page.css; section chrome from VizSection;
-	 * the chart plate from VizChartCard. What is local here is the masthead
-	 * apparatus (standfirst beside the stat ledger) and the two typeset views
-	 * that replaced chart libraries: the key-terms clouds and the language
-	 * proportion ledger.
-	 */
-
-	/* Standfirst left, "the corpus, in numbers" right — the masthead asserts,
-	   the apparatus reassures. Stacks below --lg. */
-	.viz-masthead {
-		display: grid;
-		gap: var(--space-lg);
-		margin-bottom: var(--space-2xl);
-	}
-
-	@media (--lg) {
-		.viz-masthead {
-			grid-template-columns: 1fr minmax(16rem, 22rem);
-			gap: var(--space-2xl);
-			align-items: start;
-		}
-	}
-
-	.corpus-aside {
-		border-top: var(--rule-hairline) solid var(--color-hairline);
-		padding-top: var(--rule-gap);
-	}
-
-	/* Key-terms clouds. `.key-terms` (ink-signal.css) sets the flow and the
-	   serif; the terms that link to a filtered index need the resting colour of
-	   the rest of the cloud rather than the link ink. */
-	.key-terms a {
-		color: var(--color-text-soft);
-		text-decoration: none;
-	}
-
-	.key-terms a:hover,
-	.key-terms a:focus-visible {
-		color: var(--color-accent);
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 3px;
-	}
-
-	/* Empty state for the sections that are typeset rather than plated. */
-</style>
+</VizPage>

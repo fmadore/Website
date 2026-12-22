@@ -12,7 +12,7 @@ export const workshopReligionsOnCampus2022: Communication = {
 		{ name: 'Mahamadou Bello Adamou', personId: 'mahamadou-bello-adamou' },
 		{ name: 'Rakiya El Matine', personId: 'rakiya-el-matine' }
 	],
-	date: '31 October - 4 November 2022',
+	date: '31 October – 4 November 2022',
 	dateISO: '2022-10-31',
 	year: 2022,
 	conference:

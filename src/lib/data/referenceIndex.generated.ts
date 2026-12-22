@@ -2348,7 +2348,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Menno van Zaanen"
 		],
 		"type": "event",
-		"date": "21-24 September 2026",
+		"date": "21–24 September 2026",
 		"dateISO": "2026-09-21",
 		"year": 2026,
 		"image": "images/communications/point-sud-logo.svg",
@@ -2438,7 +2438,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Frédérick Madore"
 		],
 		"type": "event",
-		"date": "6-8 September 2023",
+		"date": "6–8 September 2023",
 		"dateISO": "2023-09-06",
 		"year": 2023,
 		"image": "images/communications/REMOBOKO-final-conference.webp",
@@ -2477,7 +2477,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Vincent Hiribarren"
 		],
 		"type": "event",
-		"date": "18-20 February 2026",
+		"date": "18–20 February 2026",
 		"dateISO": "2026-02-18",
 		"year": 2026,
 		"image": "images/communications/VWST-logo.webp",
@@ -2519,7 +2519,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Adéjoké Rafiat Adétòrò"
 		],
 		"type": "event",
-		"date": "16-17 November 2021",
+		"date": "16–17 November 2021",
 		"dateISO": "2021-11-16",
 		"year": 2021,
 		"image": "images/communications/workshop-religion-in-higher-educational-institutions-2021.webp",
@@ -2542,7 +2542,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Rakiya El Matine"
 		],
 		"type": "event",
-		"date": "31 October - 4 November 2022",
+		"date": "31 October – 4 November 2022",
 		"dateISO": "2022-10-31",
 		"year": 2022,
 		"image": "images/communications/workshop-religions-on-campus-2022.webp",

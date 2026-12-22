@@ -98,7 +98,7 @@ if (missing.length) {
 	console.error(
 		'\nThese items are in the datasets (so the sitemap lists them) but nothing links to them,' +
 			'\nso the prerender crawler never reaches them. Fix by exporting `entries` from the' +
-			'\naffected `[id]/+page.ts`, which makes SvelteKit prerender every item rather than only' +
+			'\naffected `[id]/+page.server.ts`, which makes SvelteKit prerender every item rather than only' +
 			'\nthose it can discover by following links.\n'
 	);
 	exit(1);

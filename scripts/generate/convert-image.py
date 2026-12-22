@@ -4,6 +4,9 @@ Convert an image to .webp format for the website.
 Generates card-size and/or hero-size versions and places them
 in the correct static/images/<content-type>/ directory.
 
+Interactive and run by hand (it asks for the file, type and sizes): no npm
+script, workflow or build step calls it.
+
 Usage:
     scripts/venv/Scripts/python.exe scripts/generate/convert-image.py
 """

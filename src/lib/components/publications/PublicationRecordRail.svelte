@@ -11,9 +11,9 @@ The other half of the old <PublicationAside> — tags and key terms — is
 <script lang="ts">
 	import ExternalLink from '#lib/components/atoms/ExternalLink.svelte';
 	import { basePrefix } from '#lib/utils/paths.ts';
+	import { resolve } from '$app/paths';
 	import type { Publication } from '#lib/types/index.ts';
 	import RecordLedger, { type MetaRow } from '#lib/components/molecules/RecordLedger.svelte';
-	import { generateBibtex } from '#lib/utils/bibtexGenerator.ts';
 	import { formatReferenceHtml, formatReferenceText } from '#lib/utils/citationFormatter.ts';
 	import { createCopyFeedback } from '#lib/utils/clipboard.svelte.ts';
 	import { resolveImagePath } from '#lib/utils/imageVariants.ts';
@@ -153,20 +153,6 @@ The other half of the old <PublicationAside> — tags and key terms — is
 	function copyReference() {
 		void copyFeedback.copy(reference);
 	}
-
-	function downloadBibtex() {
-		if (!publication) return;
-		const bibtexString = generateBibtex(publication);
-		const blob = new Blob([bibtexString], { type: 'application/x-bibtex;charset=utf-8' });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = `${publication.id}.bib`;
-		document.body.appendChild(a);
-		a.click();
-		document.body.removeChild(a);
-		URL.revokeObjectURL(url);
-	}
 </script>
 
 <RecordPlate src={coverSrc} alt={coverAlt} caption="Fig. 1. Cover." />
@@ -207,12 +193,13 @@ The other half of the old <PublicationAside> — tags and key terms — is
 		>
 			{COPY_LABELS[copyFeedback.state]}
 		</button>
-		<button
-			type="button"
-			onclick={downloadBibtex}
-			class="btn btn-outline-secondary btn-block cursor-pointer"
+		<!-- The prerendered record itself, so it downloads without JavaScript. -->
+		<a
+			href={resolve('/publications/[id].bib', { id: publication.id })}
+			download="{publication.id}.bib"
+			class="btn btn-outline-secondary btn-block"
 		>
 			Download BibTeX
-		</button>
+		</a>
 	</div>
 </div>

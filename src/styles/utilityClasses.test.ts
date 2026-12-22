@@ -104,7 +104,7 @@ const UTILITY_SHAPE =
 describe('utility classes', () => {
 	it('reads real sheets and markup', () => {
 		expect(utilitySheets.length).toBeGreaterThan(0);
-		expect(utilityClasses).toContain('mx-auto');
+		expect(utilityClasses).toContain('py-8');
 		expect(used.size).toBeGreaterThan(500);
 	});
 

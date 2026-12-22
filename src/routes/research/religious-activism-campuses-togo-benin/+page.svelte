@@ -1,10 +1,11 @@
 <script lang="ts">
 	import ResearchProjectLayout from '#lib/components/research/ResearchProjectLayout.svelte';
-	import { researchProject } from '#lib/data/research/index.ts';
 	import RelevantGrants from '#lib/components/panels/RelevantGrants.svelte';
+
+	let { data } = $props();
 </script>
 
-<ResearchProjectLayout {...researchProject('religious-activism-campuses-togo-benin')}>
+<ResearchProjectLayout {...data}>
 	<p>
 		This project uncovers the neglected history of Christian and Muslim student associations at the
 		Université de Lomé (Togo) and the Université d’Abomey-Calavi (Benin), and examines their
@@ -43,5 +44,5 @@
 		associations since the 1970s.
 	</p>
 
-	<RelevantGrants projectName="Religious Activism on Campuses in Togo and Benin" />
+	<RelevantGrants grants={data.grants} />
 </ResearchProjectLayout>

@@ -38,7 +38,21 @@ nothing.
 	let { publication }: Props = $props();
 
 	// Table of contents — only for edited volumes / special issues that carry it.
-	const tocEntries = $derived(hasToc(publication) ? (publication.tableOfContents ?? []) : []);
+	// A book that numbers its own chapters ("4 Faith-Based Activism …") keys its
+	// rows on those numbers, and its unnumbered matter prints no key: a running
+	// count beside them set two numbers against each other on every chapter.
+	const CHAPTER_NUMBER = /^(\d+)\s+(?=\S)/;
+	const tocEntries = $derived.by(() => {
+		const entries = (hasToc(publication) ? (publication.tableOfContents ?? []) : []).map((item) =>
+			typeof item === 'string' ? { title: item, authors: undefined } : item
+		);
+		const ownNumbers = entries.some(({ title }) => CHAPTER_NUMBER.test(title));
+		return entries.map(({ title, authors }, index) => ({
+			key: ownNumbers ? (CHAPTER_NUMBER.exec(title)?.[1] ?? '') : String(index + 1),
+			title: typesetQuotes(ownNumbers ? title.replace(CHAPTER_NUMBER, '') : title),
+			authors: formatNameList(authors)
+		}));
+	});
 
 	// "A, B and C" — same casting as the page byline.
 	function formatNameList(names: string[] | undefined): string {
@@ -57,17 +71,13 @@ nothing.
 		<ol class="pub-toc">
 			{#each tocEntries as item, index (index)}
 				<li class="pub-toc-item">
-					<span class="pub-toc-no">{String(index + 1).padStart(2, '0')}</span>
-					{#if typeof item === 'string'}
-						<span class="pub-toc-title">{typesetQuotes(item)}</span>
-					{:else}
-						<span class="pub-toc-title">
-							{typesetQuotes(item.title)}
-							{#if item.authors && item.authors.length > 0}
-								<span class="pub-toc-authors">{formatNameList(item.authors)}</span>
-							{/if}
-						</span>
-					{/if}
+					<span class="pub-toc-no">{item.key && item.key.padStart(2, '0')}</span>
+					<span class="pub-toc-title">
+						{item.title}
+						{#if item.authors}
+							<span class="pub-toc-authors">{item.authors}</span>
+						{/if}
+					</span>
 				</li>
 			{/each}
 		</ol>

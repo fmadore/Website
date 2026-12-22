@@ -5,7 +5,7 @@ export const universityCampusesAfrica: Communication = {
 	title:
 		'University Campuses in Africa and Beyond: Training Grounds, Moral Spaces and Political Arenas',
 	authors: [{ name: 'Abdoulaye Sounaye', personId: 'abdoulaye-sounaye' }, 'Frédérick Madore'],
-	date: '6-8 September 2023',
+	date: '6–8 September 2023',
 	dateISO: '2023-09-06',
 	year: 2023,
 	conference: 'University Campuses in Africa and Beyond',

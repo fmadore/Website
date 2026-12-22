@@ -7,7 +7,8 @@
 //   node scripts/vault/audit-publications.mjs
 
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { vaultRoot, walkData, loadModule, normTitle } from '../lib/vault-sync-lib.mjs';
+import { vaultRoot, walkData, loadModule } from '../lib/vault-sync-lib.mjs';
+import { isDoiUrl, normDoi, normTitle } from '../lib/work-keys.mjs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -17,16 +18,6 @@ const DATA_DIR = path.join(SITE_ROOT, 'src/lib/data/publications');
 const VAULT = vaultRoot();
 const ZOTERO_DIR = path.join(VAULT, 'Zotero');
 const REPORT = process.env.AUDIT_OUT || path.join(SITE_ROOT, 'publications-audit.md');
-
-// Anchored to the host so only a real doi.org URL is treated as a DOI — an
-// unanchored /doi\.org/ would also match e.g. https://evil.example/?doi.org.
-const DOI_URL_RE = /^https?:\/\/(dx\.)?doi\.org\//i;
-const normDoi = (s) =>
-	String(s || '')
-		.toLowerCase()
-		.replace(DOI_URL_RE, '')
-		.replace(/^doi:\s*/, '')
-		.trim();
 
 // Escape a value for a Markdown table cell: backslash first (so it can't defeat
 // the pipe escaping), then the pipe, then flatten any newlines.
@@ -79,7 +70,7 @@ for (const f of readdirSync(ZOTERO_DIR)) {
 	zCount++;
 	const fm = frontmatter(readFileSync(path.join(ZOTERO_DIR, f), 'utf8'));
 	const citekey = fm.citekey || f.slice(1, -3);
-	const doi = normDoi(fm.doi || (fm.url && DOI_URL_RE.test(fm.url) ? fm.url : ''));
+	const doi = normDoi(fm.doi || (fm.url && isDoiUrl(fm.url) ? fm.url : ''));
 	if (doi) zByDoi.set(doi, citekey);
 	if (fm.title) zByTitle.set(normTitle(fm.title), citekey);
 }
@@ -114,7 +105,7 @@ try {
 	for (const it of items) {
 		libCount++;
 		const d = it.data || {};
-		const doi = normDoi(d.DOI || (d.url && DOI_URL_RE.test(d.url) ? d.url : ''));
+		const doi = normDoi(d.DOI || (d.url && isDoiUrl(d.url) ? d.url : ''));
 		const rec = { key: safeZoteroKey(it.key), itemType: d.itemType };
 		if (doi) libByDoi.set(doi, rec);
 		if (d.title) libByTitle.set(normTitle(d.title), rec);

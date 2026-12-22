@@ -24,8 +24,10 @@
  *   node scripts/generate/generate-slide-posters.mjs --check   # report drift, write nothing
  *   node scripts/generate/generate-slide-posters.mjs --prune   # also delete orphaned posters
  *
- * Exit code is 1 when a cover could not be fetched, or when --check finds a
- * missing or stale poster; else 0.
+ * Exit codes: 0 clean; 1 when --check finds a missing or stale poster, or a
+ * talk's slidesUrl names no deck; 2 when a cover could not be fetched, which
+ * says nothing about the posters (inconclusive, not drift). Drift found beside
+ * a failed fetch is still drift, so 1 wins.
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
@@ -74,6 +76,7 @@ async function mirror(communications) {
 	mkdirSync(POSTER_DIR, { recursive: true });
 
 	const drift = [];
+	const malformed = [];
 	const failures = [];
 	const expected = new Set();
 	let written = 0;
@@ -82,7 +85,7 @@ async function mirror(communications) {
 	for (const record of communications) {
 		const slug = deckSlug(record.slidesUrl);
 		if (!slug) {
-			failures.push(`${record.id}: slidesUrl is not a /talks/<slug>/ URL (${record.slidesUrl})`);
+			malformed.push(`${record.id}: slidesUrl is not a /talks/<slug>/ URL (${record.slidesUrl})`);
 			continue;
 		}
 		expected.add(`${slug}.webp`);
@@ -143,20 +146,24 @@ async function mirror(communications) {
 		}
 	}
 
+	if (malformed.length > 0) {
+		console.error(`\n${malformed.length} talk(s) link no deck:`);
+		for (const line of malformed) console.error(`  ${line}`);
+	}
 	if (failures.length > 0) {
-		console.error(`\nCould not mirror ${failures.length} cover(s):`);
+		console.error(`\nCould not fetch ${failures.length} cover(s):`);
 		for (const line of failures) console.error(`  ${line}`);
 	}
+	process.exitCode = drift.length > 0 || malformed.length > 0 ? 1 : failures.length > 0 ? 2 : 0;
 
 	if (CHECK_ONLY) {
 		if (drift.length > 0) {
 			console.error(`\n${drift.length} poster(s) out of date:`);
 			for (const line of drift) console.error(`  ${line}`);
 			console.error('\nRegenerate with `npm run gen:posters` and commit the result.');
-		} else if (failures.length === 0) {
+		} else if (failures.length === 0 && malformed.length === 0) {
 			console.log(`All ${unchanged} deck poster(s) match their published cover slide.`);
 		}
-		process.exitCode = drift.length > 0 || failures.length > 0 ? 1 : 0;
 		return;
 	}
 
@@ -164,7 +171,6 @@ async function mirror(communications) {
 		`\n${written} written, ${unchanged} unchanged, ${communications.length} deck(s) total.`
 	);
 	if (written > 0) console.log('Run `npm run gen:images` to derive the responsive candidates.');
-	process.exitCode = failures.length > 0 ? 1 : 0;
 }
 
 const communications = [];

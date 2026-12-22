@@ -54,13 +54,6 @@ function applyTheme(newTheme: Theme) {
 	if (browser) {
 		document.documentElement.classList.remove('light', 'dark');
 		document.documentElement.classList.add(newTheme);
-		/* Also on the boot path, via the `applyTheme(initialTheme)` call below:
-		 * the write has to be guarded for the same reason as the read. */
-		try {
-			localStorage.setItem('theme', newTheme);
-		} catch {
-			// Storage blocked; the choice holds for this page without persisting.
-		}
 		applyThemeColorMeta();
 	}
 }
@@ -79,6 +72,14 @@ export function toggleTheme() {
 	const newTheme = currentTheme === 'light' ? 'dark' : 'light';
 	currentTheme = newTheme;
 	applyTheme(newTheme);
+	/* The only write. Storing the boot theme as well once froze every reader on
+	 * the first theme they saw, because a stored value outranks the OS from then
+	 * on. Guarded for the same reason as the read. */
+	try {
+		localStorage.setItem('theme', newTheme);
+	} catch {
+		// Storage blocked; the choice holds for this page without persisting.
+	}
 }
 
 // Initialize the theme class on first load (client-side)

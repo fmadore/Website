@@ -110,7 +110,7 @@ its share — so the step is a convenience, not the only route.
 
 <JsonLd id="breadcrumb-json-ld-activities-year" json={breadcrumbJsonLd} />
 <div class="py-8">
-	<div class="max-w-6xl mx-auto activities-page">
+	<div class="activities-page">
 		<Breadcrumb items={breadcrumbItems} />
 
 		<!-- HERO — the index masthead, scoped: mono log eyebrow with this year's

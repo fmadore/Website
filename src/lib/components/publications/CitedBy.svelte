@@ -74,9 +74,11 @@
 		margin-left: auto;
 	}
 
-	/* Serif title inherits from .ledger-title; keep the link inline-quiet. */
+	/* Serif title inherits from .ledger-title, one step under its xl, as the
+	 * sibling work below it is set: these are other people's titles. */
 	.citation-title {
 		margin: 0;
+		font-size: var(--font-size-lg);
 	}
 
 	:global(.citation-link) {

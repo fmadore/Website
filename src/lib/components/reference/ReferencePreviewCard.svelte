@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import type { ReferenceIndexEntry } from '#lib/types/referenceIndex.ts';
 	import { calculateCardPosition, getItemYear } from '#lib/utils/cardPositioning.ts';
+	import { isModifiedClick } from '#lib/utils/modifiedClick.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	let {
@@ -93,6 +94,8 @@
 
 	// Handle card click with animation
 	async function handleCardClick(event: MouseEvent) {
+		// A modified click is the browser's: new tab, new window, download.
+		if (isModifiedClick(event)) return;
 		event.preventDefault();
 
 		if (isClicked) return;

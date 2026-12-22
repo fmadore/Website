@@ -48,7 +48,7 @@ reader checks before installing anything.
 	import RecordPlate from '#lib/components/molecules/RecordPlate.svelte';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import RecordLedger, { type MetaRow } from '#lib/components/molecules/RecordLedger.svelte';
-	import { applicationPlatform, applicationStatusLabel } from '#lib/utils/projectGroups.ts';
+	import { applicationStatusLabel } from '#lib/utils/projectGroups.ts';
 
 	interface Props {
 		project: DigitalHumanitiesProject;
@@ -99,7 +99,7 @@ reader checks before installing anything.
 		const app = project.application;
 		if (!app) return [];
 		const rows: MetaRow[] = [
-			{ key: 'Platform', value: applicationPlatform(app) },
+			{ key: 'Platform', value: app.operatingSystem },
 			{ key: 'Status', value: applicationStatusLabel(app.status) }
 		];
 		// The key already says licence, so the value is the bare identifier.

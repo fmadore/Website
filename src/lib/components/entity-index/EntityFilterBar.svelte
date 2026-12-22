@@ -78,6 +78,19 @@
 	const primary = $derived(filters.dimensions.find((d) => d.placement === 'bar-primary'));
 	const secondary = $derived(filters.dimensions.find((d) => d.placement === 'bar-secondary'));
 
+	/* The types past the dimension's `limit` wait behind one chip: a phone spent
+	 * three of its rows on kinds of work with one entry each. A type that is set
+	 * is always drawn, however rare, so an active filter is never hidden, and a
+	 * remainder of one or two is printed outright: the chip would save nothing. */
+	let allTypes = $state(false);
+	const primaryCut = $derived.by(() => {
+		if (!primary?.limit || primary.options.length - primary.limit < 3) return [];
+		return primary.options.slice(primary.limit).filter((type) => !af[primary.key].includes(type));
+	});
+	const primaryOptions = $derived(
+		primary?.options.filter((type) => allTypes || !primaryCut.includes(type)) ?? []
+	);
+
 	/* The grid is closed by default at every width, so the list starts in the
 	 * first viewport. A filter on one of its facets (a `?tag=` deep link, Back
 	 * to a filtered view, an agent's `show_publications`) opens it: an active
@@ -130,7 +143,7 @@
 				>
 					All <span class="chip-count">{filters.totals[key]}</span>
 				</button>
-				{#each primary.options as type (type)}
+				{#each primaryOptions as type (type)}
 					<button
 						type="button"
 						class="chip"
@@ -144,6 +157,17 @@
 						<span class="chip-count">{filters.counts[key][type] ?? 0}</span>
 					</button>
 				{/each}
+				{#if primaryCut.length > 0}
+					<button
+						type="button"
+						class="facet-toggle"
+						aria-expanded={allTypes}
+						onclick={() => (allTypes = !allTypes)}
+					>
+						{allTypes ? 'Fewer' : `${primaryCut.length} more`}
+						<span aria-hidden="true">{allTypes ? '▴' : '▾'}</span>
+					</button>
+				{/if}
 			</div>
 		{/if}
 	</div>

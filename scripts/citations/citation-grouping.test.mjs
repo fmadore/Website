@@ -357,3 +357,32 @@ describe('isSelfAuthored', () => {
 		expect(isSelfAuthored([], 'Frédérick Madore')).toBe(false);
 	});
 });
+
+describe('works with no DOI', () => {
+	const bare = (title, authors, known = false) => ({
+		...article('', title, authors, 'A journal'),
+		known
+	});
+	const titles = (works) => selectFreshCitations(works).map((work) => work.title);
+
+	it('are keyed on their title, not on the missing DOI', () => {
+		expect(groupKey(bare('One thesis', ['A']))).toBe('title:one thesis');
+	});
+
+	it('reports a new one although another by the same author is recorded', () => {
+		expect(titles([bare('Recorded thesis', ['A'], true), bare('New report', ['A'])])).toEqual([
+			'New report'
+		]);
+	});
+
+	it('reports two new ones by the same author', () => {
+		expect(titles([bare('First', ['A']), bare('Second', ['A'])])).toEqual(['First', 'Second']);
+	});
+
+	it('reports each of several that name no author', () => {
+		expect(titles([bare('First', []), bare('Second', []), bare('Third', [], true)])).toEqual([
+			'First',
+			'Second'
+		]);
+	});
+});

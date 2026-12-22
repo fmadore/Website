@@ -1,136 +1,127 @@
 /**
- * Generate 1200×630 Ink + Signal social cards (Open Graph / Twitter) as WebP
- * under `static/og/`, plus the manifest `src/lib/data/ogCards.generated.ts`.
+ * Generate the 1200×630 social cards (Open Graph, Twitter) under `static/og/`,
+ * and the manifest `src/lib/data/ogCards.generated.ts` that maps a page to its
+ * card.
  *
- * Cards are generated for:
- *   1. Section landing pages (Publications, Conference activity, CV, …)
- *   2. Every publication, communication, activity and digital-humanities
- *      record whose own image is missing or not a usable raster (e.g. an SVG
- *      programme logo).
+ * Cards are drawn for the section pages listed below, and for every
+ * publication, talk, activity and digital-humanities record whose own image no
+ * platform could render (`hasOwnSocialImage`: missing, an SVG programme logo, a
+ * tiny AVIF). The drawing itself is `scripts/lib/og-card.mjs`.
  *
- * Placing generated cards in `static/og/` keeps them out of `static/images/`
- * so `generate-image-variants.mjs` does not build responsive `<img>` ladders
- * for metadata-only cards.
+ * They live in `static/og/`, not `static/images/`, so that
+ * `generate-image-variants.mjs` builds no responsive ladder for an image no page
+ * displays.
  *
- * Pass `--check` in CI to verify the manifest matches the current datasets,
- * every declared card exists at 1200×630, and no orphan files remain in
- * `static/og/`.
+ * `og-cards.lock.json` records, for each card, a hash of the SVG it was drawn
+ * from and of the WebP it became. The SVG is text drawn as outlines, so it holds
+ * everything the card says and how it says it (title, label, colour, face) and
+ * comes out the same on every machine; the encoder's bytes do not, and are only
+ * ever compared with the file that was committed. A run redraws the cards whose
+ * hashes no longer match and leaves the rest alone, which is why `prebuild` can
+ * run it. The hashes stay out of the manifest because every page downloads that.
+ *
+ * `--check` writes nothing and fails on a card that is missing, no longer what
+ * its page would get, or not the file its hash was taken from.
  */
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
+import { createHash } from 'node:crypto';
+import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { publicationSummaries } from '../../src/lib/data/publications/summaries.generated.ts';
-import { communicationSummaries } from '../../src/lib/data/communications/summaries.generated.ts';
 import { activitySummaries } from '../../src/lib/data/activities/summaries.generated.ts';
+import { communicationSummaries } from '../../src/lib/data/communications/summaries.generated.ts';
 import { dhProjectSummaries } from '../../src/lib/data/digital-humanities/summaries.generated.ts';
-import { imageVariantManifest } from '../../src/lib/data/imageVariants.generated.ts';
-import { VARIANT_WIDTHS } from '../../src/lib/utils/imageVariants.ts';
+import { publicationSummaries } from '../../src/lib/data/publications/summaries.generated.ts';
 import { author, website } from '../../src/lib/data/siteConfig.ts';
+import { projectGroup } from '../../src/lib/utils/projectGroups.ts';
+import { getPublicationTypeBadge } from '../../src/lib/utils/publicationTypeLabels.ts';
+import { hasOwnSocialImage } from '../../src/lib/utils/socialImage.ts';
+import {
+	ACTIVITY_TYPE_BADGE_LABELS,
+	getCommunicationTypeBadge
+} from '../../src/lib/utils/typeUtils.ts';
+import { CHECK_MODE, emitGenerated } from '../lib/generated-file.mjs';
+import { buildCardSvg, OG_HEIGHT, OG_WIDTH } from '../lib/og-card.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const OG_DIR = join(root, 'static', 'og');
-const MANIFEST_FILE = join(root, 'src', 'lib', 'data', 'ogCards.generated.ts');
-const CHECK_ONLY = process.argv.includes('--check');
+const MANIFEST_FILE = join(root, 'src/lib/data/ogCards.generated.ts');
+const LOCK_FILE = fileURLToPath(new URL('./og-cards.lock.json', import.meta.url));
+const TAG = 'gen:og-cards';
+const COMMAND = `npm run ${TAG}`;
 
-export const OG_WIDTH = 1200;
-export const OG_HEIGHT = 630;
-
-// Ink + Signal daylight tokens (mirrors src/styles/base/variables.css).
-const PAPER = '#FAF7EF';
-const INK = '#191509';
-const INK_MUTED = '#5C5343';
-const PINE = '#185C47';
-const HAIRLINE = '#D6CEBC';
-
-const RASTER_EXT = /\.(webp|png|jpe?g)$/i;
-
-const PUBLICATION_LABELS = {
-	article: 'Journal article',
-	book: 'Book',
-	chapter: 'Book chapter',
-	'edited-volume': 'Edited volume',
-	'special-issue': 'Special issue',
-	'bulletin-article': 'Bulletin article',
-	blogpost: 'Blog post',
-	report: 'Report',
-	encyclopedia: 'Encyclopaedia entry',
-	'working-paper': 'Working paper',
-	conference: 'Conference paper',
-	dissertation: 'Dissertation',
-	'masters-thesis': "Master's thesis",
-	'book-review': 'Book review'
+/** How many records each year holds, for the bars of an index card. */
+const yearsOf = (records) => {
+	const counts = {};
+	for (const { year } of records) counts[year] = (counts[year] ?? 0) + 1;
+	return counts;
 };
+const publicationYears = yearsOf(publicationSummaries);
+const talkYears = yearsOf(communicationSummaries);
+const activityYears = yearsOf(activitySummaries);
 
-const COMMUNICATION_LABELS = {
-	conference: 'Conference paper',
-	workshop: 'Workshop',
-	seminar: 'Seminar',
-	lecture: 'Lecture',
-	panel: 'Panel',
-	event: 'Event',
-	podcast: 'Podcast',
-	poster: 'Poster'
-};
-
+/** The section pages, under the titles they print. */
 const SECTION_CARDS = [
 	{
 		route: '/publications',
 		file: 'pages/publications.webp',
-		eyebrow: 'INDEX · BIBLIOGRAPHY',
+		eyebrow: 'Bibliography',
 		title: 'Publications',
 		subtitle:
-			'Books, journal articles, book chapters, edited volumes and reports on Islam in West Africa and digital humanities.'
+			'Books, journal articles, book chapters and reports on Islam in West Africa and digital humanities.',
+		years: publicationYears
 	},
 	{
 		route: '/publications/visualisations',
 		file: 'pages/publications-visualisations.webp',
-		eyebrow: 'VISUALISATIONS · PUBLICATIONS',
+		eyebrow: 'Visualisations',
 		title: 'Publication Visualisations',
-		subtitle:
-			'The publication record counted by year, type, language, keyword, venue, collaborator and citation.'
+		subtitle: 'Counted by year, type, language, keyword, venue, collaborator and citation.',
+		years: publicationYears
 	},
 	{
 		route: '/conference-activity',
 		file: 'pages/conference-activity.webp',
-		eyebrow: 'INDEX · TALKS & EVENTS',
-		title: 'Conference Activity',
-		subtitle: 'Conference papers, invited lectures, panels, workshops and seminars.'
+		eyebrow: 'Index',
+		title: 'Talks & Events',
+		subtitle: 'Conference papers, invited lectures, panels, workshops and seminars.',
+		years: talkYears
 	},
 	{
 		route: '/conference-activity/visualisations',
 		file: 'pages/conference-activity-visualisations.webp',
-		eyebrow: 'VISUALISATIONS · TALKS',
-		title: 'Conference Activity Visualisations',
-		subtitle:
-			'Talks and events counted by year, type, country, project, co-presenter and host institution.'
+		eyebrow: 'Visualisations',
+		title: 'Talks & Events Visualisations',
+		subtitle: 'Counted by year, type, country, project, co-presenter and host institution.',
+		years: talkYears
 	},
 	{
 		route: '/conference-activity/slides',
 		file: 'pages/slides.webp',
-		eyebrow: 'GALLERY · SLIDE DECKS',
-		title: 'Slide Decks',
+		eyebrow: 'Gallery',
+		title: 'Slides',
 		subtitle: 'Published presentation decks from talks, lectures and workshops.'
 	},
 	{
 		route: '/activities',
 		file: 'pages/activities.webp',
-		eyebrow: 'LOG · NEWS & UPDATES',
+		eyebrow: 'Log',
 		title: 'Activities',
-		subtitle: 'Research milestones, publications, fellowships, workshops and project updates.'
+		subtitle: 'Research milestones, publications, fellowships, workshops and project updates.',
+		years: activityYears
 	},
 	{
 		route: '/research',
 		file: 'pages/research.webp',
-		eyebrow: 'PROGRAMME · RESEARCH',
-		title: 'Research Projects',
+		eyebrow: 'Programme',
+		title: 'Research',
 		subtitle:
 			'Islam in West Africa, religious activism on university campuses, and digital humanities.'
 	},
 	{
 		route: '/digital-humanities',
 		file: 'pages/digital-humanities.webp',
-		eyebrow: 'INDEX · DIGITAL HUMANITIES & SOFTWARE',
+		eyebrow: 'Index',
 		title: 'Digital Humanities & Software',
 		subtitle:
 			'Open digital archives, research visualisations, MCP servers and desktop applications.'
@@ -138,186 +129,91 @@ const SECTION_CARDS = [
 	{
 		route: '/teaching',
 		file: 'pages/teaching.webp',
-		eyebrow: 'RECORD · TEACHING',
+		eyebrow: 'Record',
 		title: 'Teaching',
 		subtitle: 'University courses, seminars and workshops.'
 	},
 	{
 		route: '/cv',
 		file: 'pages/cv.webp',
-		eyebrow: 'RECORD · CURRICULUM VITAE',
+		eyebrow: 'Record',
 		title: 'Curriculum Vitae',
 		subtitle: 'Academic appointments, education, grants, publications, talks and service.'
 	}
 ];
 
-function stripImagesPrefix(img) {
-	if (!img) return undefined;
-	return img.replace(/^\/?images\//, '');
-}
+/** `2013–2027`, or the one year there is. */
+const range = (years) => {
+	const all = Object.keys(years).map(Number);
+	const [first, last] = [Math.min(...all), Math.max(...all)];
+	return first === last ? String(first) : `${first}–${last}`;
+};
 
-/**
- * Matches socialImage.ts: a raster WebP/PNG/JPEG is usable as is, and an AVIF
- * is usable when the variant ladder produces a WebP derivative for it.
- */
-function hasUsableRaster(img) {
-	if (!img) return false;
-	if (/^https?:\/\//i.test(img)) return RASTER_EXT.test(new URL(img).pathname);
-	const key = stripImagesPrefix(img);
-	if (!key) return false;
-	if (RASTER_EXT.test(key)) return true;
-	if (/\.avif$/i.test(key)) {
-		const entry = imageVariantManifest[key];
-		if (!entry) return false;
-		const [sourceWidth] = entry;
-		return VARIANT_WIDTHS.some((w) => w < sourceWidth);
-	}
-	return false;
-}
-
-function escapeXml(value) {
-	return String(value)
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;')
-		.replaceAll("'", '&#39;');
-}
-
-function wrapText(text, maxChars, maxLines) {
-	const words = String(text).trim().split(/\s+/).filter(Boolean);
-	if (words.length === 0) return [];
-	const lines = [];
-	let current = '';
-
-	for (const word of words) {
-		const candidate = current ? `${current} ${word}` : word;
-		if (candidate.length <= maxChars || !current) {
-			current = candidate;
-		} else {
-			lines.push(current);
-			current = word;
-			if (lines.length === maxLines - 1) break;
-		}
-	}
-
-	const consumed = lines.join(' ').split(/\s+/).filter(Boolean).length;
-	const remaining = words.slice(consumed).join(' ');
-	if (remaining) {
-		if (remaining.length <= maxChars) {
-			lines.push(remaining);
-		} else {
-			const cut = remaining.slice(0, Math.max(1, maxChars - 1)).replace(/\s+\S*$/, '');
-			lines.push(`${cut || remaining.slice(0, maxChars - 1)}…`);
-		}
-	}
-
-	return lines.slice(0, maxLines);
-}
-
-export function buildCardSvg({ eyebrow, title, subtitle }) {
-	const titleLength = title.length;
-	const titleFontSize = titleLength > 105 ? 42 : titleLength > 70 ? 48 : 56;
-	const titleLineHeight = Math.round(titleFontSize * 1.18);
-	const maxCharsPerLine = titleFontSize === 56 ? 32 : titleFontSize === 48 ? 38 : 44;
-	const titleLines = wrapText(title, maxCharsPerLine, 4);
-	const subtitleLines = subtitle ? wrapText(subtitle, 66, 2) : [];
-
-	const titleStartY = 178;
-	const subtitleStartY = titleStartY + titleLines.length * titleLineHeight + 28;
-	const host = new URL(website.url).host.replace(/^www\./, '');
-
-	const titleSpans = titleLines
-		.map(
-			(line, i) =>
-				`<text x="72" y="${titleStartY + i * titleLineHeight}" fill="${INK}" font-family="'Archivo', 'Liberation Sans', 'Helvetica Neue', Arial, sans-serif" font-size="${titleFontSize}" font-weight="700">${escapeXml(line)}</text>`
-		)
-		.join('\n\t');
-
-	const subtitleSpans = subtitleLines
-		.map(
-			(line, i) =>
-				`<text x="72" y="${subtitleStartY + i * 34}" fill="${INK_MUTED}" font-family="'Newsreader', Georgia, 'Times New Roman', serif" font-size="25" font-weight="400">${escapeXml(line)}</text>`
-		)
-		.join('\n\t');
-
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
-	<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${PAPER}" />
-	<rect x="0" y="0" width="${OG_WIDTH}" height="10" fill="${INK}" />
-	<rect x="72" y="54" width="${OG_WIDTH - 144}" height="3" fill="${INK}" />
-	<text x="72" y="102" fill="${PINE}" font-family="'Spline Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="20" font-weight="600" letter-spacing="2.4">${escapeXml(eyebrow.toUpperCase())}</text>
-	${titleSpans}
-	${subtitleSpans}
-	<rect x="72" y="534" width="${OG_WIDTH - 144}" height="1" fill="${HAIRLINE}" />
-	<text x="72" y="578" fill="${INK}" font-family="'Archivo', 'Liberation Sans', 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="1.2">${escapeXml(author.name.toUpperCase())}</text>
-	<text x="${OG_WIDTH - 72}" y="578" text-anchor="end" fill="${INK_MUTED}" font-family="'Spline Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="19">${escapeXml(host)}</text>
-</svg>`;
-}
+/** One card for each record of `records` that has no usable image of its own. */
+const recordCards = (section, records, imageOf, describe) =>
+	records
+		.filter((record) => !hasOwnSocialImage(imageOf(record)))
+		.map((record) => ({
+			route: `/${section}/${record.id}`,
+			file: `${section}/${record.id}.webp`,
+			title: record.title,
+			...describe(record)
+		}));
 
 function collectCards() {
-	const cards = [...SECTION_CARDS];
-
-	for (const pub of publicationSummaries) {
-		if (hasUsableRaster(pub.image)) continue;
-		const typeLabel = PUBLICATION_LABELS[pub.type] ?? pub.type;
-		const venue = pub.journal ?? pub.book ?? pub.publisher ?? '';
-		cards.push({
-			route: `/publications/${pub.id}`,
-			file: `publications/${pub.id}.webp`,
-			eyebrow: `${typeLabel} · ${pub.year}`,
-			title: pub.title,
-			subtitle: venue
-		});
-	}
-
-	for (const comm of communicationSummaries) {
-		if (hasUsableRaster(comm.image)) continue;
-		const typeLabel = COMMUNICATION_LABELS[comm.type] ?? comm.type;
-		const venue = [comm.conference, comm.location].filter(Boolean).join(' · ');
-		cards.push({
-			route: `/communications/${comm.id}`,
-			file: `communications/${comm.id}.webp`,
-			eyebrow: `${typeLabel} · ${comm.year}`,
-			title: comm.title,
-			subtitle: venue
-		});
-	}
-
-	for (const act of activitySummaries) {
-		if (hasUsableRaster(act.heroImage?.src)) continue;
-		const typeLabel = act.type ? act.type : 'Activity';
-		cards.push({
-			route: `/activities/${act.id}`,
-			file: `activities/${act.id}.webp`,
-			eyebrow: `${typeLabel} · ${act.year}`,
-			title: act.title,
-			subtitle: act.description ?? ''
-		});
-	}
-
-	for (const proj of dhProjectSummaries) {
-		if (hasUsableRaster(proj.heroImageUrl ?? proj.imageUrl)) continue;
-		cards.push({
-			route: `/digital-humanities/${proj.id}`,
-			file: `digital-humanities/${proj.id}.webp`,
-			eyebrow: proj.years ? `Digital Humanities · ${proj.years}` : 'Digital Humanities',
-			title: proj.title,
-			subtitle: proj.shortDescription ?? ''
-		});
-	}
-
-	return cards.sort((a, b) => a.route.localeCompare(b.route));
+	return [
+		...SECTION_CARDS.map((card) => ({ ...card, date: card.years && range(card.years) })),
+		...recordCards(
+			'publications',
+			publicationSummaries,
+			(pub) => pub.image,
+			(pub) => ({
+				eyebrow: getPublicationTypeBadge(pub.type),
+				date: String(pub.year),
+				subtitle: pub.journal ?? pub.book ?? pub.publisher
+			})
+		),
+		...recordCards(
+			'communications',
+			communicationSummaries,
+			(talk) => talk.image,
+			(talk) => ({
+				eyebrow: getCommunicationTypeBadge(talk.type),
+				date: String(talk.year),
+				subtitle: [talk.conference, talk.location].filter(Boolean).join(' · ')
+			})
+		),
+		...recordCards(
+			'activities',
+			activitySummaries,
+			(activity) => activity.heroImage?.src,
+			(activity) => ({
+				eyebrow: ACTIVITY_TYPE_BADGE_LABELS[activity.type] ?? 'Activity',
+				date: String(activity.year),
+				subtitle: activity.description
+			})
+		),
+		...recordCards(
+			'digital-humanities',
+			dhProjectSummaries,
+			(project) => project.heroImageUrl ?? project.imageUrl,
+			(project) => ({
+				eyebrow: projectGroup(project) === 'software' ? 'Software' : 'Digital humanities',
+				date: project.years,
+				subtitle: project.shortDescription
+			})
+		)
+	].sort((a, b) => (a.route < b.route ? -1 : 1));
 }
 
 function renderManifest(cards) {
 	const entries = cards
-		.map((c, i) => {
-			const comma = i < cards.length - 1 ? ',' : '';
-			const single = `\t'${c.route}': '/og/${c.file}'${comma}`;
-			const visualLength = single.replaceAll('\t', '  ').length;
-			return visualLength > 100 ? `\t'${c.route}':\n\t\t'/og/${c.file}'${comma}` : single;
+		.map(({ route, file }) => {
+			const line = `\t'${route}': '/og/${file}'`;
+			// Prettier's break, at a tab width of two and a trailing comma.
+			return line.length + 2 > 100 ? `\t'${route}':\n\t\t'/og/${file}'` : line;
 		})
-		.join('\n');
+		.join(',\n');
 
 	return `/**
  * Generated by scripts/generate/generate-og-cards.mjs. Do not edit manually.
@@ -332,102 +228,66 @@ ${entries}
 `;
 }
 
-async function* walk(dir) {
-	let entries;
+const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 16);
+
+/** A file's contents, or null when it is not there. */
+function readIfPresent(file) {
 	try {
-		entries = await readdir(dir, { withFileTypes: true });
-	} catch {
-		return;
-	}
-	for (const entry of entries) {
-		const full = join(dir, entry.name);
-		if (entry.isDirectory()) yield* walk(full);
-		else yield full;
+		return readFileSync(file);
+	} catch (error) {
+		if (error.code !== 'ENOENT') throw error;
+		return null;
 	}
 }
 
-async function fileExists(path) {
-	try {
-		await stat(path);
-		return true;
-	} catch {
-		return false;
+const host = new URL(website.url).host.replace(/^www\./, '');
+const cards = collectCards().map((card) => ({
+	...card,
+	path: join(OG_DIR, card.file),
+	svg: buildCardSvg({ ...card, author: author.name, host })
+}));
+const lock = JSON.parse(readIfPresent(LOCK_FILE) ?? '{}');
+
+const stale = cards.filter(({ file, path, svg }) => {
+	const image = readIfPresent(path);
+	return !image || lock[file]?.svg !== hash(svg) || lock[file]?.webp !== hash(image);
+});
+const expected = new Set(cards.map(({ file }) => file));
+const orphans = globSync('**/*.*', { cwd: OG_DIR })
+	.map((file) => file.replaceAll('\\', '/'))
+	.filter((file) => !expected.has(file));
+
+if (CHECK_MODE) {
+	for (const { file } of stale) {
+		console.error(
+			`[${TAG}] ERROR: static/og/${file} is stale (or missing). Run \`${COMMAND}\` and commit the result.`
+		);
 	}
+	for (const file of orphans) {
+		console.error(`[${TAG}] ERROR: static/og/${file} belongs to no page. Run \`${COMMAND}\`.`);
+	}
+} else {
+	for (const { file, path, svg } of stale) {
+		const image = await sharp(Buffer.from(svg)).webp({ quality: 88, effort: 6 }).toBuffer();
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, image);
+		lock[file] = { svg: hash(svg), webp: hash(image) };
+	}
+	for (const file of orphans) rmSync(join(OG_DIR, file));
 }
 
-async function main() {
-	const cards = collectCards();
-	const manifestContent = renderManifest(cards);
-	const expectedFiles = new Set(cards.map((c) => join(OG_DIR, ...c.file.split('/'))));
+const entries = cards.map(({ file }) => [file, lock[file]]);
+const current = emitGenerated(
+	[
+		[MANIFEST_FILE, renderManifest(cards)],
+		[LOCK_FILE, `${JSON.stringify(Object.fromEntries(entries), null, '\t')}\n`]
+	],
+	{ tag: TAG, command: COMMAND }
+);
+if (CHECK_MODE && (!current || stale.length || orphans.length)) process.exit(1);
 
-	if (CHECK_ONLY) {
-		const problems = [];
-		let currentManifest = '';
-		try {
-			currentManifest = await readFile(MANIFEST_FILE, 'utf8');
-		} catch {
-			problems.push('src/lib/data/ogCards.generated.ts is missing');
-		}
-		if (currentManifest && currentManifest.replaceAll('\r\n', '\n') !== manifestContent) {
-			problems.push('src/lib/data/ogCards.generated.ts is out of date');
-		}
-
-		for (const card of cards) {
-			const outFile = join(OG_DIR, ...card.file.split('/'));
-			if (!(await fileExists(outFile))) {
-				problems.push(`missing static/og/${card.file}`);
-				continue;
-			}
-			const meta = await sharp(outFile).metadata();
-			if (meta.width !== OG_WIDTH || meta.height !== OG_HEIGHT) {
-				problems.push(
-					`static/og/${card.file} is ${meta.width}x${meta.height} (expected ${OG_WIDTH}x${OG_HEIGHT})`
-				);
-			}
-		}
-
-		for await (const file of walk(OG_DIR)) {
-			if (!expectedFiles.has(file)) {
-				problems.push(`orphan file static/og/${relative(OG_DIR, file).split(sep).join('/')}`);
-			}
-		}
-
-		if (problems.length > 0) {
-			console.error(
-				`[og-cards] FAIL — ${problems.length} problem(s):\n  - ${problems.slice(0, 15).join('\n  - ')}\nRun \`npm run gen:og-cards\` to regenerate.`
-			);
-			process.exit(1);
-		}
-		console.log(`[og-cards] OK — ${cards.length} social cards verified (${OG_WIDTH}x${OG_HEIGHT})`);
-		return;
-	}
-
-	await mkdir(OG_DIR, { recursive: true });
-	for (const card of cards) {
-		const outFile = join(OG_DIR, ...card.file.split('/'));
-		await mkdir(dirname(outFile), { recursive: true });
-		const svg = buildCardSvg(card);
-		await sharp(Buffer.from(svg)).webp({ quality: 85 }).toFile(outFile);
-	}
-
-	// Remove any orphaned cards from previous runs.
-	let removed = 0;
-	for await (const file of walk(OG_DIR)) {
-		if (!expectedFiles.has(file)) {
-			await rm(file, { force: true });
-			removed++;
-		}
-	}
-
-	await writeFile(MANIFEST_FILE, manifestContent, 'utf8');
-	console.log(
-		`[og-cards] Generated ${cards.length} social cards in static/og/ (${OG_WIDTH}x${OG_HEIGHT})${removed ? `, removed ${removed} stale` : ''}`
-	);
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-	main().catch((err) => {
-		console.error('[og-cards] Failed:', err);
-		process.exit(1);
-	});
-}
+console.log(
+	CHECK_MODE
+		? `[${TAG}] --check OK: ${cards.length} social cards are up to date.`
+		: `[${TAG}] ${stale.length} drawn, ${cards.length - stale.length} unchanged, ${orphans.length} removed.`
+);

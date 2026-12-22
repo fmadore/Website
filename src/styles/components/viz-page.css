@@ -9,9 +9,7 @@
  */
 
 .viz-page-container {
-	max-width: var(--container-xl);
-	margin: 0 auto;
-	/* Block padding only: the gutter is the page rail's (the One Rail Rule). */
+	/* Block padding only: the width and gutter are the page rail's (the One Rail Rule). */
 	padding: var(--space-xl) 0;
 }
 

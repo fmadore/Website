@@ -25,7 +25,7 @@
 //   seeded — everything else, written once at creation and never again
 // Drift in seeded fields is reported at the end, not silently corrected.
 
-import { readFileSync, writeFileSync, globSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { SITE_ORIGIN } from '../lib/structured-data.mjs';
@@ -52,6 +52,7 @@ import {
 	splitYears,
 	sameDate
 } from '../lib/vault-sync-lib.mjs';
+import { researchPages } from '../lib/research-pages.mjs';
 import {
 	loadProjects,
 	loadPublications,
@@ -82,28 +83,6 @@ const sitePath = projectSitePath;
 // instead, keeping the links and turning each <ItemReference> into a wikilink.
 
 const DROPPABLE = ['RelevantGrants'];
-
-function layoutChildren(source, file) {
-	const open = source.indexOf('<ResearchProjectLayout');
-	if (open === -1) return null; // redirect stubs and other non-project pages
-	const close = source.indexOf('</ResearchProjectLayout>');
-	if (close === -1) throw new Error(`${file}: unterminated <ResearchProjectLayout>`);
-
-	let depth = 0;
-	for (let i = open; i < close; i += 1) {
-		const char = source[i];
-		if (char === '{') depth += 1;
-		else if (char === '}') depth -= 1;
-		else if (char === '>' && depth === 0) return source.slice(i + 1, close);
-	}
-	throw new Error(`${file}: could not find the end of the opening tag`);
-}
-
-function slugOf(source, file) {
-	const match = source.match(/researchProject\(\s*'([^']+)'\s*\)/);
-	if (!match) throw new Error(`${file}: no researchProject('…') call to identify the project`);
-	return match[1];
-}
 
 /**
  * Route markup → Markdown. Components are resolved or dropped first, so what
@@ -139,11 +118,8 @@ function proseToMarkdown(markup, file, refLink) {
 const { dh: dhProjects, research: researchProjects } = await loadProjects(SITE_ROOT);
 
 const proseBySlug = new Map();
-for (const file of globSync('src/routes/research/*/+page.svelte', { cwd: SITE_ROOT }).sort()) {
-	const source = readFileSync(path.join(SITE_ROOT, file), 'utf8');
-	const children = layoutChildren(source, file);
-	if (children === null) continue;
-	proseBySlug.set(slugOf(source, file), { markup: children, file });
+for (const { slug, markup, file } of researchPages(SITE_ROOT)) {
+	proseBySlug.set(slug, { markup, file });
 }
 
 // Short citations for the items cited inline, so an <ItemReference> with no
@@ -359,7 +335,7 @@ function renderResearch(project) {
 
 /**
  * 'active' or 'completed', as the site reads `current`: a record that omits it
- * is a past project (`pastResearchProjects` filters on `!project.current`).
+ * is a past project (`!project.current`).
  */
 const researchStatus = (project) => (project.current ? 'active' : 'completed');
 

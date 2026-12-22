@@ -17,7 +17,7 @@
 
 import type { Map as MapLibreMap, Popup, PopupOptions } from 'maplibre-gl';
 import type { MapLibreModule } from './maplibre';
-import { prefersReducedMotion } from './maplibre';
+import { prefersReducedMotion } from './motion';
 
 /**
  * Default edge padding (px) applied both to the Popup `padding` option (which

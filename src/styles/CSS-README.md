@@ -139,8 +139,8 @@ Midnight is **the microfilm negative** — the same printed page photographed as
 
 PostCSS Custom Media definitions for responsive and capability-based queries:
 
-- **Breakpoints (min-width)**: `--sm`, `--md`, `--lg`, `--xl`, `--2xl`
-- **Breakpoints (max-width)**: `--xs-down`, `--sm-down`, `--md-down`, `--lg-down`, `--xl-down`, `--2xl-down`
+- **Breakpoints (min-width)**: `--sm`, `--md`, `--lg`, `--xl`
+- **Breakpoints (max-width)**: `--xs-down`, `--sm-down`, `--md-down`, `--lg-down`, `--xl-down`
 - **Interaction**: `--can-hover` (desktop), `--touch` (touch devices)
 - **Environment**: `--print`, `--retina`, `--landscape`, `--portrait`
 - **Accessibility**: `--reduced-motion`, `--high-contrast`, `--dark-mode`
@@ -172,7 +172,7 @@ The vocabulary of the design system, in one place. Every class belongs to exactl
 - **Contents ledger** — the table of contents a long document opens with: `.contents-ledger` (the `<nav>`, keyed at `--ledger-key-w: 4rem` for "§ 14") wrapping a `.ledger.ledger--ruled` of `.ledger-row--meta` rows, with `.contents-link` on the title (quiet ink at rest, pine underline on hover, 24px touch floor). One density step under a record ledger — it is apparatus pointing at the page, not the page itself. Rendered by `ContentsLedger.svelte`; used by both visualisation pages and `/style-guide`
 - **Chips**: `.chip` (flat, square, 1px border, mono caps, `.chip-count` appended; `.chip--selected` = solid ink fill), `.chip-row`
 - **Text actions**: `.mono-action` — the one control that is a line of type rather than a box (`Clear all ✕`, `Clear years ✕`, `All N tags ↓`): reset native button, accent mono caps, 24px target (44px on a coarse pointer), focus ring. Pine at rest because its job is always the current narrowing and the way out of it. `.facet-toggle` is its sibling for the `More filters` disclosure — ink at rest (a permanent control of the narrow layout, not a current state), and `display: none` above `--lg`, where the apparatus it opens is already laid out
-- **Data as ornament**: `.year-bars` / `.year-bar` / `.year-bar--current` (output distribution as ink bars, accent on the newest year), `.hbar` / `.hbar--current` (horizontal proportion meter — a hard-stop `linear-gradient` fill via `--pct`), `.key-terms` (frequency-scaled term cloud). The visualisation pages' `.stat-ledger` / `.stat-row` / `.stat-value` and `.proportion-ledger` live route-scoped in `components/viz-page.css`, not here
+- **Data as ornament**: `.year-bars` / `.year-bar` / `.year-bar--current` (output distribution as ink bars, accent on the running year; the indexes draw it through `YearStrip.svelte`), `.hbar` / `.hbar--current` (horizontal proportion meter — a hard-stop `linear-gradient` fill via `--pct`), `.key-terms` (frequency-scaled term cloud). The visualisation pages' `.stat-ledger` / `.stat-row` / `.stat-value` and `.proportion-ledger` live route-scoped in `components/viz-page.css`, not here
 - **Editorial**: `.drop-cap` (three-line Newsreader initial in ink), `.plate` / `.plate-caption` (images as plates: 1px border, square, serif-italic caption), `.standfirst` (serif-italic deck)
 - **Specimen frame**: `.specimen` — a `<figure>` framing a live demo of an idiom that is itself page chrome, so a documentation page can show a masthead or a ruled section head without the reader mistaking the exhibit for the room. Drawn as a plate (1px box edge, `--color-surface` ground, square, no shadow), never a card. `.specimen-label` is the first child, in the data voice, closed by a hairline; `.specimen--flush` drops the inner padding for demos whose own full-width rules must reach the frame's edge. Consumer: `/style-guide`, which imports it from `components/specimen.css`
 
@@ -216,15 +216,9 @@ There is no cards sheet and no generic card component. The bounded-tile `Card.sv
 
 `.bib-row` — the finding-aid ledger entry shared by `/publications` and `/conference-activity`: a fixed `[year] [cover] [body] [actions]` grid with hairlines drawn by the parent list. Tunables: `--bib-year-w`, `--bib-cover-w`, `--bib-plate-aspect`.
 
-### Panels (`components/panels.css`) — route-scoped
+### Count tables (`components/count-table.css`) — route-scoped
 
-Flat ruled sidebar modules (pair with `.surface-panel`, which supplies a flat paper surface). Imported by `PanelBase` (and transitively by the other panel components) rather than bundled globally:
-
-- `.panel`: Square, flat, border-colour transition only — the earlier gradient overlays and animated accent lines are gone
-- `.panel-header` / `.panel-content` / `.panel-footer` separated by hairlines
-- `.panel-title`: The data voice — mono, letterspaced caps
-- **Content elements**: `.no-items`, `.item-list`, `.view-all-container`
-- **Filter systems**: `.year-filters`, `.filter-button`, `.type-filters-container`
+The visualisation pages' native tables, each figure on a tile whose ink is its size: `.count-scroll` (the scroll box), `.count-table`, `.count-row-link`. The tile is `CountCell.svelte`. Imported by `ProjectYearMatrix` and `CrossTabTable`.
 
 ### Activity List (`components/activity-list.css`) — route-scoped
 
@@ -250,15 +244,11 @@ The utilities are not a design vocabulary. Records are set in the idioms (`.ledg
 
 ### Spacing (`utilities/spacing.css`)
 
-`.mx-auto`, `.mt-4`, `.mb-8`, `.p-8`, `.py-8`, used by the route shells. Values map to the semantic tokens.
+`.mb-8`, `.p-8`, `.py-8`, used by the route shells. Values map to the semantic tokens.
 
 ### Layout (`utilities/layout.css`)
 
 `.sveltekit-body-container` (the `display: contents` wrapper in `app.html`).
-
-### Sizing (`utilities/sizing.css`)
-
-`.max-w-6xl`, the route shells' reading cap.
 
 ### Surfaces (`utilities/surfaces.css`)
 
@@ -286,7 +276,7 @@ Mobile-first, using PostCSS Custom Media queries.
 
 ### Breakpoints
 
-Defined in `src/styles/base/media.css`: `--sm` 640px, `--md` 768px, `--lg` 1024px, `--xl` 1280px, `--2xl` 1536px (plus the `-down` max-width set).
+Defined in `src/styles/base/media.css`: `--sm` 640px, `--md` 768px, `--lg` 1024px, `--xl` 1280px (plus the `-down` max-width set).
 
 ### Writing Media Queries
 

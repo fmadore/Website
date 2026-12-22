@@ -12,25 +12,25 @@ export const activity: Activity = {
 	content: `
         <p>I am pleased to announce that the panel proposal "Humanités numériques (DH) et IA dans les études africaines" submitted by Vincent Hiribarren and myself has been accepted for the 9th Rencontre des Études Africaines en France (REAF). The conference will be held in Paris in June-July 2026.</p>
         
-        <h3>Call for papers</h3>
+        <h2>Call for papers</h2>
         <p>Alors que le « tournant numérique » dans les études africaines prend de l'ampleur, ce panel explore le potentiel de transformation et les défis critiques des humanités numériques (DH) et de l'intelligence artificielle (IA) dans ce domaine. Nous examinons leur impact sur la production, la diffusion et l'interprétation des connaissances sur l'Afrique, en abordant tout particulièrement l'anglocentrisme persistant et la « fracture numérique ».</p>
         
         <p>Nous invitons les auteurs à présenter des applications innovantes des méthodes numériques dans les études africaines. Les sujets peuvent inclure :</p>
         
-        <h4>1. Innovations méthodologiques</h4>
+        <h3>1. Innovations méthodologiques</h3>
         <ul>
             <li>Approches numériques pour explorer les appartenances africaines, afropolitaines et afropéennes à travers l'analyse textuelle et visuelle;</li>
             <li>Analyse par l'IA de contenus africains numérisés (par exemple, traitement du langage naturel, reconnaissance des entités nommées);</li>
             <li>Enseignement de l'histoire africaine à l'aide d'outils numériques.</li>
         </ul>
         
-        <h4>2. Perspectives critiques</h4>
+        <h3>2. Perspectives critiques</h3>
         <ul>
             <li>Aborder l'« impérialisme numérique » (Breckenridge 2014) et le « complexe du sauveur numérique » (Shringarpure 2020) en relation avec la positionalité et la construction des connaissances;</li>
             <li>Considérations éthiques dans l'application des méthodes de DH à des contextes culturellement sensibles.</li>
         </ul>
         
-        <h4>3. Production et diffusion des connaissances</h4>
+        <h3>3. Production et diffusion des connaissances</h3>
         <ul>
             <li>Plates-formes numériques pour la production de connaissances alternatives et publiques axée sur les perspectives africaines;</li>
             <li>Stratégies pour surmonter la numérisation sélective et les hiérarchies coloniales dans l'archivage numérique;</li>
@@ -39,7 +39,7 @@ export const activity: Activity = {
         
         <p>Ce panel organisé par Frédérick Madore et Vincent Hiribarren fait suite à la réflexion entamée à l'ECAS2025. Il vise à présenter des recherches transdisciplinaires de pointe dans le monde francophone qui utilisent des méthodes numériques pour explorer les complexités des réalités, des identités et des systèmes de connaissance africains. En encourageant le dialogue sur le potentiel et les pièges des approches numériques, nous souhaitons contribuer à un paysage numérique plus inclusif, plus diversifié et plus critique dans les études africaines.</p>
         
-        <h3>Soumission</h3>
+        <h2>Soumission</h2>
         <p>Veuillez envoyer le titre et le résumé de votre communication (en français ou en anglais, 2500 signes maximum) avant le <strong>15 novembre 2025</strong> à :</p>
         <ul>
             <li>Frédérick Madore, Leibniz-Zentrum Moderner Orient, Berlin, frederick.madore@zmo.de</li>

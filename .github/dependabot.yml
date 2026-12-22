@@ -26,7 +26,18 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
-      # Linting, formatting, types, testing
+      # Each test runner moves with the packages that must match its version,
+      # majors included (no `update-types`): a lone bump of either half fails.
+      vitest:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
+      playwright:
+        patterns:
+          - 'playwright'
+          - '@playwright/*'
+          - '@axe-core/playwright'
+      # Linting, formatting, types
       dev-tooling:
         patterns:
           - '@types/*'
@@ -34,7 +45,6 @@ updates:
           - 'eslint*'
           - 'prettier*'
           - 'typescript*'
-          - '@playwright/*'
           - 'globals'
         update-types:
           - 'minor'

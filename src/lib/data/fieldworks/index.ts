@@ -1,11 +1,6 @@
 import type { Fieldwork } from '#lib/types/index.ts';
 import { loadData } from '#lib/utils/dataLoader.ts';
-import {
-	sortByYear,
-	groupByYear,
-	groupByField,
-	extractUnique
-} from '#lib/utils/dataAggregation.ts';
+import { sortByYear, extractUnique } from '#lib/utils/dataAggregation.ts';
 
 // Define all template IDs to filter out
 const templateIds = ['fieldwork-template-id'];
@@ -22,15 +17,8 @@ const allFieldworks: Fieldwork[] = loadData<Fieldwork>(fieldworkModules, templat
 // Sort by year (most recent first)
 export const fieldworksByDate = sortByYear(allFieldworks);
 
-// Group fieldworks by country, city, year, and project
-export const fieldworksByCountry = groupByField(allFieldworks, 'country');
-export const fieldworksByCity = groupByField(allFieldworks, 'city');
-export const fieldworksByYear = groupByYear(allFieldworks);
-export const fieldworksByProject = groupByField(allFieldworks, 'project');
-
 // Get all unique values
 export const allCountries = extractUnique(allFieldworks, 'country');
-export const allCities = extractUnique(allFieldworks, 'city');
 export const allProjects = extractUnique(allFieldworks, 'project');
 
 // Export the full list of fieldworks

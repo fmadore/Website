@@ -30,7 +30,7 @@
 	 * Every source here is 1280px wide with 400/800 variants committed, which
 	 * nothing on this page was using.
 	 */
-	const DOSSIER_PLATE_SIZES = '(max-width: 768px) 100vw, 45vw';
+	const DOSSIER_PLATE_SIZES = '(max-width: 768px) 100vw, (max-width: 1279px) 50vw, 642px';
 	const ENTRY_PLATE_SIZES = '(max-width: 768px) 96px, 176px';
 
 	// The active skill filter is carried in the URL (?skill=…) so any filtered
@@ -191,202 +191,200 @@
 />
 
 <div class="py-8">
-	<div class="max-w-6xl mx-auto">
-		<!-- HERO — the 4px masthead rule, a mono infrastructure eyebrow, the
+	<!-- HERO — the 4px masthead rule, a mono infrastructure eyebrow, the
 		     shared Archivo `.index-title` and a serif standfirst. The head
 		     previously carried no rule at all and sat on the wide display axis,
 		     so the one index page that is entirely about structured data opened
 		     as the least-drawn masthead on the site. -->
-		<header class="dh-hero index-masthead">
-			<div class="dh-hero-lede">
-				<p class="eyebrow dh-hero-eyebrow">
-					Infrastructure · {projectCount} entries · {corpusPeriod}
-				</p>
-				<h1 class="index-title">Digital Humanities &amp; Software</h1>
-				<p class="standfirst">
-					Not an end in itself, but a response to a concrete problem. After years of fieldwork
-					across West Africa, I had accumulated thousands of documents that exceeded what
-					traditional methods could process. These projects turn that accumulation into open
-					research infrastructure (digital archives, AI-assisted pipelines, interactive
-					visualisations and conversational interfaces) so that African historical sources are not
-					only preserved but made usable. The applications package the same methods as free,
-					open-source desktop software for colleagues who do not write code.
-				</p>
-			</div>
-		</header>
+	<header class="dh-hero index-masthead">
+		<div class="dh-hero-lede">
+			<p class="eyebrow dh-hero-eyebrow">
+				Infrastructure · {projectCount} entries · {corpusPeriod}
+			</p>
+			<h1 class="index-title">Digital Humanities &amp; Software</h1>
+			<p class="standfirst">
+				Not an end in itself, but a response to a concrete problem. After years of fieldwork across
+				West Africa, I had accumulated thousands of documents that exceeded what traditional methods
+				could process. These projects turn that accumulation into open research infrastructure
+				(digital archives, AI-assisted pipelines, interactive visualisations and conversational
+				interfaces) so that African historical sources are not only preserved but made usable. The
+				applications package the same methods as free, open-source desktop software for colleagues
+				who do not write code.
+			</p>
+		</div>
+	</header>
 
-		<!-- FEATURED — one broadsheet dossier for the flagship, ledger entries for
+	<!-- FEATURED — one broadsheet dossier for the flagship, ledger entries for
 		     any further featured project. The section head is what says this work
 		     leads, so no entry carries a badge saying it. -->
-		{#if shouldShowFeatured && leadProject}
-			<section class="section section--flush" aria-labelledby="dh-featured-heading">
-				<div class="section-head">
-					<h2 class="section-title" id="dh-featured-heading">Featured</h2>
-				</div>
+	{#if shouldShowFeatured && leadProject}
+		<section class="section section--flush" aria-labelledby="dh-featured-heading">
+			<div class="section-head">
+				<h2 class="section-title" id="dh-featured-heading">Featured</h2>
+			</div>
 
-				<article class="dossier">
-					<!-- The plate is a second route to a page the headline and the
+			<article class="dossier">
+				<!-- The plate is a second route to a page the headline and the
 					     action below already link. It stays clickable for the mouse
 					     and leaves the tab order and the accessibility tree, so the
 					     destination is announced once rather than three times. -->
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
-					<a class="dossier-plate-link" href={leadProject.href} tabindex="-1" aria-hidden="true">
-						<img
-							class="plate dossier-plate"
-							src={leadProject.imageUrl}
-							srcset={leadProject.imageSrcset}
-							sizes={leadProject.imageSrcset ? DOSSIER_PLATE_SIZES : undefined}
-							alt=""
-							width="1280"
-							height="720"
-							loading="lazy"
-							decoding="async"
-						/>
-					</a>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
+				<a class="dossier-plate-link" href={leadProject.href} tabindex="-1" aria-hidden="true">
+					<img
+						class="plate dossier-plate"
+						src={leadProject.imageUrl}
+						srcset={leadProject.imageSrcset}
+						sizes={leadProject.imageSrcset ? DOSSIER_PLATE_SIZES : undefined}
+						alt=""
+						width="1280"
+						height="720"
+						loading="lazy"
+						decoding="async"
+					/>
+				</a>
 
-					<div class="dossier-body">
-						<p class="eyebrow dossier-dateline">{leadProject.period}</p>
-						<h3 class="dossier-title">
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
-							<a class="link-animated" href={leadProject.href}>{leadProject.title}</a>
-						</h3>
-						<p class="dossier-desc">{leadProject.shortDescription}</p>
+				<div class="dossier-body">
+					<p class="eyebrow dossier-dateline">{leadProject.period}</p>
+					<h3 class="dossier-title">
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
-						<a class="mono-action" href={leadProject.href}>
-							View project <span aria-hidden="true">→</span>
-						</a>
-					</div>
-				</article>
-
-				{#if otherFeatured.length > 0}
-					<div class="ledger ledger--ruled featured-rest">
-						{#each otherFeatured as project (project.id)}
-							{@render entry(project)}
-						{/each}
-					</div>
-				{/if}
-			</section>
-		{/if}
-
-		<!-- SOFTWARE & APPLICATIONS — the standalone apps, as ledger entries
-		     carrying their platform and status. `#software` is what the
-		     navigation's "Software & Applications" item opens. -->
-		{#if shouldShowSoftware}
-			<section
-				class="section"
-				class:section--flush={!shouldShowFeatured}
-				id="software"
-				aria-labelledby="dh-software-heading"
-			>
-				<div class="section-head">
-					<h2 class="section-title" id="dh-software-heading">Software &amp; applications</h2>
-					<span class="dateline catalogue-count">
-						{applications.length}
-						{applications.length === 1 ? 'entry' : 'entries'}
-					</span>
+						<a class="link-animated" href={leadProject.href}>{leadProject.title}</a>
+					</h3>
+					<p class="dossier-desc">{leadProject.shortDescription}</p>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
+					<a class="mono-action" href={leadProject.href}>
+						View project <span aria-hidden="true">→</span>
+					</a>
 				</div>
-				<div class="ledger ledger--ruled">
-					{#each applications as project (project.id)}
+			</article>
+
+			{#if otherFeatured.length > 0}
+				<div class="ledger ledger--ruled featured-rest">
+					{#each otherFeatured as project (project.id)}
 						{@render entry(project)}
 					{/each}
 				</div>
-			</section>
-		{/if}
+			{/if}
+		</section>
+	{/if}
 
-		<!-- CATALOGUE — 3px rule, Archivo head with a live count, the methods
+	<!-- SOFTWARE & APPLICATIONS — the standalone apps, as ledger entries
+		     carrying their platform and status. `#software` is what the
+		     navigation's "Software & Applications" item opens. -->
+	{#if shouldShowSoftware}
+		<section
+			class="section"
+			class:section--flush={!shouldShowFeatured}
+			id="software"
+			aria-labelledby="dh-software-heading"
+		>
+			<div class="section-head">
+				<h2 class="section-title" id="dh-software-heading">Software &amp; applications</h2>
+				<span class="dateline catalogue-count">
+					{applications.length}
+					{applications.length === 1 ? 'entry' : 'entries'}
+				</span>
+			</div>
+			<div class="ledger ledger--ruled">
+				{#each applications as project (project.id)}
+					{@render entry(project)}
+				{/each}
+			</div>
+		</section>
+	{/if}
+
+	<!-- CATALOGUE — 3px rule, Archivo head with a live count, the methods
 		     facet, then ruled ledger entries. Unfiltered, it holds the digital
 		     humanities projects the two sections above do not print; filtered by
 		     a method, every record that uses it, applications included. -->
-		<section
-			class="section"
-			class:section--flush={!shouldShowFeatured && !shouldShowSoftware}
-			id="projects"
-			aria-labelledby="dh-catalogue-heading"
-		>
-			<div class="section-head">
-				<h2 class="section-title" id="dh-catalogue-heading">
-					{selectedSkill ? 'Catalogue' : 'Digital humanities projects'}
-				</h2>
-				<span class="dateline catalogue-count">{catalogueCount}</span>
-			</div>
+	<section
+		class="section"
+		class:section--flush={!shouldShowFeatured && !shouldShowSoftware}
+		id="projects"
+		aria-labelledby="dh-catalogue-heading"
+	>
+		<div class="section-head">
+			<h2 class="section-title" id="dh-catalogue-heading">
+				{selectedSkill ? 'Catalogue' : 'Digital humanities projects'}
+			</h2>
+			<span class="dateline catalogue-count">{catalogueCount}</span>
+		</div>
 
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- skill filter URLs (base-prefixed query strings) -->
-			<div class="catalogue-filter">
-				<div class="chip-row">
-					<!-- "ALL n" — selected (ink fill) when no skill filter is active. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- skill filter URLs (base-prefixed query strings) -->
+		<div class="catalogue-filter">
+			<div class="chip-row">
+				<!-- "ALL n" — selected (ink fill) when no skill filter is active. -->
+				<a
+					class="chip"
+					class:chip--selected={!selectedSkill}
+					href={resolve('/digital-humanities')}
+					aria-current={!selectedSkill ? 'true' : undefined}
+				>
+					All <span class="chip-count">{projectCount}</span>
+				</a>
+
+				{#each visibleSkills as [skill, count] (skill)}
 					<a
 						class="chip"
-						class:chip--selected={!selectedSkill}
-						href={resolve('/digital-humanities')}
-						aria-current={!selectedSkill ? 'true' : undefined}
+						class:chip--selected={selectedSkill === skill}
+						href={skillHref(skill)}
+						rel="nofollow"
+						aria-current={selectedSkill === skill ? 'true' : undefined}
 					>
-						All <span class="chip-count">{projectCount}</span>
+						{skill} <span class="chip-count">{count}</span>
 					</a>
-
-					{#each visibleSkills as [skill, count] (skill)}
-						<a
-							class="chip"
-							class:chip--selected={selectedSkill === skill}
-							href={skillHref(skill)}
-							rel="nofollow"
-							aria-current={selectedSkill === skill ? 'true' : undefined}
-						>
-							{skill} <span class="chip-count">{count}</span>
-						</a>
-					{/each}
-				</div>
-
-				<!-- The tail of the facet — sixty more methods — is typed for rather
-				     than unfolded over the catalogue. -->
-				<div class="catalogue-search">
-					<FacetCombobox
-						options={skillOptions}
-						counts={skillCountMap}
-						selected={selectedSkill ? [selectedSkill] : []}
-						label="methods"
-						ontoggle={toggleSkill}
-					/>
-				</div>
+				{/each}
 			</div>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
-			{#if selectedSkill}
-				<!-- The same sentence the other three indexes print: what is
+			<!-- The tail of the facet — sixty more methods — is typed for rather
+				     than unfolded over the catalogue. -->
+			<div class="catalogue-search">
+				<FacetCombobox
+					options={skillOptions}
+					counts={skillCountMap}
+					selected={selectedSkill ? [selectedSkill] : []}
+					label="methods"
+					ontoggle={toggleSkill}
+				/>
+			</div>
+		</div>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+		{#if selectedSkill}
+			<!-- The same sentence the other three indexes print: what is
 				     narrowing, how much of the catalogue survives it, and the way
 				     out — one control, `.mono-action`. -->
-				<p class="filter-note">
-					<span class="filter-note-label">Filtered by method</span>
-					<span class="filter-note-value">{selectedSkill}</span>
-					<span class="filter-note-count" aria-live="polite">
-						{catalogueProjects.length} of {projectCount}
-						{projectCount === 1 ? 'entry' : 'entries'}
-					</span>
-					<button type="button" class="mono-action" onclick={clearSkill}>
-						Clear all <span aria-hidden="true">✕</span>
-					</button>
-				</p>
-			{/if}
+			<p class="filter-note">
+				<span class="filter-note-label">Filtered by method</span>
+				<span class="filter-note-value">{selectedSkill}</span>
+				<span class="filter-note-count" aria-live="polite">
+					{catalogueProjects.length} of {projectCount}
+					{projectCount === 1 ? 'entry' : 'entries'}
+				</span>
+				<button type="button" class="mono-action" onclick={clearSkill}>
+					Clear all <span aria-hidden="true">✕</span>
+				</button>
+			</p>
+		{/if}
 
-			{#if catalogueProjects.length === 0}
-				<p class="catalogue-empty">No projects are filed under “{selectedSkill}”.</p>
-				<p class="catalogue-empty">The catalogue holds {projectCount} entries.</p>
-			{:else}
-				<div class="ledger ledger--ruled" id="dh-catalogue">
-					{#each pagedProjects as project (project.id)}
-						{@render entry(project)}
-					{/each}
-				</div>
+		{#if catalogueProjects.length === 0}
+			<p class="catalogue-empty">No projects are filed under “{selectedSkill}”.</p>
+			<p class="catalogue-empty">The catalogue holds {projectCount} entries.</p>
+		{:else}
+			<div class="ledger ledger--ruled" id="dh-catalogue">
+				{#each pagedProjects as project (project.id)}
+					{@render entry(project)}
+				{/each}
+			</div>
 
-				<Pagination
-					page={currentPage}
-					perPage={PER_PAGE}
-					total={catalogueProjects.length}
-					scrollTargetId="dh-catalogue"
-					onchange={(p) => (currentPage = p)}
-				/>
-			{/if}
-		</section>
-	</div>
+			<Pagination
+				page={currentPage}
+				perPage={PER_PAGE}
+				total={catalogueProjects.length}
+				scrollTargetId="dh-catalogue"
+				onchange={(p) => (currentPage = p)}
+			/>
+		{/if}
+	</section>
 </div>
 
 <!--
@@ -460,6 +458,17 @@ own methods close the entry as apparatus.
 
 	.dh-hero-lede {
 		min-width: 0;
+	}
+
+	/* The longest introduction of the section pages, and the only hero with no
+	 * strip beside it: from --lg it fills the rail in two columns, as the home
+	 * page's About does, instead of running ten lines down half of it. */
+	@media (--lg) {
+		.dh-hero-lede .standfirst {
+			max-width: none;
+			columns: 2;
+			column-gap: var(--space-3xl);
+		}
 	}
 
 	.dh-hero-eyebrow {
