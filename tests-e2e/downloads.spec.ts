@@ -18,6 +18,43 @@ test('BibTeX export contains the selected record', async ({ page }) => {
 	expect(text).toMatch(/imam/i);
 });
 
+test('the publications index downloads every reference, or the filtered ones', async ({ page }) => {
+	await page.goto('/publications');
+	await ready(page);
+	const all = page.waitForEvent('download');
+	await page.getByRole('link', { name: 'Download BibTeX' }).click();
+	const everything = await all;
+	// The local server names the file itself; GitHub Pages leaves it to the link.
+	expect(everything.suggestedFilename()).toMatch(/publications\.bib$/);
+	const keys = (text: string) => [...text.matchAll(/^@\w+\{([^,]+),/gm)].map((match) => match[1]);
+	const total = keys(await readFile((await everything.path())!, 'utf8')).length;
+
+	const chip = page.getByRole('button', { name: /^Open access \d+/ });
+	await chip.click();
+	await expect(page).toHaveURL(/access=/);
+	const count = Number((await chip.innerText()).match(/\d+/)![0]);
+	expect(count).toBeLessThan(total);
+	const some = page.waitForEvent('download');
+	await page.getByRole('link', { name: `Download BibTeX ${count}` }).click();
+	const selection = await some;
+	expect(selection.suggestedFilename()).toBe('madore-publications-selection.bib');
+	expect(keys(await readFile((await selection.path())!, 'utf8'))).toHaveLength(count);
+});
+
+test('a failed BibTeX export says so and can be tried again', async ({ page }) => {
+	await page.goto('/publications?access=Open%20access');
+	await ready(page);
+	await page.route('**/publications.bib', (route) => route.abort());
+	await page.getByRole('link', { name: /^Download BibTeX/ }).click();
+	const retry = page.getByRole('link', { name: 'Download failed, try again' });
+	await expect(retry).toBeVisible();
+	await page.unroute('**/publications.bib');
+	const downloaded = page.waitForEvent('download');
+	await retry.click();
+	expect((await downloaded).suggestedFilename()).toBe('madore-publications-selection.bib');
+	await expect(page.getByRole('link', { name: /^Download BibTeX/ })).toBeVisible();
+});
+
 test('a poster talk prints its poster and downloads the PDF', async ({ page }) => {
 	await page.goto('/communications/responsible-ai-access-mcp-server-2026');
 	await ready(page);
