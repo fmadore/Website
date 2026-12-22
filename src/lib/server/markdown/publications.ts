@@ -11,7 +11,7 @@ import type { Publication, TableOfContentsEntry } from '#lib/types/publication.t
 import { researchProjectPath } from '#lib/data/research/index.ts';
 import { author } from '#lib/data/siteConfig.ts';
 import { generateBibtex } from '#lib/utils/bibtexGenerator.ts';
-import { formatReferenceText } from '#lib/utils/citationFormatter.ts';
+import { formatReferenceText, isEditedPublication } from '#lib/utils/citationFormatter.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
 import { joinNames } from '#lib/utils/nameUtils.ts';
 import { PUBLICATION_TYPE_SEO_LABELS } from '#lib/utils/publicationTypeLabels.ts';
@@ -54,7 +54,10 @@ function recordFields(pub: Publication): string {
 
 	return fields([
 		['Type', text(publicationTypeLabel(pub.type))],
-		[pub.isEditedWork ? 'Editors' : 'Authors', text(joinNames(getContributorNames(pub.authors)))],
+		[
+			isEditedPublication(pub) ? 'Editors' : 'Authors',
+			text(joinNames(getContributorNames(pub.authors)))
+		],
 		['Series', isWorkingPaper ? text(pub.series) : undefined],
 		['Journal', isJournal ? text(pub.journal) : undefined],
 		['Volume', isJournal ? text(pub.volume) : undefined],

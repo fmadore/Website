@@ -274,6 +274,16 @@ async function exercise(entry) {
 			!/[<>]/.test(text(reference)),
 			text(reference).slice(0, 120)
 		);
+		const withDoi = publications.items.find((item) => item.doi);
+		check(
+			'plain reference carries the DOI, as the copy button does',
+			text(
+				await client.callTool({
+					name: 'get_citation',
+					arguments: { id: withDoi.id, style: 'reference' }
+				})
+			).includes(`https://doi.org/${withDoi.doi}`)
+		);
 		const inProceedings = publications.items.find((item) => item.proceedingsTitle);
 		const byVenue = await client.callTool({
 			name: 'search_publications',

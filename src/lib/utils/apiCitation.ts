@@ -48,5 +48,6 @@ export function citationFor(item: Item, style: CitationStyle): string {
 
 	if (style === 'bibtex') return generateBibtex(publication);
 
-	return formatReferenceText(publication, { typeLabel: true });
+	// As the site's Copy reference button calls it, so the two texts are one.
+	return formatReferenceText(publication, { doi: true });
 }

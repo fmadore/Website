@@ -335,6 +335,13 @@ export interface ReferenceTextOptions {
  */
 const STANDALONE_TYPES: ReadonlySet<Publication['type']> = new Set(['book']);
 
+/** Whether the credited names are the work's editors, not its authors. */
+export function isEditedPublication(
+	publication: Pick<Publication, 'isEditedVolume' | 'isEditedWork'>
+): boolean {
+	return Boolean(publication.isEditedVolume || publication.isEditedWork);
+}
+
 /** Escapes the three characters that would let a name or title open markup. */
 export function escapeHtml(text: string): string {
 	return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -360,7 +367,10 @@ export function formatReferenceHtml(
 	options: ReferenceTextOptions = {}
 ): string {
 	const { typeLabel: label, detailsHtml, year } = formatCitation(publication);
-	const authors = escapeHtml(formatAuthorList(publication.authors));
+	const names = escapeHtml(formatAuthorList(publication.authors));
+	// "(eds.)" as the CV and the BibTeX `editor` field say it.
+	const role = publication.authors.length > 1 ? '(eds.)' : '(ed.)';
+	const authors = names && isEditedPublication(publication) ? `${names} ${role}` : names;
 	const title = typesetQuotes(publication.title);
 	// The stop sits outside the italic or the closing quote, as on the CV, and
 	// is checked against the bare title so “Whose Islam?” takes no second one.

@@ -607,3 +607,16 @@ function stripLikeReader(html: string): string {
 		.replace(/&lt;/g, '<')
 		.replace(/&gt;/g, '>');
 }
+
+describe('references to edited works', () => {
+	it('marks the credited names as editors', () => {
+		const edited = { authors: ['Jane Doe', 'John Smith'], publisher: 'Brill' };
+		expect(formatReferenceText(pub({ ...edited, isEditedVolume: true }))).toBe(
+			'Jane Doe and John Smith (eds.). (2024). Sample Title. Brill.'
+		);
+		expect(
+			formatReferenceText(pub({ type: 'special-issue', isEditedWork: true, journal: 'Africa' }))
+		).toBe('Frédérick Madore (ed.). (2024). “Sample Title”. Africa.');
+		expect(formatReferenceText(pub(edited))).not.toContain('ed');
+	});
+});

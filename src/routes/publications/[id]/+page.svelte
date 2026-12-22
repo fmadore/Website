@@ -23,6 +23,7 @@
 	import { recordEntityId } from '#lib/utils/jsonLdSchemas.ts';
 	import { getPublicationTypeBadge } from '#lib/utils/publicationTypeLabels.ts';
 	import { formatByline } from '#lib/utils/byline.ts';
+	import { isEditedPublication } from '#lib/utils/citationFormatter.ts';
 	import { typesetQuotes, typesetQuotesInHtml } from '#lib/utils/typesetQuotes.ts';
 	import { titleLangAttr } from '#lib/utils/languageUtils.ts';
 	import { citationDateline } from '#lib/utils/citationDateline.ts';
@@ -178,6 +179,7 @@
 	titleLang={contentLang}
 	{dateline}
 	{byline}
+	bylineLead={isEditedPublication(publication) ? 'edited by' : 'by'}
 	{bylineSuffix}
 	{breadcrumbItems}
 	jsonLdScriptId="publication-json-ld"

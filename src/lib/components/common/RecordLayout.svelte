@@ -88,6 +88,8 @@ Usage:
 		dateline?: CitationDateline;
 		/** Formatted byline ("A, B and C"); omit for an unattributed record. */
 		byline?: string;
+		/** What the credited names did: "by", or "edited by" for an edited work. */
+		bylineLead?: string;
 		/**
 		 * Masthead deck, printed under the title where a bibliographic record
 		 * prints its byline. A snippet rather than a string because the caller
@@ -125,6 +127,7 @@ Usage:
 		titleLang,
 		dateline,
 		byline,
+		bylineLead = 'by',
 		bylineSuffix,
 		deck,
 		breadcrumbItems,
@@ -225,7 +228,8 @@ Usage:
 
 			{#if byline}
 				<p class="record-byline">
-					by {byline}{#if bylineSuffix}. {bylineSuffix}{/if}
+					{bylineLead}
+					{byline}{#if bylineSuffix}. {bylineSuffix}{/if}
 				</p>
 			{/if}
 
