@@ -84,7 +84,9 @@
 	}
 
 	function enterFullscreen() {
-		activate();
+		// Only for a deck not opened yet: a mounted frame has reported its load
+		// already, or is being watched, and would never disarm a second watchdog.
+		if (!activated) activate();
 		// stageEl is already in the DOM, so requesting fullscreen stays inside the
 		// click gesture even though the iframe mounts on the next tick.
 		stageEl?.requestFullscreen?.().catch(() => {
