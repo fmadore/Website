@@ -17,6 +17,21 @@ test('a deck that has loaded survives going fullscreen', async ({ page }) => {
 	await expect(page.getByText('The deck could not be loaded.')).toHaveCount(0);
 });
 
+test('Back closes the mobile menu and lets the page scroll', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 800 });
+	await page.goto('/');
+	await ready(page);
+	await page.getByRole('button', { name: 'Open navigation menu' }).click();
+	await page.locator('#mobile-menu').getByRole('link', { name: 'Teaching' }).click();
+	await expect(page).toHaveURL(/\/teaching$/);
+	await page.getByRole('button', { name: 'Open navigation menu' }).click();
+	await expect(page.locator('#mobile-menu')).toHaveClass(/active/);
+	await page.goBack();
+	await expect(page).toHaveURL(/:\d+\/$/);
+	await expect(page.locator('#mobile-menu')).not.toHaveClass(/active/);
+	expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+});
+
 test('every timeline mark opens its own record from its centre', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('/cv/timeline');

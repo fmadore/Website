@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { navItems } from '#lib/data/navigation.ts';
 	// Import Components
@@ -91,6 +92,10 @@
 			bodyOverflowHidden = false;
 		}
 	}
+
+	// The header outlives the page under it, so a navigation that no link in the
+	// menu began (Back, Forward) has to close it too.
+	afterNavigate(closeMobileMenu);
 
 	// Click outside handler
 	function handleClickOutside(event: MouseEvent) {
