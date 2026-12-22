@@ -43,6 +43,13 @@
 	import TimelineDetailCard from './timeline/TimelineDetailCard.svelte';
 	import { onMount } from 'svelte';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
+	import {
+		BAR_HALF_HEIGHT,
+		DOT_RADIUS,
+		TARGET_HALF,
+		laneOffsets,
+		markAt
+	} from '#lib/utils/timelineMarks.ts';
 
 	interface Props {
 		items?: TimelineItem[];
@@ -174,27 +181,43 @@
 	// Flat, lane-major then chronological — this order is also the keyboard
 	// order, so a roving tabindex over it reads the plate the way it is drawn.
 	const marks = $derived.by((): Mark[] =>
-		lanes.flatMap((lane) =>
-			lane.items.map((item) => {
+		lanes.flatMap((lane) => {
+			const boxes = lane.items.map((item) => {
 				const x = xScale(item.startDate);
 				const duration = !!(item.endDate || item.isOngoing);
 				const end = item.endDate ?? now;
-				return {
-					item,
-					laneIndex: lane.index,
-					x,
-					width: duration ? Math.max(6, xScale(end) - x) : 0,
-					y: lane.centre,
-					duration,
-					colour: getCategoryColor(item.category),
-					name: `${item.title}, ${lane.label}, ${formatRange(item)}`
-				};
-			})
-		)
+				return { x, duration, width: duration ? Math.max(6, xScale(end) - x) : 0 };
+			});
+			const offsets = laneOffsets(boxes);
+			return lane.items.map((item, i) => ({
+				...boxes[i]!,
+				item,
+				laneIndex: lane.index,
+				y: lane.centre + offsets[i]!,
+				colour: getCategoryColor(item.category),
+				name: `${item.title}, ${lane.label}, ${formatRange(item)}`
+			}));
+		})
+	);
+
+	// Bars first within a lane, so a dot is never painted under one. The index
+	// each entry carries is still its place in `marks`, the keyboard order.
+	const paintOrder = $derived(
+		marks
+			.map((mark, index) => ({ mark, index }))
+			.sort(
+				(a, b) =>
+					a.mark.laneIndex - b.mark.laneIndex ||
+					Number(b.mark.duration) - Number(a.mark.duration) ||
+					a.index - b.index
+			)
 	);
 
 	// State for interaction
 	let containerEl = $state<HTMLDivElement | null>(null);
+	let plotEl = $state<SVGGElement | null>(null);
+	/** The mark under the pointer, which need not be the target the event hit. */
+	let hoverIndex = $state<number | null>(null);
 	let tooltipOpen = $state(false);
 	let tooltipX = $state(0);
 	let tooltipY = $state(0);
@@ -226,11 +249,25 @@
 		tooltipY = y;
 	}
 
-	function showTooltip(e: PointerEvent, item: TimelineItem) {
+	/**
+	 * The mark an event is on. The targets overlap, so the one that received the
+	 * event is only a fallback: for a click with no pointer behind it, which is
+	 * how assistive technology activates a control.
+	 */
+	function markUnder(e: MouseEvent, received: number): number {
+		const origin = plotEl?.getScreenCTM()?.inverse();
+		if (!origin || (e.type === 'click' && e.detail === 0)) return received;
+		const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(origin);
+		const found = markAt(marks, point.x, point.y);
+		return found === -1 ? received : found;
+	}
+
+	function showTooltip(e: PointerEvent, received: number) {
 		if (!containerEl) return;
 		const rect = containerEl.getBoundingClientRect();
+		hoverIndex = markUnder(e, received);
 		tooltipOpen = true;
-		tooltipItem = item;
+		tooltipItem = marks[hoverIndex]?.item ?? null;
 		placeTooltip(e.clientX - rect.left, e.clientY - rect.top);
 	}
 
@@ -241,6 +278,7 @@
 	}
 
 	function hideTooltip() {
+		hoverIndex = null;
 		tooltipOpen = false;
 		tooltipItem = null;
 	}
@@ -260,6 +298,14 @@
 			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			card?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
 		}
+	}
+
+	function openMark(e: MouseEvent, received: number) {
+		const index = markUnder(e, received);
+		selectMark(index);
+		containerEl
+			?.querySelector<SVGGElement>(`[data-mark="${index}"]`)
+			?.focus({ preventScroll: true });
 	}
 
 	function focusMark(index: number) {
@@ -399,7 +445,7 @@
 				viewBox="0 0 {chartWidth} {chartHeight}"
 				style:margin-inline-start="-{margin.left}px"
 			>
-				<g transform="translate({margin.left}, {margin.top})">
+				<g bind:this={plotEl} transform="translate({margin.left}, {margin.top})">
 					<!-- Year axis (top) -->
 					<g class="x-axis">
 						<line x1={-margin.left} y1="0" x2={innerWidth} y2="0" class="axis-line" />
@@ -465,23 +511,25 @@
 
 					<!-- Records -->
 					<g class="marks">
-						{#each marks as mark, index (`${mark.item.category}:${mark.item.id}:${index}`)}
-							{@const hitWidth = Math.max(24, mark.width)}
+						{#each paintOrder as { mark, index } (`${mark.item.category}:${mark.item.id}:${index}`)}
+							{@const hitWidth = Math.max(TARGET_HALF * 2, mark.width)}
 							{@const hitX = mark.duration
-								? mark.x - Math.max(0, (24 - mark.width) / 2)
-								: mark.x - 12}
+								? mark.x - Math.max(0, TARGET_HALF - mark.width / 2)
+								: mark.x - TARGET_HALF}
 							<g
 								class="mark"
 								class:selected={selectedIndex === index}
+								class:hovered={hoverIndex === index}
 								data-mark={index}
 								style="--_mark-colour: {mark.colour};"
 								role="button"
 								tabindex={index === rovingIndex ? 0 : -1}
 								aria-label={mark.name}
 								aria-pressed={selectedIndex === index}
-								onpointermove={(e) => showTooltip(e, mark.item)}
+								onpointermove={(e) => showTooltip(e, index)}
 								onpointerleave={hideTooltip}
-								onclick={() => selectMark(index)}
+								onmousedown={(e) => e.preventDefault()}
+								onclick={(e) => openMark(e, index)}
 								onkeydown={(e) => onMarkKeydown(e, mark, index)}
 								onfocus={() => {
 									focusIndex = index;
@@ -489,18 +537,26 @@
 								}}
 								onblur={hideTooltip}
 							>
-								<!-- 24px hit area (WCAG 2.5.8), and the focus ring -->
-								<rect class="mark-hit" x={hitX} y={mark.y - 12} width={hitWidth} height="24" />
+								<!-- 24px hit area (WCAG 2.5.8), and the focus ring. Neighbouring
+								     areas overlap: `markUnder` settles which mark an event is on,
+								     and the prevented mousedown keeps focus off the wrong one. -->
+								<rect
+									class="mark-hit"
+									x={hitX}
+									y={mark.y - TARGET_HALF}
+									width={hitWidth}
+									height={TARGET_HALF * 2}
+								/>
 								{#if mark.duration}
 									<rect
 										class="timeline-bar"
 										x={mark.x}
-										y={mark.y - 9}
+										y={mark.y - BAR_HALF_HEIGHT}
 										width={mark.width}
-										height="18"
+										height={BAR_HALF_HEIGHT * 2}
 									/>
 								{:else}
-									<circle class="timeline-point" cx={mark.x} cy={mark.y} r="6" />
+									<circle class="timeline-point" cx={mark.x} cy={mark.y} r={DOT_RADIUS} />
 								{/if}
 							</g>
 						{/each}
@@ -652,8 +708,8 @@
 		transition: stroke var(--duration-fast) var(--ease-out);
 	}
 
-	.mark:hover .timeline-bar,
-	.mark:hover .timeline-point {
+	.mark.hovered .timeline-bar,
+	.mark.hovered .timeline-point {
 		stroke: var(--color-text-emphasis);
 	}
 

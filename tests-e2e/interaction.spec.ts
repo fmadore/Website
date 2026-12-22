@@ -16,3 +16,31 @@ test('a deck that has loaded survives going fullscreen', async ({ page }) => {
 	await expect(deck).toBeAttached();
 	await expect(page.getByText('The deck could not be loaded.')).toHaveCount(0);
 });
+
+test('every timeline mark opens its own record from its centre', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/cv/timeline');
+	await ready(page);
+	const plot = page.locator('.timeline-svg');
+	await plot.scrollIntoViewIfNeeded();
+	// Real pointer events at each drawn mark, read back from the mark they light up.
+	const wrong = await page.evaluate(async () => {
+		const missed: string[] = [];
+		for (const mark of document.querySelectorAll<SVGGElement>('.mark[data-mark]')) {
+			const box = mark.querySelector('.timeline-point, .timeline-bar')!.getBoundingClientRect();
+			const at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+			const target = document.elementFromPoint(at.clientX, at.clientY)?.closest('.mark');
+			target?.dispatchEvent(new PointerEvent('pointermove', { ...at, bubbles: true }));
+			await new Promise(requestAnimationFrame);
+			if (!mark.classList.contains('hovered')) missed.push(mark.getAttribute('aria-label')!);
+		}
+		return missed;
+	});
+	expect(wrong).toEqual([]);
+
+	const crowded = page.locator('.mark:has(.timeline-point)').nth(40);
+	const box = (await crowded.locator('.timeline-point').boundingBox())!;
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	await expect(crowded).toHaveClass(/selected/);
+	await expect(crowded).toBeFocused();
+});
