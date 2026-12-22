@@ -31,3 +31,13 @@ export function classifyNetworkError(error) {
 	if (cause === 'TimeoutError') return { status: 'inconclusive', reason: 'timed out' };
 	return { status: 'inconclusive', reason: `network error (${cause})` };
 }
+
+/**
+ * The exit code of a whole sweep: 1 when a link is dead, 0 when enough of them
+ * answered to call the site clean, 2 when fewer than half did. An hour without a
+ * network finds no dead link either, and the workflow closes its issue on a 0.
+ */
+export function linkExitCode({ ok, dead, undecided }) {
+	if (dead > 0) return 1;
+	return ok >= undecided ? 0 : 2;
+}

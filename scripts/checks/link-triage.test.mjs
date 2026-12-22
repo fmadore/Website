@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyNetworkError, classifyStatus } from './link-triage.mjs';
+import { classifyNetworkError, classifyStatus, linkExitCode } from './link-triage.mjs';
 
 const failed = (code) => Object.assign(new TypeError('fetch failed'), { cause: { code } });
 
@@ -22,5 +22,17 @@ describe('classifyNetworkError', () => {
 			expect(classifyNetworkError(error).status).toBe('inconclusive');
 		}
 		expect(classifyNetworkError(failed('EAI_AGAIN')).reason).toBe('DNS lookup failed');
+	});
+});
+
+describe('linkExitCode', () => {
+	it('reports a dead link whatever else happened', () => {
+		expect(linkExitCode({ ok: 1, dead: 1, undecided: 50 })).toBe(1);
+	});
+
+	it('calls a sweep clean only when most links answered', () => {
+		expect(linkExitCode({ ok: 80, dead: 0, undecided: 20 })).toBe(0);
+		expect(linkExitCode({ ok: 0, dead: 0, undecided: 100 })).toBe(2);
+		expect(linkExitCode({ ok: 0, dead: 0, undecided: 0 })).toBe(0);
 	});
 });
