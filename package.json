@@ -54,6 +54,7 @@
 		"test:all": "npm run verify",
 		"test:e2e": "playwright test",
 		"test:e2e:ui": "playwright test --ui",
+		"compare:visual": "node scripts/tools/visual-compare.mjs",
 		"serve:https": "npx serve build -l 8080 --ssl-cert localhost.pem --ssl-key localhost-key.pem",
 		"sync:talks": "node scripts/vault/sync-talks-to-vault.mjs",
 		"sync:projects": "node scripts/vault/sync-projects-to-vault.mjs",
