@@ -65,7 +65,8 @@ export interface SearchHit {
 
 export interface SearchIndex {
 	size: number;
-	search: (query: string) => SearchHit[];
+	/** The matching records, best first; `showMatches` marks up one for display. */
+	search: (query: string) => SearchEntry[];
 }
 
 /** Characters of context printed either side of a match. */
@@ -144,6 +145,22 @@ function snippetFor(entry: SearchEntry, needles: readonly string[]): TextRun[] {
 	return [];
 }
 
+/**
+ * A result as its row prints it, the query's words marked. Finding a passage
+ * folds the record's text character by character, some thirty times the cost of
+ * ranking it, so this is for the rows on screen, never for the whole result.
+ */
+export function showMatches(entry: SearchEntry, query: string): SearchHit {
+	const needles = parseSearchQuery(query);
+	const shown = searchHaystack([entry.title, entry.byline ?? '']);
+	return {
+		entry,
+		title: markMatches(entry.title, needles),
+		byline: markMatches(entry.byline ?? '', needles),
+		snippet: haystackMatches(shown, needles) ? [] : snippetFor(entry, needles)
+	};
+}
+
 function countIn(text: string, needle: string): number {
 	return text.split(needle).length - 1;
 }
@@ -178,15 +195,7 @@ export function createSearchIndex(entries: readonly SearchEntry[]): SearchIndex 
 					return { entry: row.entry, tier, score, order };
 				})
 				.sort((a, b) => b.tier - a.tier || b.score - a.score || a.order - b.order)
-				.map(({ entry }) => {
-					const shown = searchHaystack([entry.title, entry.byline ?? '']);
-					return {
-						entry,
-						title: markMatches(entry.title, needles),
-						byline: markMatches(entry.byline ?? '', needles),
-						snippet: haystackMatches(shown, needles) ? [] : snippetFor(entry, needles)
-					};
-				});
+				.map(({ entry }) => entry);
 		}
 	};
 }

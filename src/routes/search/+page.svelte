@@ -15,6 +15,7 @@
 	import { pageTitle } from '#lib/utils/siteHelpers.ts';
 	import {
 		createSearchIndex,
+		showMatches,
 		type SearchDocument,
 		type SearchIndex
 	} from '#lib/utils/siteSearch.ts';
@@ -83,7 +84,7 @@
 		data.sections
 			.map((section) => ({
 				...section,
-				hits: hits.filter((hit) => hit.entry.section === section.key)
+				hits: hits.filter((entry) => entry.section === section.key)
 			}))
 			.filter((group) => group.hits.length > 0)
 	);
@@ -182,7 +183,8 @@
 					<h2 class="section-title" id="search-{group.key}">{group.label}</h2>
 				</div>
 				<ol class="ledger ledger--ruled search-list">
-					{#each rows as hit, i (`${hit.entry.path}-${i}`)}
+					{#each rows as entry, i (`${entry.path}-${i}`)}
+						{@const hit = showMatches(entry, term)}
 						<li class="ledger-row">
 							<span class="ledger-key">{hit.entry.when}</span>
 							<div class="ledger-content">

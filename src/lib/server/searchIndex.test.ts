@@ -36,9 +36,7 @@ describe('the site search index', () => {
 	it('finds a record by its DOI and by a name without its accents', () => {
 		const index = createSearchIndex(entries);
 		const work = allPublications.find((pub) => pub.doi)!;
-		expect(index.search(work.doi!).map((hit) => hit.entry.path)).toContain(
-			`/publications/${work.id}`
-		);
+		expect(index.search(work.doi!).map((hit) => hit.path)).toContain(`/publications/${work.id}`);
 		expect(index.search('binate').length).toBeGreaterThan(0);
 	});
 });

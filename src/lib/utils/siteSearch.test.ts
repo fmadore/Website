@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSearchIndex, markMatches, type SearchEntry } from './siteSearch.ts';
+import { createSearchIndex, markMatches, showMatches, type SearchEntry } from './siteSearch.ts';
 
 const entry = (over: Partial<SearchEntry>): SearchEntry => ({
 	section: 'publications',
@@ -34,7 +34,7 @@ describe('createSearchIndex', () => {
 			entry({ path: '/a', title: 'Togo', text: ['Students'] }),
 			entry({ path: '/b', title: 'Togo' })
 		]);
-		expect(index.search('togo students').map((hit) => hit.entry.path)).toEqual(['/a']);
+		expect(index.search('togo students').map((hit) => hit.path)).toEqual(['/a']);
 		expect(index.search('  ')).toEqual([]);
 	});
 
@@ -43,7 +43,7 @@ describe('createSearchIndex', () => {
 			entry({ path: '/a', text: ['religious authority'] }),
 			entry({ path: '/b', text: ['authority, religious'] })
 		]);
-		expect(index.search('"religious authority"').map((hit) => hit.entry.path)).toEqual(['/a']);
+		expect(index.search('"religious authority"').map((hit) => hit.path)).toEqual(['/a']);
 	});
 
 	it('puts titles holding the query first, then keeps the index order', () => {
@@ -53,7 +53,7 @@ describe('createSearchIndex', () => {
 			entry({ path: '/phrase', title: 'Togo campus' }),
 			entry({ path: '/body-2', text: ['togo campus'] })
 		]);
-		expect(index.search('togo campus').map((hit) => hit.entry.path)).toEqual([
+		expect(index.search('togo campus').map((hit) => hit.path)).toEqual([
 			'/phrase',
 			'/words',
 			'/body-2'
@@ -66,7 +66,7 @@ describe('createSearchIndex', () => {
 			entry({ path: '/a', text: [long] }),
 			entry({ path: '/b', title: 'Tijaniyya', text: [long] })
 		]);
-		const [b, a] = index.search('tijaniyya');
+		const [b, a] = index.search('tijaniyya').map((found) => showMatches(found, 'tijaniyya'));
 		expect(b?.entry.path).toBe('/b');
 		expect(b?.snippet).toEqual([]);
 		expect(marked(a!.snippet)).toEqual(['Tijaniyya']);
