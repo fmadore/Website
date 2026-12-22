@@ -36,7 +36,7 @@
 		"check:structured-data": "node scripts/checks/check-structured-data.mjs",
 		"check:build": "npm run check:images && npm run check:bundle && npm run check:prerender && npm run check:structured-data && npm run check:documents",
 		"check:documents": "node scripts/checks/check-documents.mjs",
-		"check:lighthouse": "npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.yml",
+		"check:lighthouse": "npx --yes @lhci/cli@0.18.0 autorun --config=lighthouserc.yml",
 		"check:agentic": "node scripts/checks/check-agentic.mjs",
 		"mcp:build": "npm run build -w mcp",
 		"mcp:check": "npm run check -w mcp",

@@ -1,9 +1,9 @@
 /**
  * Lighthouse's Agentic Browsing category, asserted on the production build.
  *
- * PageSpeed Insights reports this category, but `@lhci/cli` (0.15.1) bundles
- * Lighthouse 12, which predates it, so `lighthouserc.yml` cannot assert it.
- * This runs the Lighthouse CLI itself, pinned below, against `build/` served by
+ * `lighthouserc.yml` could assert the category's score, since `@lhci/cli` 0.18
+ * bundles Lighthouse 13, but not the list of tools, and it audits the pages in
+ * stock Chrome, where the WebMCP audits may not apply (below). This runs the Lighthouse CLI itself, pinned below, against `build/` served by
  * `serve` the way `check:lighthouse` and the E2E suite serve it.
  *
  * Chrome exposes WebMCP (`document.modelContext`) only to pages carrying the
@@ -35,8 +35,8 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { WEBMCP_TOOL_NAMES } from '../../src/lib/utils/webmcpToolNames.ts';
 
-/** Pinned: the version PageSpeed Insights ran when this gate was written (2026-10). */
-const LIGHTHOUSE = 'lighthouse@13.5.0';
+/** Pinned, to the version `@lhci/cli` 0.18.0 bundles; move the two together. */
+const LIGHTHOUSE = 'lighthouse@13.9.0';
 const PORT = 4174;
 const ORIGIN = `http://localhost:${PORT}`;
 /** One per template that registers the tools differently: none do, so three suffice. */
