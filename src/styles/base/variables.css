@@ -204,8 +204,8 @@
 	/* Font Families — TWO VOICES.
 	 * Display: Archivo — a grotesque built for archive headlines. Nameplate,
 	 * h1–h3, section heads, big data numbers. Variable width (wdth) + weight.
-	 * Serif (prose): Newsreader — designed for news text, opsz axis, strong
-	 * italics, full Latin Extended (French + West African diacritics). All
+	 * Serif (prose): Newsreader — designed for news text (optical size pinned
+	 * at 16, see scripts/generate/subset-fonts.py), strong italics, full Latin Extended (French + West African diacritics). All
 	 * prose, h4–h6, subtitles, captions, quotes. This is the reading default.
 	 * Mono (data voice): Spline Sans Mono — metadata ONLY, never body copy.
 	 * Eyebrows, datelines, counts, nav, filters, chips, DOIs, pagination.
@@ -247,9 +247,7 @@
 	 * `Courier`) cover those platforms; a rule with several `local()` names
 	 * lists metric-compatible faces (Arial and Liberation Sans), which share
 	 * one set of ratios. Their size-adjust is the webfont's width over the
-	 * fallback's on the site's own prose at 18px, body size, where Newsreader's
-	 * optical sizing sits at its default (its width grows with size, so a
-	 * ratio taken at display size runs wide in body text); ascent and descent
+	 * fallback's on the site's own prose at 18px, body size; ascent and descent
 	 * are the webfont's own metrics divided by size-adjust. Archivo is matched
 	 * at wght 400 / wdth 100: the nameplate's wdth 116–123 cut is wider than any
 	 * system face, so a long heading can still wrap one line later. */
@@ -267,7 +265,7 @@
 	/* Archivo width-axis presets, one per tier of the display hierarchy in
 	 * DESIGN.md. The nameplate/section heads are set on a wide, heavy cut (a
 	 * compressed-broadsheet feel); weight is carried by font-weight (wght
-	 * axis). Newsreader carries opsz via `font-optical-sizing: auto`.
+	 * axis).
 	 *   nameplate  the home masthead (wdth 123)
 	 *   wordmark   the header wordmark (wdth 122)
 	 *   display    h1, index and record titles (wdth 116)
@@ -393,8 +391,7 @@
 	/* ===== READING MEASURE =====
 	 * `ch` is the advance width of "0", NOT the width of one character. In
 	 * Newsreader the average character measures ~0.68–0.73ch — the letterforms
-	 * narrow against the lining figures as the opsz axis opens up at display
-	 * sizes — so a `65ch` cap actually sets 87–95 characters per line, well past
+	 * are narrower than the lining figures — so a `65ch` cap actually sets 87–95 characters per line, well past
 	 * the 45–75 that keeps a line scannable.
 	 *
 	 * These three roles are calibrated to land inside that band at the size each

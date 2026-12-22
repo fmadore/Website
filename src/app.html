@@ -103,7 +103,8 @@
 		     The variable fonts are instanced (fontTools varLib.instancer) to the
 		     axis ranges the CSS actually uses — Archivo wght 400:900 wdth 100:125,
 		     Newsreader/Spline Sans Mono wght 400:700 — cutting ~30% of font bytes.
-		     The ten latin-ext / vietnamese files are then re-subset by
+		     The ten latin-ext / vietnamese files are then re-subset, and
+		     Newsreader's optical size is pinned at 16 in all six of its files, by
 		     scripts/generate/subset-fonts.py, which also owns the unicode-range values
 		     below and verifies them in CI (`npm run check:fonts`): edit the
 		     ranges there, not here. -->

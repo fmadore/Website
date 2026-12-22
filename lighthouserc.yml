@@ -73,7 +73,8 @@ ci:
           # A category score moves a few points when a webfont or a
           # render-blocking stylesheet lands; these fail outright. Measured on
           # the five pages above (transfer sizes, gzip): fonts 4–5 files /
-          # ≤330 KB, scripts ≤192 KB, 32–41 requests. The document carries the
+          # ≤197 KB (2026-12-22, Newsreader's optical size pinned; ≤330 KB
+          # before), scripts ≤192 KB, 32–41 requests. The document carries the
           # inlined app stylesheet (~12 KB compressed; `inlineStyleThreshold`
           # in vite.config.ts must stay above the sheet's raw size — it
           # silently fell below it once and every page render-blocked for
@@ -82,7 +83,7 @@ ci:
           # page. The document budget is per page, below.
           # Raise a budget only with the regression named in the commit.
           resource-summary:font:count: [error, { maxNumericValue: 5 }]
-          resource-summary:font:size: [error, { maxNumericValue: 360000 }]
+          resource-summary:font:size: [error, { maxNumericValue: 220000 }]
           resource-summary:stylesheet:count: [error, { maxNumericValue: 1 }]
           resource-summary:script:size: [error, { maxNumericValue: 250000 }]
           resource-summary:total:count: [error, { maxNumericValue: 70 }]
@@ -90,9 +91,10 @@ ci:
       # Every page but the CV.
       - matchingUrlPattern: '^(?!.*/cv$).*'
         assertions:
-          # LCP: measured 3.5–4.1 s (best of three).
+          # LCP: measured 2.5–2.7 s (best of three, 2026-12-22); 3.5–4.1 s
+          # before the font files were cut.
           largest-contentful-paint:
-            [error, { maxNumericValue: 4500, aggregationMethod: optimistic }]
+            [error, { maxNumericValue: 3500, aggregationMethod: optimistic }]
           # Document: 33–37 KB (2026-11-12, after the footer's glyph sprite),
           # of which ~27 KB is the shell every page shares. A fixed cap is right
           # for these pages: their prerendered content does not grow with the
@@ -102,12 +104,12 @@ ci:
       # The CV prerenders its whole record (seventeen sections, ~360 KB of
       # HTML, and the section components in the hydration graph) since 5.1
       # — an owner's ruling that a complete static record outranks the lab
-      # number. It measures 4.68 s where it measured 4.41 s with fourteen
-      # sections loading after paint; the budget holds the line at 5 s.
+      # number. It measured 4.68 s then and measures 3.17 s since the font
+      # files were cut (2026-12-22); the budget holds the line at 4.2 s.
       - matchingUrlPattern: '/cv$'
         assertions:
           largest-contentful-paint:
-            [error, { maxNumericValue: 5000, aggregationMethod: optimistic }]
+            [error, { maxNumericValue: 4200, aggregationMethod: optimistic }]
           # The CV's document grows with the record, about 95 bytes of gzip
           # per entry (≈675 raw), at 30–47 entries a year in 2025–26, so a
           # fixed cap tight enough to be a tripwire fails, sooner or later, a

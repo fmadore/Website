@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Re-subset the self-hosted latin-ext and vietnamese webfont files.
+"""Re-subset the self-hosted latin-ext and vietnamese webfont files, and pin
+Newsreader's optical size.
 
 Why
 ---
@@ -18,6 +19,13 @@ narrow, block-safe one — Latin Extended-A/B, the spacing modifier letters the
 site prints (``ʿ``), the combining diacritics and Latin Extended Additional —
 and it is always a *subset* of the range the CSS already declares, so no
 codepoint changes which file serves it.
+
+Newsreader ships with an optical-size axis drawn for 6 to 72 px. The site sets
+98% of its Newsreader between 14 and 22 px, and the axis was more than half the
+weight of the two latin files, 117 KB on every page. ``PINS`` fixes it at 16:
+running text keeps the cut it had, and small text stays sturdier than the
+font's own default (18) would make it. This applies to every Newsreader file,
+the latin ones included, so one name never mixes two cuts.
 
 Regenerating
 ------------
@@ -49,6 +57,7 @@ from pathlib import Path
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 # The comments and the printed unicode-range notes carry accented characters;
 # a Windows console defaults to cp1252 and would raise on them.
@@ -118,6 +127,22 @@ ALWAYS = ((0x0020, 0x0020), (0x00A0, 0x00A0))
 LAYOUT_FEATURES = ["ccmp", "kern", "liga", "locl", "mark", "mkmk", "rlig"]
 
 
+# Axes fixed at one value, by file name prefix.
+PINS: dict[str, dict[str, float]] = {"newsreader-": {"opsz": 16}}
+
+
+def pins_for(path: Path, font: TTFont) -> dict[str, float]:
+    """The pins a file still needs: an axis already fixed is no longer in it."""
+    axes = {axis.axisTag for axis in font["fvar"].axes} if "fvar" in font else set()
+    return {
+        tag: value
+        for prefix, pins in PINS.items()
+        if path.name.startswith(prefix)
+        for tag, value in pins.items()
+        if tag in axes
+    }
+
+
 def subset_options() -> subset.Options:
     options = subset.Options()
     options.flavor = "woff2"
@@ -156,11 +181,23 @@ def partition_of(path: Path) -> str | None:
     return None
 
 
-def build(path: Path, partition: str) -> bytes:
+def build(path: Path, partition: str | None) -> bytes:
     font = TTFont(path, recalcBBoxes=False, recalcTimestamp=False)
-    subsetter = subset.Subsetter(options=subset_options())
-    subsetter.populate(unicodes=unicodes_for(partition))
-    subsetter.subset(font)
+    pins = pins_for(path, font)
+    if partition is None and not pins:
+        # A latin file with nothing left to pin is Google's, byte for byte.
+        font.close()
+        return path.read_bytes()
+    if pins:
+        # Saved and reopened: the subsetter expects a variation entry for every
+        # glyph, which the instancer drops where nothing varies any more.
+        pinned = io.BytesIO()
+        instantiateVariableFont(font, pins).save(pinned)
+        font = TTFont(pinned, recalcBBoxes=False, recalcTimestamp=False)
+    if partition is not None:
+        subsetter = subset.Subsetter(options=subset_options())
+        subsetter.populate(unicodes=unicodes_for(partition))
+        subsetter.subset(font)
     buffer = io.BytesIO()
     font.flavor = "woff2"
     font.save(buffer)
@@ -205,18 +242,15 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    files = sorted(
-        path for path in FONT_DIR.glob("*.woff2") if partition_of(path) is not None
-    )
+    files = sorted(FONT_DIR.glob("*.woff2"))
     if not files:
-        print(f"no latin-ext/vietnamese fonts under {FONT_DIR}", file=sys.stderr)
+        print(f"no fonts under {FONT_DIR}", file=sys.stderr)
         return 1
 
     stale: list[str] = []
     total_before = total_after = 0
     for path in files:
         partition = partition_of(path)
-        assert partition is not None
         before = path.stat().st_size
         data = build(path, partition)
         total_before += before
@@ -239,7 +273,7 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        print(f"fonts: {len(files)} subsets are current ({total_after:,} B)")
+        print(f"fonts: {len(files)} files are current ({total_after:,} B)")
     else:
         print(f"fonts: {total_before:,} → {total_after:,} B ({total_after - total_before:+,})")
         for partition in TARGETS:

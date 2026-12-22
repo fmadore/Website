@@ -390,7 +390,6 @@ small {
 .content-text h2,
 .content-text h3 {
 	font-family: var(--font-family-display);
-	font-optical-sizing: auto;
 }
 
 /* Prose / body-copy heading rhythm — reinstates generous top margin for
