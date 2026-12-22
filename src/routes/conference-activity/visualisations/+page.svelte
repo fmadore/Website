@@ -158,6 +158,7 @@
 	const tagSuggestions = $derived(tagNetwork.nodes.map((n) => n.id));
 	let tagTopN = $state(25);
 	let tagSearch = $state('');
+	let tagDrawn = $state<number>();
 
 	// 8. Talks by project and kind — a cross-tabulation, one row per research
 	// project and one column per kind of talk, each ordered by its total.
@@ -443,6 +444,7 @@
 					searchPlaceholder="Type a tag…"
 					entityLabel="tags"
 					suggestions={tagSuggestions}
+					drawn={tagDrawn}
 				/>
 			{/if}
 		{/snippet}
@@ -451,6 +453,7 @@
 			edges={tagNetwork.edges}
 			maxNodes={tagTopN}
 			highlightQuery={tagSearch}
+			bind:drawn={tagDrawn}
 			filename="tag-cooccurrence-matrix"
 			labels={{
 				itemSingular: 'talk',

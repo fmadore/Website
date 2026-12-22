@@ -194,6 +194,7 @@
 
 	let keywordTopN = $state(25);
 	let keywordSearch = $state('');
+	let keywordDrawn = $state<number>();
 
 	// Where the work appeared: journals and series, then book publishers, each
 	// venue ranked by the works it carries (see utils/venueLedger.ts).
@@ -495,6 +496,7 @@
 					searchPlaceholder="Type a keyword…"
 					entityLabel="keywords"
 					suggestions={keywordSuggestions}
+					drawn={keywordDrawn}
 				/>
 			{/if}
 		{/snippet}
@@ -503,6 +505,7 @@
 			edges={keywordNetwork.edges}
 			maxNodes={keywordTopN}
 			highlightQuery={keywordSearch}
+			bind:drawn={keywordDrawn}
 			filename="keyword-cooccurrence-matrix"
 			labels={{
 				itemSingular: 'publication',

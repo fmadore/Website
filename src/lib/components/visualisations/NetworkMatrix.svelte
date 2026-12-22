@@ -41,7 +41,8 @@ ledger — ruled, gridded, set in the data voice.
 			sharedLabel?: string;
 		},
 		filename = 'network-matrix',
-		ariaDescription = undefined
+		ariaDescription = undefined,
+		drawn = $bindable()
 	}: {
 		nodes?: NetworkNode[];
 		edges?: NetworkEdge[];
@@ -57,6 +58,8 @@ ledger — ruled, gridded, set in the data voice.
 		};
 		filename?: string;
 		ariaDescription?: string;
+		/** Reports how many terms are drawn: this width may fit fewer than `maxNodes`. */
+		drawn?: number;
 	} = $props();
 
 	const copy = $derived({
@@ -106,6 +109,9 @@ ledger — ruled, gridded, set in the data voice.
 	const selection = $derived(selectGraph(nodes, edges, { maxNodes: drawnMax }));
 	const matrix = $derived(buildMatrix(selection, { order }));
 	const n = $derived(matrix.nodes.length);
+	$effect(() => {
+		drawn = n;
+	});
 	/** Terms the reader asked for that this width leaves out. */
 	const cappedFrom = $derived(
 		Math.min(maxNodes, nodes.filter((node) => node.kind !== 'center').length)

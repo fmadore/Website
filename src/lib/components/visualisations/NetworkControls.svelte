@@ -22,7 +22,8 @@
 		searchLabel = 'Search',
 		searchPlaceholder = 'Type a name…',
 		entityLabel = 'nodes',
-		suggestions = []
+		suggestions = [],
+		drawn = undefined
 	}: {
 		topN?: number;
 		minN?: number;
@@ -36,8 +37,10 @@
 		searchPlaceholder?: string;
 		/** Plural noun for what this network counts: keywords, tags, collaborators… */
 		entityLabel?: string;
-		/** Node ids offered as <datalist> autocompletions. */
+		/** Node ids offered as <datalist> autocompletions, in rank order. */
 		suggestions?: string[];
+		/** How many the plate draws, when it cannot fit all that `topN` asks for. */
+		drawn?: number;
 	} = $props();
 
 	// The slider is dual-handle under the hood; single mode pins the lower bound.
@@ -57,12 +60,17 @@
 	// Diacritic-insensitive matching, the site's one search fold
 	// (`normalizeSearchText`, shared with the network components),
 	// applied to the vocabulary this control actually offers. A query that hits
-	// nothing gets said out loud rather than leaving the chart silently unchanged.
+	// nothing gets said out loud rather than leaving the chart silently unchanged,
+	// and so does one whose only hits rank below what the plate draws.
 	const trimmedQuery = $derived(searchQuery.trim());
-	const noMatches = $derived.by(() => {
+	const shown = $derived(Math.min(clampedTopN, drawn ?? clampedTopN));
+	const searchStatus = $derived.by(() => {
 		const folded = fold(trimmedQuery);
-		if (!folded) return false;
-		return !suggestions.some((s) => fold(s).includes(folded));
+		if (!folded) return '';
+		const first = suggestions.findIndex((s) => fold(s).includes(folded));
+		if (first === -1) return `No ${entityLabel} match “${trimmedQuery}”.`;
+		if (first < shown) return '';
+		return `${suggestions[first]} ranks ${first + 1} of ${suggestions.length}, outside the ${shown} shown.`;
 	});
 
 	// Stable across SSR/hydration (unlike Math.random()) — these pages prerender.
@@ -147,7 +155,7 @@
 			</datalist>
 		</div>
 		<p class="dateline search-status" aria-live="polite">
-			{#if noMatches}No {entityLabel} match &ldquo;{trimmedQuery}&rdquo;.{/if}
+			{searchStatus}
 		</p>
 	</div>
 </div>

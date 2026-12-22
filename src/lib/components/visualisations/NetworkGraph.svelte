@@ -283,6 +283,8 @@ no two channels carry the same value.
 				zoomBehavior = zoomMod
 					.zoom()
 					.scaleExtent([0.4, 6])
+					.filter(ownsGesture)
+					.wheelDelta(wheelDelta)
 					.on('zoom', (event: { transform: FitTransform }) => {
 						transform = { x: event.transform.x, y: event.transform.y, k: event.transform.k };
 					});
@@ -302,6 +304,25 @@ no two channels carry the same value.
 			zoomBehavior = null;
 		};
 	});
+
+	/**
+	 * Which gestures are the plate's. The plate is as wide as the page, so a plain
+	 * wheel or a one-finger swipe must go on scrolling it: zooming takes Ctrl or ⌘
+	 * with the wheel (which is also how a trackpad pinch arrives) or two fingers,
+	 * as on the maps (`cooperativeGestures`). A mouse drag still pans.
+	 */
+	function ownsGesture(event: MouseEvent | WheelEvent | TouchEvent): boolean {
+		if (event.type === 'wheel') return event.ctrlKey || event.metaKey;
+		if ('touches' in event) return event.touches.length > 1;
+		return !event.ctrlKey && !event.button;
+	}
+
+	/** d3's own step, except that its tenfold for Ctrl is meant for a pinch, not a wheel notch. */
+	function wheelDelta(event: WheelEvent): number {
+		const unit = event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002;
+		const isPinch = event.ctrlKey && event.deltaMode === 0 && Math.abs(event.deltaY) < 50;
+		return -event.deltaY * unit * (isPinch ? 10 : 1);
+	}
 
 	/** Push the layout's fit transform into d3-zoom as the new baseline. */
 	function applyFit() {
@@ -717,6 +738,9 @@ no two channels carry the same value.
 					{entry.label}
 				</span>
 			{/each}
+			<span class="viz-legend-entry gesture-hint">
+				Drag to pan; Ctrl or ⌘ and scroll, or two fingers, to zoom
+			</span>
 		</div>
 	{/if}
 
@@ -737,13 +761,20 @@ no two channels carry the same value.
 		display: block;
 		width: 100%;
 		height: 100%;
-		/* d3-zoom handles the pan gesture; stop the browser scrolling instead. */
-		touch-action: none;
+		/* One finger scrolls the page; two are the plate's (`ownsGesture`). */
+		touch-action: pan-x pan-y;
 		cursor: grab;
 	}
 
 	.network-svg:active {
 		cursor: grabbing;
+	}
+
+	/* The plate has no gestures on paper. */
+	@media print {
+		.gesture-hint {
+			display: none;
+		}
 	}
 
 	.edge-hit {

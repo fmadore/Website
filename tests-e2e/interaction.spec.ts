@@ -59,3 +59,42 @@ test('every timeline mark opens its own record from its centre', async ({ page }
 	await expect(crowded).toHaveClass(/selected/);
 	await expect(crowded).toBeFocused();
 });
+
+test('the institution network lets the page scroll and zooms with Ctrl', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/conference-activity/visualisations');
+	await ready(page);
+	const plot = page.locator('.network-svg');
+	await plot.scrollIntoViewIfNeeded();
+	await expect(plot.locator('.node').first()).toBeAttached({ timeout: 15_000 });
+	const box = (await plot.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + 60);
+	const layer = plot.locator('> g').first();
+	const before = await layer.getAttribute('transform');
+	const top = await page.evaluate(() => window.scrollY);
+
+	await page.keyboard.down('Control');
+	await page.mouse.wheel(0, -100);
+	await page.keyboard.up('Control');
+	await expect.poll(() => layer.getAttribute('transform')).not.toBe(before);
+	expect(await page.evaluate(() => window.scrollY)).toBe(top);
+
+	const zoomed = await layer.getAttribute('transform');
+	await page.mouse.wheel(0, 300);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(top + 200);
+	expect(await layer.getAttribute('transform')).toBe(zoomed);
+});
+
+test('a network search says where a name below the cut ranks', async ({ page }) => {
+	await page.goto('/conference-activity/visualisations');
+	await ready(page);
+	const section = page.locator('section').filter({ has: page.getByLabel('Search co-presenters') });
+	const field = section.getByLabel('Search co-presenters');
+	const last = await section.locator('datalist option').last().getAttribute('value');
+	await field.fill(last!);
+	await expect(section.locator('.search-status')).toHaveText(
+		new RegExp(`^${last} ranks \\d+ of \\d+, outside the 20 shown\\.$`)
+	);
+	await field.fill('zzzz');
+	await expect(section.locator('.search-status')).toHaveText('No co-presenters match “zzzz”.');
+});
