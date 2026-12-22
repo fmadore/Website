@@ -82,6 +82,7 @@ export const GET: RequestHandler = async () => {
 		// /style-guide is deliberately absent: it is the design system's reference,
 		// reached from the colophon credit in the footer, and is `noindex, follow`
 		// so it never stands in a search for the scholar's work.
+		// /search is absent for the same reason: a page of results is not a source.
 		// The RSS feeds are deliberately absent. A sitemap advertises indexable
 		// pages; a feed is not one, so listing it only buys a crawl that ends in
 		// "Crawled - currently not indexed". Readers and aggregators find the

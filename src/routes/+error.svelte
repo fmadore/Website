@@ -16,10 +16,11 @@
 	 * connection dropped, and static/404.html is never reached without a network.
 	 */
 
-	/** The six indexes a lost reader can pick up the thread from. `also` names a
+	/** The search and the six indexes a lost reader can pick up the thread from. `also` names a
 	 * record family whose index lives under another path: /communications/<id>
 	 * is filed under Talks & events. Mirrored in static/404.html. */
 	const ways = [
+		{ href: resolve('/search'), label: 'Search' },
 		{ href: resolve('/publications'), label: 'Publications' },
 		{ href: resolve('/research'), label: 'Research' },
 		{

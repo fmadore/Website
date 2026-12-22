@@ -59,6 +59,9 @@ scripts/**/__pycache__/
 # Agentic Browsing reports, kept only by `npm run check:agentic -- --keep`
 /.lighthouse-agentic/
 
+# Before/after screenshots (npm run compare:visual)
+/visual-report/
+
 # MCP server build output (mcp/)
 /mcp/dist/
 /mcp/bundle/

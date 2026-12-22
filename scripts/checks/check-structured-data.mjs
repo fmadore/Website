@@ -137,8 +137,9 @@ for (const [path, uses] of cardImages) {
 }
 
 // A metadata record no page names is invisible to a harvester following links.
+// `/publications.bib` is the whole list, which describes no one page.
 for (const path of shipped) {
-	if (path.endsWith('.bib') && !described.has(path)) {
+	if (path.endsWith('.bib') && path !== '/publications.bib' && !described.has(path)) {
 		fail(`Signposting: ${path} ships, but no page names it with describedby`, path);
 	}
 }

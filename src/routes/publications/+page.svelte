@@ -6,6 +6,7 @@
 	import { createSectionBreadcrumbs } from '#lib/utils/jsonLdSchemas.ts';
 	import { publicationFilters } from '#lib/data/publications/filters.svelte.ts';
 	import PublicationItem from '#lib/components/publications/PublicationItem.svelte';
+	import BibtexExport from '#lib/components/publications/BibtexExport.svelte';
 	import { usePagination } from '#lib/utils/pagination.svelte.ts';
 	import Pagination from '#lib/components/molecules/Pagination.svelte';
 	import EntityFilterBar, {
@@ -155,7 +156,11 @@
 		sortOptions={SORT_OPTIONS}
 		bind:facetsOpen
 		bind:activeSort
-	/>
+	>
+		{#snippet extraControls()}
+			<BibtexExport ids={sortedPublications.map((pub) => pub.id)} filtered={anyNarrowing} />
+		{/snippet}
+	</EntityFilterBar>
 
 	<!-- ═══ FACET GRID (finding-aid) ═══ -->
 	<EntityFacetGrid {filters} open={facetsOpen} {minYear} {maxYear} />

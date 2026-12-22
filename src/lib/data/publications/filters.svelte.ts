@@ -236,7 +236,7 @@ export const publicationFilters = new EntityFilterSystem({
 			key: 'access',
 			param: 'access',
 			label: 'Access',
-			placement: 'grid-chips',
+			placement: 'bar-toggle',
 			options: allPublications.some((pub) => pub.openAccess) ? [OPEN_ACCESS] : [],
 			match: (pub: Pub, values: string[]) => values.includes(accessOf(pub) ?? ''),
 			countExtractor: accessOf

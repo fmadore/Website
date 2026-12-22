@@ -200,7 +200,7 @@ export const communicationFilters = new EntityFilterSystem({
 			key: 'slides',
 			param: 'slides',
 			label: 'Slides',
-			placement: 'grid-chips',
+			placement: 'bar-toggle',
 			options: allCommunications.some((comm) => comm.slidesUrl) ? [WITH_SLIDES] : [],
 			match: (comm: Talk, values: string[]) => values.includes(slidesOf(comm) ?? ''),
 			countExtractor: slidesOf

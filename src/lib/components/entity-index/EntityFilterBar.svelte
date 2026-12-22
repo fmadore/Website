@@ -74,9 +74,14 @@
 	const af = $derived(filters.activeFilters);
 
 	// The bar draws the page's two bar facets: the primary row (types, opened by
-	// "All N") and the labelled secondary row (language), whatever their keys.
+	// "All N") and the labelled secondary row (language), whatever their keys,
+	// then its toggles.
 	const primary = $derived(filters.dimensions.find((d) => d.placement === 'bar-primary'));
 	const secondary = $derived(filters.dimensions.find((d) => d.placement === 'bar-secondary'));
+	// One-value facets a reader asks for by name (open access, with slides).
+	const toggles = $derived(
+		filters.dimensions.filter((d) => d.placement === 'bar-toggle' && d.options.length > 0)
+	);
 
 	/* The types past the dimension's `limit` wait behind one chip: a phone spent
 	 * three of its rows on kinds of work with one entry each. A type that is set
@@ -205,6 +210,25 @@
 				{/each}
 			</div>
 		{/if}
+
+		{#each toggles as dimension (dimension.key)}
+			{@const key = dimension.key}
+			<div class="chip-row toggle-chips" role="group" aria-label={dimension.label}>
+				{#each dimension.options as value (value)}
+					<button
+						type="button"
+						class="chip"
+						class:chip--selected={af[key].includes(value)}
+						aria-pressed={af[key].includes(value)}
+						data-count={filters.counts[key][value] ?? 0}
+						onclick={() => filters.toggle(key, value)}
+					>
+						{filters.valueLabel(key, value)}
+						<span class="chip-count">{filters.counts[key][value] ?? 0}</span>
+					</button>
+				{/each}
+			</div>
+		{/each}
 
 		<div class="filter-bar-controls">
 			<button

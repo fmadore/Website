@@ -45,6 +45,7 @@ import academiconsPublons from '@iconify-icons/academicons/publons';
 
 // Lucide icons
 import lucideCalendar from '@iconify-icons/lucide/calendar';
+import lucideSearch from '@iconify-icons/lucide/search';
 import lucideZoomIn from '@iconify-icons/lucide/zoom-in';
 import lucideZoomOut from '@iconify-icons/lucide/zoom-out';
 import lucideMaximize2 from '@iconify-icons/lucide/maximize-2';
@@ -136,6 +137,7 @@ export const BUNDLED_ICONS: Readonly<Record<string, IconifyIcon>> = {
 
 	// Lucide
 	'lucide:calendar': lucideCalendar,
+	'lucide:search': lucideSearch,
 	'lucide:zoom-in': lucideZoomIn,
 	'lucide:zoom-out': lucideZoomOut,
 	'lucide:maximize-2': lucideMaximize2,

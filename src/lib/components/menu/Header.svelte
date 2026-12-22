@@ -6,6 +6,7 @@
 	import DesktopNav from '#lib/components/menu/DesktopNav.svelte';
 	import MobileMenu from '#lib/components/menu/MobileMenu.svelte';
 	import HamburgerButton from '#lib/components/menu/HamburgerButton.svelte';
+	import SearchLink from '#lib/components/menu/SearchLink.svelte';
 	import ThemeToggle from '#lib/components/menu/ThemeToggle.svelte';
 
 	// State management
@@ -199,11 +200,17 @@
 					onDropdownItemClick={handleDropdownItemClick}
 				/>
 
-				<ThemeToggle />
+				<div class="header-tools">
+					<SearchLink framed />
+					<ThemeToggle />
+				</div>
 			</div>
 
-			<!-- Mobile Menu Toggle -->
-			<HamburgerButton isActive={mobileMenuOpen} onClick={toggleMobileMenu} />
+			<!-- Search and the menu toggle, below --xl -->
+			<div class="mobile-controls">
+				<SearchLink />
+				<HamburgerButton isActive={mobileMenuOpen} onClick={toggleMobileMenu} />
+			</div>
 
 			<!-- Mobile Navigation -->
 			<MobileMenu {navItems} isActive={mobileMenuOpen} onCloseMenu={closeMobileMenu} />
@@ -314,6 +321,13 @@
 		gap: var(--space-6);
 	}
 
+	.header-tools,
+	.mobile-controls {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
 	@media (--sm) {
 		.header-inner {
 			padding: var(--space-4) 0;
@@ -328,6 +342,10 @@
 
 		.desktop-controls {
 			display: flex;
+		}
+
+		.mobile-controls {
+			display: none;
 		}
 	}
 

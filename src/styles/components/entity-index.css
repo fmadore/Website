@@ -205,8 +205,9 @@
 @media (--md) {
 	.filter-bar-bottom {
 		flex-direction: row;
+		/* The controls drop to a line of their own before a chip row breaks. */
+		flex-wrap: wrap;
 		align-items: baseline;
-		justify-content: space-between;
 		gap: var(--space-lg);
 	}
 }
@@ -221,8 +222,13 @@
  * what tells it from the type row at a glance: both open on "All N".
  */
 .language-chips {
-	flex: 1 1 auto;
+	flex: 0 1 auto;
 	min-width: 0;
+}
+
+/* The one-value facets follow the languages; the controls take the far edge. */
+.toggle-chips {
+	flex: 0 0 auto;
 }
 
 /* The label that names a control group in the bar — `Language:`, `Sort:`. One
@@ -239,6 +245,7 @@
 }
 
 .filter-bar-controls {
+	margin-left: auto;
 	display: flex;
 	align-items: baseline;
 	gap: var(--space-lg);

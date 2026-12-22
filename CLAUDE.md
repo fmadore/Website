@@ -22,6 +22,8 @@ npm run test:watch   # Vitest in watch mode
 npm run test:lifecycle # Runes modules under the Svelte compiler, with their own coverage floor
 npm run test:e2e     # Run Playwright E2E smoke tests (builds + previews first)
 npm run test:e2e:ui  # Playwright tests with UI
+npm run compare:visual # Screenshots of twelve pages, this build against origin/main
+                     # (built for the occasion): visual-report/index.html
 ```
 
 Checks that read the **build output** (run `npm run build` first):
@@ -96,6 +98,14 @@ npm run gen:posters -- --check  # report stale/missing posters, write nothing
 > ratchet excludes them. A module with no runes in it is a plain `.ts`, so it is
 > tested and measured in the plain-Node suite. E2E smoke tests live in
 > `tests-e2e/` and run against the production build (`playwright.config.ts`).
+>
+> **Visual comparison**: `compare:visual` (`scripts/tools/visual-compare.mjs`)
+> photographs this `build/` and the base's in one browser run and reports what
+> differs. There are no committed baselines, which content edits and other
+> operating systems would make stale. The `visual` job in `ci.yml` runs it on
+> every pull request, lists the changed pages in the job summary and never fails
+> on a difference: look at its `visual-report` artifact after changing a shared
+> style. A page renamed out of its `PAGES` list fails it.
 >
 > **Lighthouse gate**: `lighthouserc.yml` is the single source of truth for the
 > PageSpeed budget; CI (`ci.yml`, `lighthouse` job) and `check:lighthouse` read
@@ -270,8 +280,9 @@ to six rows (`utils/projectDossier.ts`). The slides gallery receives its decks
 the same way.
 
 **Font subsets**: the latin-ext and vietnamese faces in `static/fonts/web/` are
-cut to fixed Unicode blocks by `scripts/generate/subset-fonts.py` (x64 Python with
-fontTools + brotli); `npm run check:fonts` proves the committed files and the
+cut to fixed Unicode blocks, and Newsreader's optical-size axis is pinned at 16 in
+all six of its files (the axis was 114 KB on every page), by
+`scripts/generate/subset-fonts.py` (x64 Python with fontTools + brotli); `npm run check:fonts` proves the committed files and the
 `unicode-range` declarations in `src/app.html` still match the script. Fonts are
 not part of `prebuild` — regenerate by hand when a face changes.
 
@@ -490,12 +501,16 @@ token its three WebMCP audits turn from not applicable to scored.
 
 ### Filter Implementation
 
-Entity-index pages instantiate `new EntityFilterSystem(config)` from `#lib/utils/entityFilterSystem.svelte.ts` and read/mutate it directly (no store `$` prefix). The config lists the page's **dimensions** (`EntityDimension` in `entityFilterCore.ts`): key, URL `param` (plus any `legacyParams` still read), `label`, `options`, `match`/`countExtractor`, and `placement` (`bar-primary`, `bar-secondary`, `grid-list`, `grid-chips`, with `limit` for a cut facet and `yearsBeside` for the column the year slider shares). The filter bar, the facet grid, the "Filtered by" line and the URL sync all read that list, so a new facet is one entry. A keyed facet (the co-authors, keyed on `personId` through `utils/personFacet.ts`) supplies `valueLabel` for its display form and `alias` for the names old links and agents use; tags take `tagAlias`.
+Entity-index pages instantiate `new EntityFilterSystem(config)` from `#lib/utils/entityFilterSystem.svelte.ts` and read/mutate it directly (no store `$` prefix). The config lists the page's **dimensions** (`EntityDimension` in `entityFilterCore.ts`): key, URL `param` (plus any `legacyParams` still read), `label`, `options`, `match`/`countExtractor`, and `placement` (`bar-primary`, `bar-secondary`, `bar-toggle` for a one-value facet drawn as a single chip, `grid-list`, `grid-chips`, with `limit` for a cut facet and `yearsBeside` for the column the year slider shares). The filter bar, the facet grid, the "Filtered by" line and the URL sync all read that list, so a new facet is one entry. A keyed facet (the co-authors, keyed on `personId` through `utils/personFacet.ts`) supplies `valueLabel` for its display form and `alias` for the names old links and agents use; tags take `tagAlias`.
 
 - Toggle facet values: `system.toggle(key, value)`; set from a URL: `system.setFromUrl(key, values)`
 - Range filters: `system.updateYearRange(min, max)`, `system.resetYearRange()`
 - Clear all: `system.clearAllFilters()`
 - URL⇄state sync: `use:urlFilterSync={{ system, search: system.search, sort }}` (`years: false` on a page with no year control). The WebMCP `show_publications` tool writes the publications index's parameters from `PUBLICATION_URL_DIMENSIONS`, which a runes test holds to the index's dimensions
+
+### Site search
+
+`/search` is the one page that searches every section. Its index, `/search.json`, is prerendered from the full datasets by `#lib/server/searchIndex.ts` (plain text, one entry per record; a new content type needs a mapper there and a section in `SEARCH_SECTIONS`) and downloaded only when the page opens. Matching, ranking and snippets are pure, in `utils/siteSearch.ts`, over the same query rules as the index pages (`searchText.ts`). The page is `noindex`, absent from the sitemap and has no Markdown twin.
 
 ### Citation/Bibliography
 
@@ -504,7 +519,7 @@ Two modules, both pure (their only imports are types plus `nameUtils`, `date-for
 - `bibtexGenerator.ts` — `generateBibtex()`, the only export format the site produces; also prerendered per record as `/publications/<id>.bib` (`routes/publications/[id].bib`)
 - `citationFormatter.ts` — `formatCitation()`, which builds the **display** reference as HTML, not an export format; `formatReferenceHtml()`, the whole reference as one HTML string (host italic from `formatCitation`, title italic only for a book — the same rule the CV sets by), which the record rail prints; and `formatReferenceText()`, that HTML stripped to plain text — what the index row's `Cite` button and the record rail's "Copy reference" put on the clipboard (via `utils/clipboard.svelte.ts`, whose `createCopyFeedback` owns the three-state control), and what `utils/apiCitation.ts` hands to assistants (the MCP server and the WebMCP tools). One formatter, three products: page, clipboard and agent can never disagree about the same work.
 
-"Download BibTeX" is a plain link to the prerendered `/publications/<id>.bib`.
+"Download BibTeX" on a record is a plain link to the prerendered `/publications/<id>.bib`. On the index (`BibtexExport.svelte`) it is a link to `/publications.bib`, every record in one file; once a filter is set, the page fetches that file and cuts the listed records out of it (`utils/bibtexSelection.ts`), so the generator never reaches the client.
 
 `utils/grants.ts` formats every grant amount and decides which grants a
 publication's JSON-LD names: never one that began after the work appeared.

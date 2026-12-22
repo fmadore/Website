@@ -15,14 +15,16 @@ import type { YearRange } from '#lib/types/index.ts';
  *
  * - `bar-primary`: the filter bar's first chip row, opened by "All N" (types);
  * - `bar-secondary`: the bar's labelled second row (language);
+ * - `bar-toggle`: chips after the language row, for a one-value facet readers
+ *   ask for by name (open access, with slides);
  * - `grid-list`: a column of ledger rows in the `More filters` grid, cut at
  *   `limit` with a combobox for the tail (projects, co-authors, countries);
- * - `grid-chips`: a chip row in the grid, cut the same way (tags, and the
- *   one- or two-value facets: open access, status, slides).
+ * - `grid-chips`: a chip row in the grid, cut the same way (tags, status).
  *
  * The grid lays its facets out in the order the page declares them.
  */
-export type FacetPlacement = 'bar-primary' | 'bar-secondary' | 'grid-list' | 'grid-chips';
+export type FacetPlacement =
+	'bar-primary' | 'bar-secondary' | 'bar-toggle' | 'grid-list' | 'grid-chips';
 
 /**
  * One array-valued filter dimension, described whole: its state key, the URL

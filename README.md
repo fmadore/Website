@@ -103,14 +103,15 @@ the offline fallback. Fonts retain normal browser HTTP caching.
 
 ### Quality Gates
 
-| Command                 | What it does                                                             |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `npm run check`         | Type-checks all Svelte components and TS modules (`svelte-check`)        |
-| `npm run lint`          | Prettier + ESLint (all rules at `error`)                                 |
-| `npm run test`          | Vitest unit tests — pure utils, data-integrity validation of all content |
-| `npm run test:coverage` | Unit tests with V8 coverage report                                       |
-| `npm run test:e2e`      | Playwright smoke tests against the production build                      |
-| `npm run test:all`      | Alias for the complete `npm run verify` workflow                         |
+| Command                  | What it does                                                             |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `npm run check`          | Type-checks all Svelte components and TS modules (`svelte-check`)        |
+| `npm run lint`           | Prettier + ESLint (all rules at `error`)                                 |
+| `npm run test`           | Vitest unit tests — pure utils, data-integrity validation of all content |
+| `npm run test:coverage`  | Unit tests with V8 coverage report                                       |
+| `npm run test:e2e`       | Playwright smoke tests against the production build                      |
+| `npm run compare:visual` | Before/after screenshots of twelve pages against `origin/main`           |
+| `npm run test:all`       | Alias for the complete `npm run verify` workflow                         |
 
 CI runs the full gate (lint, type-check, unit tests, dependency audit, reference-index freshness, build, E2E) on every pull request, and again on the deploy path before publishing. CodeQL scans weekly and on every change.
 

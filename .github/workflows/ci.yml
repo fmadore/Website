@@ -255,6 +255,56 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  # How the pull request changes the look of twelve representative pages: the
+  # base is built here, photographed beside this build, and the pages that
+  # differ are listed in the job summary with before/after/difference images in
+  # the `visual-report` artifact. It reports and never fails on a difference:
+  # most are intended, and a person has to look
+  # (scripts/tools/visual-compare.mjs).
+  visual:
+    name: Visual comparison (report only)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: quality
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Download build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: build
+          path: build
+
+      - name: Compare with the base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          npm run compare:visual -- --base-ref "$BASE_SHA"
+
+      - name: Upload before/after images
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-report
+          path: visual-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Also out of the deploy job's `needs`: a performance budget is a standing
   # measurement, not a release gate, and it never blocked a publish before.
   lighthouse:
