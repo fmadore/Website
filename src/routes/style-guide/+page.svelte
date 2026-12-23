@@ -593,10 +593,6 @@
 			note: 'An ink outline that inverts to a solid ink fill on hover.'
 		},
 		{ variant: 'outline-secondary', note: 'The quiet outline: the second control in a stack.' },
-		{
-			variant: 'outline-accent',
-			note: 'A pine outline that inverts to a solid pine fill on hover.'
-		},
 		{ variant: 'ghost', note: 'Faint ink, no border: the tertiary tier.' },
 		{
 			variant: 'danger',

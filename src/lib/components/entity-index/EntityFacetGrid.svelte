@@ -17,6 +17,7 @@
 	// so. Styled by entity-index.css (imported by the page).
 	import RangeSlider from '#lib/components/atoms/RangeSlider.svelte';
 	import FacetCombobox from './FacetCombobox.svelte';
+	import { clearKeepingFocus } from './focusAfterClear';
 	import { needsFacetCombobox, visibleFacetOptions } from './facetSearch';
 	import type { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
 	// Facet *labels* are typeset; the raw value stays the toggle key and the URL
@@ -98,7 +99,11 @@
 		<span class="facet-years-bound">{maxYear}</span>
 	</div>
 	{#if af.yearRange}
-		<button type="button" class="mono-action facet-years-clear" onclick={filters.resetYearRange}>
+		<button
+			type="button"
+			class="mono-action facet-years-clear"
+			onclick={(event) => clearKeepingFocus(event.currentTarget, filters.resetYearRange)}
+		>
 			Clear years <span aria-hidden="true">✕</span>
 		</button>
 	{/if}

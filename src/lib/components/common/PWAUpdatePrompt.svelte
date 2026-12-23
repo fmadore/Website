@@ -122,7 +122,7 @@
 			     controls read out before the sentence that explains them. -->
 			<div class="update-text" role="status">
 				<h3 id="update-title">Update available</h3>
-				<p>A new version is ready. Reloading will lose the filters you have set.</p>
+				<p>A new version is ready. Reload the page to use it.</p>
 			</div>
 			<div class="update-actions">
 				<Button variant="primary" size="sm" onclick={updateApp} label="Reload" />

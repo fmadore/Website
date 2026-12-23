@@ -181,6 +181,14 @@ describe('talk, activity and project twins', () => {
 		expect(markdown).toContain('## Talks');
 	});
 
+	it('name the funder of every project that has a grant, whatever its rail shows', () => {
+		const campuses = researchProjectMarkdown(
+			byId(allResearchProjects, 'religious-activism-campuses-togo-benin')
+		);
+		expect(campuses).toContain('Fritz Thyssen Foundation');
+		expect(campuses).toContain('## Grants');
+	});
+
 	it('print a digital humanities project’s description and addresses', () => {
 		const amira = byId(allDhProjects, 'amira');
 		const markdown = dhProjectMarkdown(amira);

@@ -386,3 +386,12 @@ describe('works with no DOI', () => {
 		]);
 	});
 });
+
+describe('a citing work titled in Arabic', () => {
+	const index = recordedIndex([{ title: 'الإسلام في غرب إفريقيا' }]);
+
+	it('is recorded under its own title, and no other', () => {
+		expect(isRecorded({ title: 'الإسلام في غرب إفريقيا.' }, index)).toBe(true);
+		expect(isRecorded({ title: 'الصحافة والدين في بنين' }, index)).toBe(false);
+	});
+});

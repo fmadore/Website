@@ -3,6 +3,7 @@ import { website } from '#lib/data/siteConfig.ts';
 import {
 	API_VERSION,
 	absoluteUrl,
+	apiHtml,
 	buildLinks,
 	compact,
 	datasetPayload,
@@ -27,6 +28,24 @@ describe('absoluteUrl', () => {
 
 	it('leaves mailto: addresses untouched', () => {
 		expect(absoluteUrl('mailto:someone@example.org')).toBe('mailto:someone@example.org');
+	});
+});
+
+describe('apiHtml', () => {
+	it('gives links into the site their origin and leaves the others', () => {
+		expect(
+			apiHtml(
+				`<a href="/research/x">x</a> <img src='/images/y.webp'> <a href="//cdn.example/z">z</a> <a href="https://example.org/">e</a> <a href="#n">n</a>`
+			)
+		).toBe(
+			`<a href="${SITE}/research/x">x</a> <img src='${SITE}/images/y.webp'> <a href="//cdn.example/z">z</a> <a href="https://example.org/">e</a> <a href="#n">n</a>`
+		);
+	});
+
+	it('drops the hidden new-tab notice', () => {
+		expect(
+			apiHtml('<a href="https://a.example">A<span class="sr-only"> (opens in new tab)</span></a>')
+		).toBe('<a href="https://a.example">A</a>');
 	});
 });
 

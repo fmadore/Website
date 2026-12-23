@@ -14,7 +14,7 @@ import { PANEL_EXCERPT_LENGTH } from '#lib/data/publications/summaryConfig.ts';
 import { researchProject } from '#lib/data/research/index.ts';
 import type { CommunicationSummary, Grant, PublicationSummary } from '#lib/types/index.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
-import { formatGrantAmount } from '#lib/utils/grants.ts';
+import { formatGrantAmount, projectFunder, projectGrants } from '#lib/utils/grants.ts';
 import { formatAuthorsCompact } from '#lib/utils/nameUtils.ts';
 import {
 	panelRows,
@@ -87,9 +87,7 @@ export function researchProjectPage(id: string): ResearchProjectPage {
 
 	// Most recently started first: the first is the headline grant, whose funder
 	// and co-applicants fill the rail unless the record states its own.
-	const grants = allGrants
-		.filter(ofProject)
-		.sort((a, b) => newestFirst(a.dateISOStart, b.dateISOStart));
+	const grants = projectGrants(project, allGrants);
 	const figures = ledgerGrants(grants);
 	const directors = project.coDirectors?.length
 		? project.coDirectors
@@ -98,7 +96,7 @@ export function researchProjectPage(id: string): ResearchProjectPage {
 	return {
 		project,
 		directors,
-		funder: project.funder ?? grants[0]?.funder,
+		funder: projectFunder(project, allGrants),
 		grantAmount: figures.map(formatGrantAmount).join(' + ') || undefined,
 		grantStatus: figures[0]?.status,
 		grantCount: figures.length,

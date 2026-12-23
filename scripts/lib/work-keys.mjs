@@ -26,22 +26,21 @@ export const normDoi = (value) =>
  * whitespace. Comparing raw strings would miss "Côte d'Ivoire" vs "Cote d
  * Ivoire" and every curly-vs-straight apostrophe.
  *
- * Latin script only: a title in Arabic reduces to nothing, which its callers
- * treat as "no title to compare". For works in any script, use `titleKey`.
+ * Letters are kept in every script: cut to a–z, a title in Arabic reduced to
+ * nothing, so two of them compared equal and a new one passed for recorded.
  */
 export const normTitle = (value) =>
 	String(value ?? '')
 		.normalize('NFD')
 		.replace(/\p{M}/gu, '')
 		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, ' ')
+		.replace(/[^\p{L}\p{N}]+/gu, ' ')
 		.trim();
 
 /**
- * A title in whatever script it is written in, after publisher markup is
- * stripped: Wikidata labels a work in Arabic or Russian as readily as in
- * French, so letters are kept by Unicode class rather than cut to a–z, and
- * compatibility forms (ligatures, full-width) fold together.
+ * `normTitle` for a title as another database holds it: publisher markup is
+ * stripped first, and compatibility forms (ligatures, full-width) fold
+ * together.
  */
 export const titleKey = (value) =>
 	cleanTitle(value)

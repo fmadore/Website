@@ -16,6 +16,17 @@
 
 export const NEW_TAB_HINT_HTML = '<span class="sr-only"> (opens in new tab)</span>';
 
+/** The notice as authors have written it, with a plain or a non-breaking space. */
+const HINT = /<span class="sr-only">(?:\s|&nbsp;)*\(opens in new tab\)<\/span>/gi;
+
+/**
+ * The same markup without the notice, for text read away from the page (the
+ * API, the search index): it describes the rendered link, not the record.
+ */
+export function removeNewTabHints(html: string): string {
+	return html.replace(HINT, '');
+}
+
 const BLANK_ANCHOR = /<a\b([^>]*?\btarget\s*=\s*(["']?)_blank\2[^>]*)>([\s\S]*?)<\/a>/gi;
 
 export function addNewTabHints(html: string): string {

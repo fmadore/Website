@@ -30,9 +30,8 @@ shown as markers while preserving the reader's country-shading preference.
 	import { createContainedPopup } from '#lib/utils/mapPopups.ts';
 	import {
 		collaboratorPopupContent,
-		escapeMapText as escapeHtml,
-		locationCoordinates,
-		locationItemHref
+		countryPopupContent,
+		locationCoordinates
 	} from '#lib/utils/locationMapContent.ts';
 	import { onMount } from 'svelte';
 	import type { Map as MapLibreMap, MapLayerMouseEvent, Popup } from 'maplibre-gl';
@@ -143,66 +142,7 @@ shown as markers while preserving the reader's country-shading preference.
 	// Create popup content
 	function createPopupContent(datum: LocationDatum): string {
 		if (precisePoints) return collaboratorPopupContent(datum, basePrefix(), basePath);
-		let content = `<div class="location-popup">
-			<strong>${escapeHtml(datum.country)}</strong>
-			<div class="item-count">${pluralLabel(datum.count)}</div>`;
-
-		if (datum.items.length <= 6) {
-			content += '<ul class="item-list">';
-			datum.items.forEach((item) => {
-				const fullTitle = escapeHtml(item.title);
-				const isTruncated = item.title.length > 50;
-				const truncated = isTruncated
-					? escapeHtml(item.title.substring(0, 50)) + '&hellip;'
-					: fullTitle;
-				const itemUrl = escapeHtml(locationItemHref(item, basePrefix(), basePath));
-				content += `<li>
-					<a href="${itemUrl}" class="item-link" title="${fullTitle}">
-						<span class="item-title">${truncated}</span>
-						${item.subtitle ? `<span class="item-subtitle">${escapeHtml(item.subtitle)}</span>` : ''}
-					</a>
-				</li>`;
-			});
-			content += '</ul>';
-		} else {
-			// Group by subtitle (e.g. publisher, venue) with list of item IDs
-			const bySubtitle: Record<
-				string,
-				{ count: number; items: Array<{ id: string; title: string }> }
-			> = {};
-			datum.items.forEach((item) => {
-				const key = item.subtitle || 'Other';
-				if (!bySubtitle[key]) {
-					bySubtitle[key] = { count: 0, items: [] };
-				}
-				bySubtitle[key].count++;
-				bySubtitle[key].items.push({ id: item.id, title: item.title });
-			});
-			content += '<ul class="item-list">';
-			Object.entries(bySubtitle)
-				.sort((a, b) => b[1].count - a[1].count)
-				.forEach(([subtitle, data]) => {
-					content += `<li class="subtitle-group">
-						<span class="item-subtitle">${escapeHtml(subtitle)}</span>: ${data.count}
-						<ul class="item-sublist">`;
-					data.items.slice(0, 3).forEach((item) => {
-						const fullTitle = escapeHtml(item.title);
-						const isTruncated = item.title.length > 40;
-						const truncated = isTruncated
-							? escapeHtml(item.title.substring(0, 40)) + '&hellip;'
-							: fullTitle;
-						content += `<li><a href="${escapeHtml(locationItemHref(item, basePrefix(), basePath))}" class="item-link" title="${fullTitle}">${truncated}</a></li>`;
-					});
-					if (data.items.length > 3) {
-						content += `<li class="more-items">+${data.items.length - 3} more</li>`;
-					}
-					content += '</ul></li>';
-				});
-			content += '</ul>';
-		}
-
-		content += '</div>';
-		return content;
+		return countryPopupContent(datum, pluralLabel(datum.count), basePrefix(), basePath);
 	}
 
 	function clearActivePopup() {
@@ -976,10 +916,27 @@ shown as markers while preserving the reader's country-shading preference.
 		font-size: var(--font-size-xs);
 	}
 
-	:global(.location-popup .more-items) {
+	:global(.location-popup .more-items > summary) {
+		width: fit-content;
+		padding: var(--space-2xs) 0;
 		color: var(--color-text-muted);
-		font-style: italic;
+		font-family: var(--font-family-mono);
 		font-size: var(--font-size-xs);
+		cursor: pointer;
+	}
+
+	:global(.location-popup .more-items > summary:hover) {
+		color: var(--color-text);
+	}
+
+	:global(.location-popup .more-items > summary:focus-visible) {
+		outline: var(--focus-outline);
+		outline-offset: var(--focus-outline-inset);
+	}
+
+	:global(.location-popup .more-items > .item-sublist) {
+		padding-left: 0;
+		margin-top: 0;
 	}
 
 	/* Dark mode overrides */

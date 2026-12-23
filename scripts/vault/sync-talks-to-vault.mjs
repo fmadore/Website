@@ -237,6 +237,8 @@ const stats = {
 	byType: {}
 };
 const conflicts = [];
+/** Notes whose generated block lost its opening or closing marker. */
+const halfMarked = [];
 const unmatchedProjects = new Set();
 const adoptedSlugs = [];
 const moves = [];
@@ -275,10 +277,16 @@ for (const { c, subtype } of comms) {
 		conflicts.push(`${path.relative(VAULT, note.file)} ← slug: ${c.id}`);
 	} else if (full) {
 		const existing = readFileSync(full, 'utf8');
-		if (!existing.includes(BEGIN)) {
-			action = 'skipped'; // manual note without a marker — don't touch
+		const spliced = spliceGenerated(existing, generated);
+		if (spliced === null) {
+			// A manual note without the marked block, or a block that lost one of
+			// its markers: where it ends is the user's to say. Don't touch.
+			action = 'skipped';
+			if (existing.includes(BEGIN) || existing.includes(END)) {
+				halfMarked.push(`${path.relative(VAULT, full)} ← slug: ${c.id}`);
+			}
 		} else {
-			content = spliceGenerated(existing, generated);
+			content = spliced;
 			const owned = {
 				title: yamlStr(c.title),
 				slug: c.id,
@@ -349,6 +357,10 @@ console.log(
 if (conflicts.length) {
 	console.log('\nnot created, the path is taken (left untouched):');
 	for (const c of conflicts) console.log(`  ${c}`);
+}
+if (halfMarked.length) {
+	console.log('\nnot updated, one marker of the generated block is missing (left untouched):');
+	for (const n of halfMarked) console.log(`  ${n}`);
 }
 if (adoptedSlugs.length) {
 	console.log('\nmatched by filename (slug written in), review these:');

@@ -15,6 +15,7 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+	END,
 	loadModule,
 	readFrontmatter,
 	sanitizeFilename,
@@ -83,6 +84,27 @@ describe('sync-publications-to-vault', () => {
 		// Every other record still gets its note.
 		const created = readdirSync(path.join(vault, RECORDS)).filter((f) => f.endsWith('.md'));
 		expect(created.length).toBeGreaterThan(1);
+	}, 60_000);
+});
+
+describe('sync-talks-to-vault', () => {
+	it('leaves a note that lost its END marker untouched, says so, and syncs the others', () => {
+		sync('sync-talks-to-vault.mjs', '--write');
+		const notes = readdirSync(path.join(vault, 'Université/Communications'), {
+			recursive: true
+		}).filter((f) => f.endsWith('.md'));
+		const files = notes.map((f) => path.join(vault, 'Université/Communications', f));
+		const [broken, stale] = files;
+		const withoutEnd = readFileSync(broken, 'utf8').replace(END, '');
+		writeFileSync(broken, withoutEnd, 'utf8');
+		const current = readFileSync(stale, 'utf8');
+		writeFileSync(stale, current.replace('## Links', '## Old links'), 'utf8');
+
+		const out = sync('sync-talks-to-vault.mjs', '--write');
+		expect(out).toMatch(/updated: 1\b.*skipped\(manual\): 1\b/);
+		expect(out).toContain('one marker of the generated block is missing');
+		expect(readFileSync(broken, 'utf8')).toBe(withoutEnd);
+		expect(readFileSync(stale, 'utf8')).toBe(current);
 	}, 60_000);
 });
 

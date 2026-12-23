@@ -22,6 +22,7 @@ import { titleLangAttr } from '#lib/utils/languageUtils.ts';
 import { splitProjectGroups } from '#lib/utils/projectGroups.ts';
 import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 import { PUBLICATION_TYPE_BADGE_LABELS } from '#lib/utils/publicationTypeLabels.ts';
+import { removeNewTabHints } from '#lib/utils/newTabHint.ts';
 import type { SearchDocument, SearchEntry } from '#lib/utils/siteSearch.ts';
 import { stripHtml } from '#lib/utils/textUtils.ts';
 import {
@@ -36,7 +37,7 @@ type Field = string | number | readonly string[] | undefined | null;
 /** Markup to one line of text: a block's end is a space, never a joined word. */
 const plain = (html: string): string =>
 	typesetQuotes(
-		decodeEntities(stripHtml(html.replace(/<(?:\/|br|li|p|h\d)[^>]*>/gi, ' $&')))
+		decodeEntities(stripHtml(removeNewTabHints(html).replace(/<(?:\/|br|li|p|h\d)[^>]*>/gi, ' $&')))
 			.replace(/\s+/g, ' ')
 			.replace(/ ([.,;:)])/g, '$1')
 			.trim()

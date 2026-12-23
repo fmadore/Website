@@ -98,3 +98,77 @@ test('a network search says where a name below the cut ranks', async ({ page }) 
 	await field.fill('zzzz');
 	await expect(section.locator('.search-status')).toHaveText('No co-presenters match “zzzz”.');
 });
+
+test('a section chosen from the CV contents takes keyboard focus', async ({ page }) => {
+	await page.goto('/cv');
+	await ready(page);
+	await page.getByRole('button', { name: 'Table of contents' }).click();
+	const contents = page.getByRole('navigation', { name: 'CV table of contents' });
+	await contents.getByRole('button', { name: /^Awards/ }).focus();
+	await page.keyboard.press('Enter');
+	await expect(contents).toHaveCount(0);
+	await expect(page.locator('#cv-awards h3').first()).toBeFocused();
+});
+
+test('clearing the years keeps keyboard focus in the filters', async ({ page }) => {
+	await page.goto('/publications?year_min=2020&year_max=2022');
+	await ready(page);
+	const clear = page.getByRole('button', { name: 'Clear years' });
+	if (!(await clear.isVisible())) await page.getByRole('button', { name: /^More filters/ }).click();
+	await clear.focus();
+	await page.keyboard.press('Enter');
+	await expect(clear).toHaveCount(0);
+	await expect(page.locator('main input[type="search"]')).toBeFocused();
+});
+
+test('Back from a digital humanities project returns to its page of the catalogue', async ({
+	page
+}) => {
+	await page.goto('/digital-humanities');
+	await ready(page);
+	await page.getByRole('button', { name: 'Page 2' }).click();
+	const entry = page.locator('#dh-catalogue h3 a').first();
+	const title = await entry.innerText();
+	await entry.click();
+	await expect(page).toHaveURL(/\/digital-humanities\/[^/]+$/);
+	await page.goBack();
+	await expect(page.getByRole('button', { name: 'Page 2' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await expect(entry).toHaveText(title);
+});
+
+test('raising the volume of a muted recording unmutes it', async ({ page }) => {
+	await page.goto('/research/religious-activism-campuses-togo-benin');
+	await ready(page);
+	await page.getByRole('button', { name: 'Mute', exact: true }).click();
+	const muted = () => page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.muted);
+	expect(await muted()).toBe(true);
+	await page.getByRole('slider', { name: 'Volume' }).press('ArrowRight');
+	await expect(page.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
+	expect(await muted()).toBe(false);
+});
+
+test('a country’s map popup opens every talk it counts', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+	);
+	await page.goto('/conference-activity/visualisations');
+	await ready(page);
+	const section = page.locator('#venue-locations');
+	await section.scrollIntoViewIfNeeded();
+	const marker = section.locator('.location-marker[aria-label^="Germany:"]');
+	await expect(marker).toBeVisible();
+	const count = Number((await marker.getAttribute('aria-label'))!.match(/: (\d+)/)![1]);
+	await marker.press('Enter');
+	const popup = section.locator('.location-popup');
+	const more = popup.locator('.more-items summary');
+	await expect(more.first()).toBeVisible();
+	for (const summary of await more.all()) await summary.press('Enter');
+	const links = popup.locator('.item-link');
+	await expect(links).toHaveCount(count);
+	for (const link of await links.all()) await expect(link).toBeVisible();
+	await expect(popup).toContainText(`${count} talks`);
+});

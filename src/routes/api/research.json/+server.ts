@@ -5,6 +5,7 @@ import { publicationsByDate } from '#lib/data/publications/index.ts';
 import { communicationsByDate } from '#lib/data/communications/index.ts';
 import { grantsByDate } from '#lib/data/grants/index.ts';
 import { fieldworksByDate } from '#lib/data/fieldworks/index.ts';
+import { projectFunder } from '#lib/utils/grants.ts';
 import type { ResearchProject } from '#lib/types/research.ts';
 import {
 	absoluteUrl,
@@ -60,7 +61,8 @@ const serialise = (project: ResearchProject) => {
 		regions: project.regions,
 		sourceLanguages: project.sourceLanguages,
 		coDirectors: project.coDirectors,
-		funder: project.funder,
+		/** As the project page prints it: the record's own label, else its headline grant's funder. */
+		funder: projectFunder(project, grantsByDate),
 		programme: project.programme,
 		projectName: project.projectName,
 		showFunding: project.showFunding,

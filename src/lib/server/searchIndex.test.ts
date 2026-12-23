@@ -30,6 +30,7 @@ describe('the site search index', () => {
 	it('carries text, never markup', () => {
 		const strings = entries.flatMap((entry) => [entry.title, entry.byline ?? '', ...entry.text]);
 		expect(strings.filter((text) => /<\/?[a-z]+[^>]*>|&[a-z]+;|&#\d+;/i.test(text))).toEqual([]);
+		expect(strings.filter((text) => text.includes('opens in new tab'))).toEqual([]);
 		expect(entries.filter((entry) => !entry.title || !entry.when || !entry.kind)).toEqual([]);
 	});
 

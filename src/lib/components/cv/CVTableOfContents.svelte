@@ -109,6 +109,11 @@
 			typeof window !== 'undefined' &&
 			window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+		// Closing the panel removes the button that was pressed, and focus with
+		// it. The section's heading takes it, so Tab carries on from there.
+		const heading = el.querySelector<HTMLElement>('h2, h3') ?? el;
+		if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+		heading.focus({ preventScroll: true });
 		isOpen = false;
 	}
 

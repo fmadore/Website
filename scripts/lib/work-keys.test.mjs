@@ -31,8 +31,10 @@ describe('titles', () => {
 		);
 	});
 
-	it('keep a non-Latin title only in the key made for one', () => {
-		expect(normTitle('الإسلام')).toBe('');
+	it('keep a title in any script', () => {
+		expect(normTitle('الإسلام')).not.toBe('');
+		expect(normTitle('الإسلام')).not.toBe(normTitle('الصحافة'));
+		expect(normTitle('«الإسلام»: 1')).toBe(normTitle('الإسلام 1'));
 		expect(titleKey('<i>الإسلام</i> 1')).toBe(titleKey('الإسلام: 1'));
 		expect(titleKey('الإسلام')).not.toBe('');
 	});

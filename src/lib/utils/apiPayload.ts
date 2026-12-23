@@ -1,4 +1,5 @@
 import { website } from '#lib/data/siteConfig.ts';
+import { removeNewTabHints } from '#lib/utils/newTabHint.ts';
 
 /**
  * Helpers for the static JSON API under `/api/*.json`.
@@ -25,6 +26,14 @@ const SITE = website.url;
 export function absoluteUrl(path: string): string {
 	if (/^https?:\/\//i.test(path) || path.startsWith('mailto:')) return path;
 	return `${SITE}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+/**
+ * An authored HTML body as a consumer off the site can use it: its links into
+ * the site carry the origin, and the hidden new-tab notices are gone.
+ */
+export function apiHtml(html: string): string {
+	return removeNewTabHints(html).replace(/\b(href|src)=(["'])\/(?!\/)/g, `$1=$2${SITE}/`);
 }
 
 /** A labelled external address attached to a record. */

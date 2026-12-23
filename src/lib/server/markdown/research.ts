@@ -8,7 +8,7 @@ import type { Grant, ResearchProject } from '#lib/types/index.ts';
 import { allGrants } from '#lib/data/grants/index.ts';
 import { publicationsByDate } from '#lib/data/publications/index.ts';
 import { communicationsByDate } from '#lib/data/communications/index.ts';
-import { formatGrantAmount } from '#lib/utils/grants.ts';
+import { formatGrantAmount, projectFunder, projectGrants } from '#lib/utils/grants.ts';
 import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 import { formatReferenceText } from '#lib/utils/citationFormatter.ts';
 import { formatCommunicationCitation } from '#lib/utils/citationFormatter.ts';
@@ -17,13 +17,6 @@ import { bullets, document, entries, fields, inline, link, section } from './mar
 import { publicationTypeLabel } from './publications';
 import { markdownUrl, pageUrl, resolveLink, SITE } from './site';
 import { pageProseMarkdown } from './svelteProse';
-
-/** A project's grants, most recently started first, as the layout derives them. */
-function projectGrants(project: ResearchProject): Grant[] {
-	return allGrants
-		.filter((grant) => grant.project === project.projectName)
-		.sort((a, b) => new Date(b.dateISOStart).getTime() - new Date(a.dateISOStart).getTime());
-}
 
 function grantRow(grant: Grant): string {
 	const amount = formatGrantAmount(grant);
@@ -34,12 +27,14 @@ function grantRow(grant: Grant): string {
 
 /** `/research/<id>.md` */
 export function researchProjectMarkdown(project: ResearchProject): string {
-	const grants = projectGrants(project);
-	const showFunding = project.showFunding ?? true;
-	const primary = grants[0];
+	const grants = projectGrants(project, allGrants);
+	// `showFunding: false` keeps the page's rail from repeating its Funding
+	// panel. The twin has no such panel, so it always names the funder and the
+	// grants, and leaves out only the co-directors, as the page does.
+	const showDirectors = project.showFunding ?? true;
 	const directors = project.coDirectors?.length
 		? project.coDirectors
-		: (primary?.coApplicants ?? []);
+		: (grants[0]?.coApplicants ?? []);
 	const publications = publicationsByDate.filter((pub) => pub.project === project.projectName);
 	const talks = communicationsByDate.filter((talk) => talk.project === project.projectName);
 
@@ -48,8 +43,11 @@ export function researchProjectMarkdown(project: ResearchProject): string {
 		project.subtitle && `*${inline(project.subtitle)}*`,
 		fields([
 			['Period', inline(formatProjectPeriod(project.years))],
-			['Co-directors', showFunding && directors.length ? inline(directors.join(', ')) : undefined],
-			['Funder', showFunding ? inline(project.funder ?? primary?.funder ?? '') : undefined],
+			[
+				'Co-directors',
+				showDirectors && directors.length ? inline(directors.join(', ')) : undefined
+			],
+			['Funder', inline(projectFunder(project, allGrants) ?? '')],
 			['Programme', project.programme && inline(project.programme)],
 			['Regions', project.regions?.length ? inline(project.regions.join(', ')) : undefined],
 			[
@@ -64,7 +62,7 @@ export function researchProjectMarkdown(project: ResearchProject): string {
 				'Podcast discussion (AI-generated)',
 				link('Listen to the audio overview', resolveLink(project.audioSrc))
 			),
-		showFunding && section('Grants', bullets(grants.map(grantRow))),
+		section('Grants', bullets(grants.map(grantRow))),
 		section(
 			'Publications',
 			bullets(

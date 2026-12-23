@@ -3,6 +3,7 @@ import { activitiesByDate } from '#lib/data/activities/index.ts';
 import type { Activity } from '#lib/types/activity.ts';
 import {
 	absoluteUrl,
+	apiHtml,
 	buildLinks,
 	compact,
 	datasetPayload,
@@ -22,8 +23,8 @@ const serialise = (activity: Activity) =>
 		dateISO: activity.dateISO,
 		year: activity.year,
 		description: activity.description,
-		/** Full entry body. HTML, as authored for the detail page. */
-		content: activity.content,
+		/** Full entry body. HTML, with absolute links. */
+		content: activity.content && apiHtml(activity.content),
 		tags: activity.tags,
 
 		image: activity.image ? absoluteUrl(activity.image) : undefined,

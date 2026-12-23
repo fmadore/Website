@@ -187,19 +187,6 @@
 	border-color: var(--color-primary);
 }
 
-/* Outline accent — pine outline that fills on hover. */
-.btn-outline-accent {
-	background: transparent;
-	color: var(--color-accent);
-	border-color: var(--color-accent);
-}
-
-.btn-outline-accent:hover:not(:disabled) {
-	background: var(--color-accent);
-	color: var(--color-text-inverted);
-	border-color: var(--color-accent);
-}
-
 /* Ghost — minimal tertiary. */
 .btn-ghost {
 	background: transparent;

@@ -129,7 +129,6 @@ Midnight is **the microfilm negative** — the same printed page photographed as
 - **Blockquotes**: Editorial indent — left margin, italic serif, softer colour. No background, no border stripe
 - **Emphasis**: `em`/`i`/`cite` are genuine Newsreader italics; inside h1–h3 they stay upright in the display face to avoid a voice collision
 - **Academic elements**: `.citation`, `.abstract` (a serif-italic standfirst, no box), `.keywords`
-- **`.editorial-section-title`**: Archivo section head over a hairline rule, shared by detail-page sections
 - **Prose class**: `.prose` for long-form content (reading measure, relaxed leading, heading rhythm)
 - **Utilities**: Font family/size/weight, alignment, leading, transforms, truncation
 - **Selection**: Translucent pine `::selection`
@@ -201,7 +200,7 @@ Buttons speak the **data voice**: Spline Sans Mono, uppercase, letterspaced, squ
 - `.btn-primary`: Solid **ink** (cream on midnight) — the standard primary action
 - `.btn-accent`: Solid **pine** — the single hero CTA per screen, used by scarcity
 - `.btn-secondary`: Flat outlined control
-- `.btn-outline-primary`, `.btn-outline-secondary`, `.btn-outline-accent`: Outlines that fill on hover
+- `.btn-outline-primary`, `.btn-outline-secondary`: Outlines that fill on hover
 - `.btn-ghost`: Minimal tertiary; `.btn-danger`: destructive actions
 - `.btn-surface`: **Neutralised legacy variant** (formerly `.btn-glass`) — now a flat outlined control (no backdrop-filter)
 - **Sizes**: `.btn-sm`, `.btn-lg`; **layout**: `.btn-block`, `.btn-icon-only`

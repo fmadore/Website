@@ -4,11 +4,12 @@
 	import { createSectionBreadcrumbs } from '#lib/utils/jsonLdSchemas.ts';
 	import { resolve } from '$app/paths';
 	import { assetHref } from '#lib/utils/paths.ts';
-	import { goto } from '$app/navigation';
+	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { browser } from '$app/env';
 	import FacetCombobox from '#lib/components/entity-index/FacetCombobox.svelte';
 	import Pagination from '#lib/components/molecules/Pagination.svelte';
+	import { usePagination } from '#lib/utils/pagination.svelte.ts';
 	import { allDhProjectSummaries as allDhProjects } from '#lib/data/digital-humanities/summaries.ts';
 	import { buildSrcset } from '#lib/utils/imageVariants.ts';
 	import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
@@ -152,18 +153,17 @@
 			: `${catalogueProjects.length} of ${projectCount} entries`
 	);
 
-	// Client-side pagination over the catalogue. Reset to page 1 whenever the
-	// filter changes (which changes the list length/identity).
-	let currentPage = $state(1);
-	$effect(() => {
-		// Re-run when the skill filter changes.
-		void selectedSkill;
-		currentPage = 1;
-	});
+	// Client-side pagination over the catalogue, back on page 1 whenever the
+	// method filter changes the list.
+	const pagination = usePagination(() => catalogueProjects, PER_PAGE);
 
-	const pagedProjects = $derived(
-		catalogueProjects.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
-	);
+	// The page belongs to the history entry: Back from a project returns to it
+	// (see /publications); a shared link never carries one.
+	snapshot({
+		id: 'dh-catalogue-page',
+		capture: () => pagination.page,
+		restore: (value: number) => (pagination.page = value)
+	});
 
 	function skillHref(skill: string): string {
 		return resolve(`/digital-humanities?skill=${encodeURIComponent(skill)}`);
@@ -371,17 +371,17 @@
 			<p class="catalogue-empty">The catalogue holds {projectCount} entries.</p>
 		{:else}
 			<div class="ledger ledger--ruled" id="dh-catalogue">
-				{#each pagedProjects as project (project.id)}
+				{#each pagination.items as project (project.id)}
 					{@render entry(project)}
 				{/each}
 			</div>
 
 			<Pagination
-				page={currentPage}
+				page={pagination.page}
 				perPage={PER_PAGE}
 				total={catalogueProjects.length}
 				scrollTargetId="dh-catalogue"
-				onchange={(p) => (currentPage = p)}
+				onchange={(p) => (pagination.page = p)}
 			/>
 		{/if}
 	</section>

@@ -9,8 +9,6 @@ updates:
     schedule:
       interval: 'monthly'
     open-pull-requests-limit: 5
-    reviewers:
-      - 'fmadore'
     labels:
       - 'dependencies'
     commit-message:
@@ -82,8 +80,6 @@ updates:
     directory: '/scripts'
     schedule:
       interval: 'monthly'
-    reviewers:
-      - 'fmadore'
     labels:
       - 'dependencies'
     commit-message:
@@ -97,8 +93,6 @@ updates:
     directory: '/'
     schedule:
       interval: 'monthly'
-    reviewers:
-      - 'fmadore'
     labels:
       - 'dependencies'
       - 'ci'

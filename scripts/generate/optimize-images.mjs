@@ -20,6 +20,10 @@ import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
+// Its cache keeps the source file open, and Windows then refuses the rename
+// over it (EPERM).
+sharp.cache(false);
+
 // Not `.pathname`, which on Windows is `/C:/…` with its spaces percent-encoded.
 const ROOT = fileURLToPath(new URL('../../static/images', import.meta.url));
 

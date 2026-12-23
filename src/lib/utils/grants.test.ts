@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { allGrants } from '#lib/data/grants/index.ts';
 import { allPublications } from '#lib/data/publications/index.ts';
 import type { Grant } from '#lib/types/grant.ts';
-import { formatGrantAmount, publicationGrants } from './grants';
+import { formatGrantAmount, projectFunder, projectGrants, publicationGrants } from './grants';
 
 const grant = (id: string, dateISOStart: string, extra: Partial<Grant> = {}): Grant => ({
 	id,
@@ -31,6 +31,27 @@ describe('formatGrantAmount', () => {
 		expect(formatGrantAmount({ amount: 5000 })).toBe('€5,000');
 		expect(formatGrantAmount({ currency: 'EUR' })).toBeUndefined();
 		expect(formatGrantAmount(undefined)).toBeUndefined();
+	});
+});
+
+describe('projectGrants and projectFunder', () => {
+	const grants = [
+		grant('older', '2018-01-01', { funder: 'Older' }),
+		grant('newer', '2023-01-01', { funder: 'Newer' }),
+		grant('other', '2025-01-01', { project: 'Q' })
+	];
+
+	it('takes the project’s own grants, newest first', () => {
+		expect(projectGrants({ projectName: 'P' }, grants).map(({ id }) => id)).toEqual([
+			'newer',
+			'older'
+		]);
+	});
+
+	it('names the recorded funder before the headline grant’s', () => {
+		expect(projectFunder({ projectName: 'P' }, grants)).toBe('Newer');
+		expect(projectFunder({ projectName: 'P', funder: 'Stated' }, grants)).toBe('Stated');
+		expect(projectFunder({ projectName: 'None' }, grants)).toBeUndefined();
 	});
 });
 

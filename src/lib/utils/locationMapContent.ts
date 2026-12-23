@@ -40,6 +40,70 @@ export function locationItemHref(item: LocationMapItem, base: string, basePath: 
 		: `${base}${basePath}/${encodeURIComponent(item.id)}`;
 }
 
+/** A title cut to `length` characters; the link's `title` holds the whole one. */
+const cutTitle = (title: string, length: number): string =>
+	title.length > length
+		? `${escapeMapText(title.substring(0, length))}&hellip;`
+		: escapeMapText(title);
+
+/** Titles printed per publisher or venue before the rest fold behind "+N more". */
+const GROUP_HEAD = 3;
+
+/**
+ * A country's popup: its records, or past six of them one group per subtitle
+ * (publisher, venue). A long group folds its tail, so every record the count
+ * includes can be opened from the map.
+ */
+export function countryPopupContent(
+	datum: LocationDatum,
+	countLabel: string,
+	base: string,
+	basePath: string
+): string {
+	const href = (item: LocationMapItem) => escapeMapText(locationItemHref(item, base, basePath));
+	let list: string;
+
+	if (datum.items.length <= 6) {
+		list = datum.items
+			.map(
+				(item) => `<li>
+				<a href="${href(item)}" class="item-link" title="${escapeMapText(item.title)}">
+					<span class="item-title">${cutTitle(item.title, 50)}</span>
+					${item.subtitle ? `<span class="item-subtitle">${escapeMapText(item.subtitle)}</span>` : ''}
+				</a>
+			</li>`
+			)
+			.join('');
+	} else {
+		const groups = new Map<string, LocationMapItem[]>();
+		for (const item of datum.items) {
+			const key = item.subtitle || 'Other';
+			groups.set(key, [...(groups.get(key) ?? []), item]);
+		}
+		const row = (item: LocationMapItem) =>
+			`<li><a href="${href(item)}" class="item-link" title="${escapeMapText(item.title)}">${cutTitle(item.title, 40)}</a></li>`;
+		list = [...groups]
+			.sort(([, a], [, b]) => b.length - a.length)
+			.map(([subtitle, items]) => {
+				const rest = items.slice(GROUP_HEAD);
+				const more = rest.length
+					? `<li><details class="more-items"><summary>+${rest.length} more</summary><ul class="item-sublist">${rest.map(row).join('')}</ul></details></li>`
+					: '';
+				return `<li class="subtitle-group">
+					<span class="item-subtitle">${escapeMapText(subtitle)}</span>: ${items.length}
+					<ul class="item-sublist">${items.slice(0, GROUP_HEAD).map(row).join('')}${more}</ul>
+				</li>`;
+			})
+			.join('');
+	}
+
+	return `<div class="location-popup">
+		<strong>${escapeMapText(datum.country)}</strong>
+		<div class="item-count">${countLabel}</div>
+		<ul class="item-list">${list}</ul>
+	</div>`;
+}
+
 /** Popup content uses the same people and linked records as the table below the map. */
 export function collaboratorPopupContent(
 	datum: LocationDatum,

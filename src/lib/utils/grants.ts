@@ -1,9 +1,11 @@
 /**
- * The two rules every page that names a grant shares: how its figure prints,
- * and which grants a publication may credit. Pure, types aside.
+ * The rules every surface that names a grant shares: how its figure prints,
+ * which grants belong to a project and who funds it, and which grants a
+ * publication may credit. Pure, types aside.
  */
 import type { Grant } from '#lib/types/grant.ts';
 import type { Publication } from '#lib/types/publication.ts';
+import type { ResearchProject } from '#lib/types/research.ts';
 import { isForthcoming } from '#lib/utils/date-formatter.ts';
 
 /** "€317,690", in the grant's own currency; undefined when it records no amount. */
@@ -16,6 +18,24 @@ export function formatGrantAmount(
 		currency: grant.currency || 'EUR',
 		maximumFractionDigits: 0
 	}).format(grant.amount);
+}
+
+/** A project's grants, most recently started first: the first is its headline grant. */
+export function projectGrants<T extends Grant>(
+	project: Pick<ResearchProject, 'projectName'>,
+	grants: readonly T[]
+): T[] {
+	return grants
+		.filter((grant) => grant.project === project.projectName)
+		.sort((a, b) => new Date(b.dateISOStart).getTime() - new Date(a.dateISOStart).getTime());
+}
+
+/** Who funds a project: the label its record states, else its headline grant's funder. */
+export function projectFunder(
+	project: Pick<ResearchProject, 'funder' | 'projectName'>,
+	grants: readonly Grant[]
+): string | undefined {
+	return project.funder ?? projectGrants(project, grants)[0]?.funder;
 }
 
 /**

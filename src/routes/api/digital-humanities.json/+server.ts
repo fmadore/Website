@@ -4,6 +4,7 @@ import type { DigitalHumanitiesProject } from '#lib/types/digitalHumanities.ts';
 import { projectGroup } from '#lib/utils/projectGroups.ts';
 import {
 	absoluteUrl,
+	apiHtml,
 	buildLinks,
 	compact,
 	datasetPayload,
@@ -24,8 +25,8 @@ const serialise = (project: DigitalHumanitiesProject) =>
 		/** Applications only: status, operating systems, licence, interface languages. */
 		application: project.application,
 		shortDescription: project.shortDescription,
-		/** Full project description. HTML, as authored for the detail page. */
-		description: project.description,
+		/** Full project description. HTML, with absolute links. */
+		description: project.description && apiHtml(project.description),
 		skills: project.skills,
 		award: project.award,
 		featured: project.featured,

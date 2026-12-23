@@ -3,7 +3,8 @@ import type { LocationDatum } from '#lib/data/geo.ts';
 import {
 	collaboratorPopupContent,
 	locationCoordinates,
-	locationItemHref
+	locationItemHref,
+	countryPopupContent
 } from './locationMapContent';
 
 const location: LocationDatum = {
@@ -92,6 +93,44 @@ describe('collaboratorPopupContent', () => {
 		expect(content).toContain('&lt;script&gt;');
 		expect(content).toContain('A &amp; B');
 		expect(content).toContain('href="/communications/safe"');
+	});
+});
+
+describe('countryPopupContent', () => {
+	const talks = (count: number, subtitle: string) =>
+		Array.from({ length: count }, (_, i) => ({
+			id: `${subtitle}-${i}`,
+			title: `Talk ${i}`,
+			subtitle
+		}));
+	const popup = (items: LocationDatum['items']) =>
+		countryPopupContent(
+			{ country: 'Germany', count: items.length, items },
+			'N talks',
+			'',
+			'/talks'
+		);
+
+	it('links every record, folding a long group behind its own count', () => {
+		const items = [...talks(1, 'ZMO'), ...talks(8, 'A & B')];
+		const content = popup(items);
+		for (const { id } of items) {
+			expect(content).toContain(`href="/talks/${encodeURIComponent(id)}"`);
+		}
+		expect(content).toContain('<summary>+5 more</summary>');
+		expect(content.indexOf('A &amp; B')).toBeLessThan(content.indexOf('ZMO'));
+	});
+
+	it('folds nothing in a short list', () => {
+		const content = popup(talks(6, 'ZMO'));
+		expect(content).not.toContain('<details');
+		expect(content.match(/class="item-link"/g)).toHaveLength(6);
+	});
+
+	it('escapes a title and cuts a long one', () => {
+		const content = popup([{ id: 'x', title: `<b>${'a'.repeat(60)}` }]);
+		expect(content).not.toContain('<b>');
+		expect(content).toContain('&hellip;');
 	});
 });
 

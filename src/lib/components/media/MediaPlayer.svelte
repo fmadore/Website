@@ -113,6 +113,8 @@ recording is; the strip only plays it.
 	const setVolume = (newVolume: number) => {
 		volume = Math.max(0, Math.min(1, newVolume));
 		void (mediaElement && (mediaElement.volume = volume));
+		// Raising the slider of a muted player asks to hear it.
+		if (isMuted && volume > 0) toggleMute();
 	};
 
 	// Keyboard controls

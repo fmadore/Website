@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { addNewTabHints, NEW_TAB_HINT_HTML } from './newTabHint.ts';
+import { addNewTabHints, NEW_TAB_HINT_HTML, removeNewTabHints } from './newTabHint.ts';
 import { allActivities } from '#lib/data/activities/index.ts';
+
+describe('removeNewTabHints', () => {
+	it('undoes addNewTabHints and leaves other hidden text alone', () => {
+		const link = '<a href="a" target="_blank">A</a>, <span class="sr-only">Volume</span>';
+		expect(removeNewTabHints(addNewTabHints(link))).toBe(link);
+	});
+
+	it('reads the notice with a non-breaking space', () => {
+		expect(removeNewTabHints('A<span class="sr-only">&nbsp;(opens in new tab)</span>.')).toBe('A.');
+	});
+});
 
 describe('addNewTabHints', () => {
 	it('adds the hidden notice to a target="_blank" anchor', () => {

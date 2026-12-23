@@ -32,6 +32,7 @@
  */
 import { CHECK_MODE, emitGenerated } from '../lib/generated-file.mjs';
 import { researchPages } from '../lib/research-pages.mjs';
+import { removeNewTabHints } from '../../src/lib/utils/newTabHint.ts';
 
 const OUT_FILE = 'src/lib/data/researchProse.generated.ts';
 
@@ -113,6 +114,9 @@ function toPlainText(markup, file) {
 	text = text
 		.replace(/(<(?!(?:br|hr|img|input|wbr)\b)[a-z][\w-]*\b[^>]*>)[^\S\n]*\n\s*/gi, '$1')
 		.replace(/\s*\n[^\S\n]*(<\/[a-z][\w-]*>)/gi, '$1');
+
+	// A notice about the rendered link, not a word of the narrative.
+	text = removeNewTabHints(text);
 
 	// Block boundaries become paragraph breaks.
 	text = text.replace(/<\/(p|h[1-6]|li|blockquote|figcaption)>/g, '\n\n');

@@ -451,28 +451,6 @@ small {
 	margin-bottom: var(--space-sm);
 }
 
-/* Editorial section title — Archivo section-head voice over a hairline rule.
- * The shared heading treatment for detail-page sections (reviews, citations,
- * word cloud, table of contents). Components may override font-size. */
-.editorial-section-title {
-	font-family: var(--font-family-display);
-	font-variation-settings: var(--font-variation-headline);
-	font-size: var(--font-size-lg);
-	font-weight: 750;
-	letter-spacing: var(--tracking-display-sm);
-	color: var(--color-text-emphasis);
-	margin: 0 0 var(--space-md);
-	padding-bottom: var(--space-sm);
-	border-bottom: var(--rule-hairline) solid var(--color-hairline);
-	line-height: 1.05;
-}
-
-@media (--sm) {
-	.editorial-section-title {
-		font-size: var(--font-size-xl);
-	}
-}
-
 /* Academic-specific elements.
  *
  * An inline citation is a prose link with a softer rule, not a pine word: it

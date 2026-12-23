@@ -32,7 +32,7 @@
  * Usage:
  *   node scripts/checks/check-structured-data.mjs
  *
- * Exit code 1 when any block fails to parse or carries a bad URL or date, two
+ * Exit code 1 when the build carries no block at all, when any block fails to parse or carries a bad URL or date, two
  * nodes on one page share an `@id`, a
  * Signposting link and the files disagree, a social tag is repeated or under the
  * wrong attribute, or two pages share a `<title>`.
@@ -143,6 +143,9 @@ for (const path of shipped) {
 		fail(`Signposting: ${path} ships, but no page names it with describedby`, path);
 	}
 }
+
+// Nothing to check is not a pass: every page carries at least its WebPage node.
+if (blocks === 0) fail('no JSON-LD block on any page', '/');
 
 // A search engine shows one result per title; a reader cannot tell them apart.
 const sharedTitles = duplicateTitles(titled);
