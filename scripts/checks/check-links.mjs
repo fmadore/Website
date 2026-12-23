@@ -40,18 +40,18 @@
  *   node scripts/checks/check-links.mjs --only=doi       # DOIs only (fast, no scraping)
  *   node scripts/checks/check-links.mjs --only=web       # non-DOI links only
  *
- * Exit code is 1 when at least one link is classified DEAD, else 0. Blocked and
- * inconclusive results never fail the run.
+ * Exit code is 1 when at least one link is classified DEAD, 2 when more links
+ * were inconclusive than answered (no network: the sweep says nothing), else 0.
+ * Blocked links, and a few inconclusive ones, never fail the run.
  */
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { argv, exit } from 'node:process';
 import { optionValue } from '../lib/cli-args.mjs';
-import { classifyNetworkError, classifyStatus } from './link-triage.mjs';
+import { classifyNetworkError, classifyStatus, linkExitCode } from './link-triage.mjs';
 
 const BUILD_DIR = 'build';
 const SITE_HOST = 'www.frederickmadore.com';
-const CONTACT = 'frederick_madore@outlook.com'; // Crossref/OpenAlex "polite pool" identifier
-const UA = `frederickmadore.com link checker (+https://${SITE_HOST}; mailto:${CONTACT})`;
+const UA = `frederickmadore.com link checker (+https://${SITE_HOST})`;
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const CONCURRENCY = 8; // deliberately gentle: this walks other people's servers
@@ -351,10 +351,14 @@ const report = lines.join('\n');
 if (reportPath) writeFileSync(reportPath, report, 'utf8');
 
 console.log(`\n${report}`);
+
+const code = linkExitCode({ ok: okCount, dead: dead.length, undecided: inconclusive.length });
 console.log(
-	dead.length
-		? `[check-links] FAIL — ${dead.length} dead link(s).`
-		: '[check-links] OK — no dead links.'
+	[
+		'[check-links] OK — no dead links.',
+		`[check-links] FAIL — ${dead.length} dead link(s).`,
+		`[check-links] INCONCLUSIVE — ${inconclusive.length} links gave no answer, only ${okCount} did.`
+	][code]
 );
 
-exit(dead.length ? 1 : 0);
+exit(code);
