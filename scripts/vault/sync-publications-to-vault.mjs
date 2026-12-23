@@ -253,7 +253,8 @@ function seedFrontmatter(p, matches) {
 		for (const a of getContributorNames(p.authors)) lines.push(`  - ${yamlStr(a)}`);
 	}
 	lines.push(`year: ${p.year}`);
-	if (p.dateISO) lines.push(`date: ${p.dateISO}`);
+	// A year alone is no date for Obsidian, and `year` already holds it.
+	if (/^\d{4}-\d{2}/.test(p.dateISO ?? '')) lines.push(`date: ${p.dateISO}`);
 	if (p.journal) lines.push(`journal: ${yamlStr(p.journal)}`);
 	if (p.book) lines.push(`book: ${yamlStr(p.book)}`);
 	if (p.publisher) lines.push(`publisher: ${yamlStr(p.publisher)}`);
