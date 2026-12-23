@@ -36,9 +36,10 @@ ci:
     # a URL applies to it, and LHCI evaluates each matching entry on its own
     # and reports every failure (@lhci/utils, assertions.js: no merging,
     # no override). A per-page budget therefore cannot sit under `.*` and be
-    # relaxed further down: /cv would still fail the `.*` value. The one
-    # metric with a page-specific budget (document size on /cv) is asserted by
-    # two mutually exclusive patterns, everything else by `.*`.
+    # relaxed further down: /cv would still fail the `.*` value. The two
+    # metrics with a page-specific budget (blocking time and document size on
+    # /cv) are asserted by two mutually exclusive patterns, everything else by
+    # `.*`.
     assertMatrix:
       - matchingUrlPattern: '.*'
         assertions:
@@ -62,7 +63,6 @@ ci:
           # same pages, so older figures do not compare.
           largest-contentful-paint:
             [error, { maxNumericValue: 2000, aggregationMethod: optimistic }]
-          total-blocking-time: [error, { maxNumericValue: 400, aggregationMethod: optimistic }]
 
           # ── Resource budgets — the sensitive tripwires ────────────────────
           # A category score moves a few points when a webfont or a
@@ -86,6 +86,8 @@ ci:
       # Every page but the CV.
       - matchingUrlPattern: '^(?!.*/cv$).*'
         assertions:
+          # Best of three 36–178 ms on GitHub's runners (2026-12-22/23).
+          total-blocking-time: [error, { maxNumericValue: 400, aggregationMethod: optimistic }]
           # Document: 33–37 KB (2026-11-12, after the footer's glyph sprite),
           # of which ~27 KB is the shell every page shares. A fixed cap is right
           # for these pages: their prerendered content does not grow with the
@@ -98,6 +100,14 @@ ci:
       # number. Its document is therefore the one with a ceiling of its own.
       - matchingUrlPattern: '/cv$'
         assertions:
+          # Blocking time is counted from first contentful paint, which
+          # Lighthouse 13 simulates at 1.0 s here where version 12 gave 1.6 s,
+          # so the early layout and parse tasks now count beside hydration. The
+          # work itself did not grow: on GitHub's slowest runners all the long
+          # tasks together block 505–546 ms (2026-12-23) against 456–581 ms
+          # under version 12 (2026-12-14/21), while the best of three went from
+          # 327–361 to 470 ms. Faster runners give 278–336 ms.
+          total-blocking-time: [error, { maxNumericValue: 600, aggregationMethod: optimistic }]
           # The CV's document grows with the record, about 95 bytes of gzip
           # per entry (≈675 raw), at 30–47 entries a year in 2025–26, so a
           # fixed cap tight enough to be a tripwire fails, sooner or later, a
