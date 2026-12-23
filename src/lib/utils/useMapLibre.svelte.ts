@@ -33,9 +33,10 @@
  * - `onDataChange` runs untracked whenever `watchData()`'s value changes, so
  *   theme-only changes (e.g. resolved colors read inside the callback) do NOT
  *   retrigger it — recoloring happens via the `onStyleReady` path instead.
- *   A change made while the map is still loading tiles runs at the next
- *   `idle`; only the latest pending change runs. It does not run for data
- *   `onStyleReady` has already drawn, so the first load draws once.
+ *   It runs at once, even while tiles are loading. A change made while a theme
+ *   swap has left the map without a style waits for `onStyleReady`, which draws
+ *   the latest data. It does not run for data `onStyleReady` has already drawn,
+ *   so the first load draws once.
  */
 
 import { untrack } from 'svelte';
@@ -264,30 +265,22 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 	// Data effect: tracks only watchData()'s value; the callback runs untracked
 	// so colors/theme reads inside it don't create extra dependencies.
 	//
-	// `isStyleLoaded()` is false while tiles stream in or a just-removed source
-	// settles: after every fitBounds, and on the frame after a choropleth is
-	// cleared. A change that lands then is deferred to the next `idle`, never
-	// dropped. Dropping it left the previous selection's markers on the map
-	// while the table beside it showed the new one. A newer change replaces the
-	// pending one, and the callback reads the data current when it runs.
+	// It must not wait for `isStyleLoaded()` or `idle`: both also wait for every
+	// tile in view, so on a slow connection the previous selection stayed on the
+	// map, or nothing did, while the table beside it showed the new one. Sources,
+	// layers and markers need only the style itself. `getStyle()` is undefined
+	// when a theme swap has yet to bring one; `ready` above then draws the
+	// latest data.
 	$effect(() => {
 		const data = watchData?.();
 		const m = map;
 		const gl = maplibregl;
 		if (!m || !gl || !isMapLoaded || sameData(data, drawnData)) return;
-		const apply = () =>
-			untrack(() => {
-				drawnData = watchData?.();
-				onDataChange?.(m, gl);
-			});
-		if (m.isStyleLoaded()) {
-			apply();
-			return;
-		}
-		m.once('idle', apply);
-		return () => {
-			m.off('idle', apply);
-		};
+		if (!m.getStyle()) return;
+		untrack(() => {
+			drawnData = data;
+			onDataChange?.(m, gl);
+		});
 	});
 
 	return {

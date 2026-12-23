@@ -212,3 +212,55 @@ test('markers settle on the last selected year while tiles are still loading', a
 	await uncertain.check();
 	await expect.poll(() => markerInstitutions(section)).toEqual(await tableInstitutions(section));
 });
+
+test('the map redraws at once while its background tiles are still loading', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	let stalled = false;
+	const pixel = Buffer.from(
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+		'base64'
+	);
+	await page.route('**://basemaps.cartocdn.com/**', (route) => {
+		if (route.request().url().endsWith('/style.json'))
+			return route.fulfill({
+				json: {
+					version: 8,
+					sources: {
+						tiles: {
+							type: 'raster',
+							tiles: ['https://basemaps.cartocdn.com/test/{z}/{x}/{y}.png'],
+							tileSize: 256
+						}
+					},
+					layers: [{ id: 'tiles', type: 'raster', source: 'tiles' }]
+				}
+			});
+		// A stalled tile is never answered: the map stays "loading" for good.
+		if (!stalled)
+			return route.fulfill({
+				body: pixel,
+				contentType: 'image/png',
+				headers: { 'access-control-allow-origin': '*' }
+			});
+	});
+	await page.goto('/publications/visualisations');
+	await ready(page);
+	const section = page.locator('#publisher-locations');
+	await section.scrollIntoViewIfNeeded();
+	await expect(section.locator('.location-marker').first()).toBeVisible({ timeout: 15_000 });
+	await section.getByRole('button', { name: 'Country shading', exact: true }).click();
+	await expect(section.locator('.choropleth-legend')).toBeVisible();
+	await expect(section.locator('.location-marker')).toHaveCount(0);
+
+	stalled = true;
+	const tile = page.waitForRequest('**://basemaps.cartocdn.com/test/**');
+	// Twice: one step deeper is still in the map's tile cache.
+	const zoomIn = section.getByRole('button', { name: 'Zoom in', exact: true });
+	await zoomIn.click();
+	await zoomIn.click();
+	await tile;
+	await section.getByRole('button', { name: 'Collaborators', exact: true }).click();
+	await expect(section.locator('.location-marker[aria-label*="collaborator"]').first()).toBeVisible(
+		{ timeout: 10_000 }
+	);
+});

@@ -103,22 +103,34 @@ it('draws once per load and per theme swap, and again only for new data', async 
 	expect(s.dataChanged).toHaveBeenCalledOnce();
 });
 
-it('defers a data change made while tiles load to the next idle, keeping only the latest', async () => {
+it('draws a data change at once, without waiting for tiles', async () => {
 	const s = setup();
 	await vi.waitFor(() => expect(s.hook.map).not.toBeNull());
 	s.handlers.get('load')!();
 	flushSync();
-	s.dataChanged.mockClear();
 	s.style.loaded = false;
 	s.state.data = 2;
 	flushSync();
-	s.state.data = 3;
+	expect(s.dataChanged).toHaveBeenCalledOnce();
+});
+
+it('leaves a data change made while the map has no style to the next style', async () => {
+	const s = setup();
+	await vi.waitFor(() => expect(s.hook.map).not.toBeNull());
+	s.handlers.get('load')!();
+	flushSync();
+	s.state.dark = true;
+	flushSync();
+	s.map.getStyle.mockReturnValue(undefined);
+	s.state.data = 2;
 	flushSync();
 	expect(s.dataChanged).not.toHaveBeenCalled();
-	// The superseded change's listener is withdrawn, not left to fire as well.
-	expect(s.map.off).toHaveBeenCalledWith('idle', expect.any(Function));
-	s.style.loaded = true;
-	s.handlers.get('idle')!();
+	s.map.getStyle.mockReturnValue({ version: 8 });
+	s.handlers.get('style.load')!();
+	flushSync();
+	expect(s.styleReady).toHaveBeenCalledTimes(2);
+	s.state.data = 3;
+	flushSync();
 	expect(s.dataChanged).toHaveBeenCalledOnce();
 });
 
