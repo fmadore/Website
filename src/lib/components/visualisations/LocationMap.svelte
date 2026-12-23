@@ -363,8 +363,10 @@ shown as markers while preserving the reader's country-shading preference.
 
 			const marker = new gl.Marker({ element: el })
 				.setLngLat([coords.lng, coords.lat])
-				.setPopup(popup)
-				.addTo(activeMap);
+				.addTo(activeMap)
+				// After `addTo`, which drops the Enter and Space listener that
+				// `setPopup` adds.
+				.setPopup(popup);
 
 			markers.set(datum.id ?? datum.country, marker);
 		});
