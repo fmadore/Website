@@ -15,7 +15,7 @@
 	import YearStrip from '#lib/components/entity-index/YearStrip.svelte';
 	import { onMount } from 'svelte';
 	import { snapshot } from '$app/navigation';
-	import { urlFilterSync } from '#lib/actions/urlFilterSync.svelte.ts';
+	import { urlFilterSync } from '#lib/attachments/urlFilterSync.svelte.ts';
 	import { BUILT_DATE } from '#lib/utils/buildDate.ts';
 	import { localISODate } from '#lib/utils/date-formatter.ts';
 	import { sortItems, type SortKey } from '#lib/utils/sortUtils.ts';
@@ -189,7 +189,10 @@
 
 <JsonLd id="organised-workshops-json-ld" json={organisedWorkshopsJsonLd} />
 
-<div class="entity-index" use:urlFilterSync={{ system: filters, search: filters.search, sort }}>
+<div
+	class="entity-index"
+	{@attach urlFilterSync({ system: filters, search: filters.search, sort })}
+>
 	<!-- ═══ INDEX HERO ═══ -->
 	<header class="index-hero index-masthead">
 		<div class="index-hero-lede">
@@ -229,8 +232,7 @@
 		{#snippet extraControls()}
 			<button
 				type="button"
-				class="map-toggle"
-				class:map-toggle--active={showMap}
+				class={['map-toggle', { 'map-toggle--active': showMap }]}
 				aria-pressed={showMap}
 				onclick={toggleMap}
 			>
@@ -285,7 +287,7 @@
 		{#if bibRows.length > 0}
 			<ol class="bib-list">
 				{#each bibRows as { comm, yearLabel, isLead }, i (comm.id)}
-					<li class="bib-item" class:bib-item--lead={isLead}>
+					<li class={['bib-item', { 'bib-item--lead': isLead }]}>
 						<CommunicationItem communication={comm} {yearLabel} featured={isLead} index={i} />
 					</li>
 				{/each}

@@ -107,11 +107,10 @@
 			<span class="control-label">Edges</span>
 			<div class="chip-row">
 				{#each edgeKindOptions as option (option.kind)}
-					{@const selected = visibleKinds.includes(option.kind)}
+					{const selected = $derived(visibleKinds.includes(option.kind))}
 					<button
 						type="button"
-						class="chip"
-						class:chip--selected={selected}
+						class={['chip', { 'chip--selected': selected }]}
 						aria-pressed={selected}
 						onclick={() => toggleKind(option.kind)}
 					>

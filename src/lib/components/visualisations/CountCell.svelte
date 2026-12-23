@@ -22,8 +22,7 @@ records it counts, and `label` says which they are.
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller resolves the index path and appends its filter query -->
 	<a
-		class="count-fill"
-		class:count-fill--forthcoming={forthcoming}
+		class={['count-fill', { 'count-fill--forthcoming': forthcoming }]}
 		style="--ink: {cellInk(count, max)}%"
 		rel="nofollow"
 		{href}
@@ -34,8 +33,7 @@ records it counts, and `label` says which they are.
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
 	<span
-		class="count-fill"
-		class:count-fill--forthcoming={forthcoming}
+		class={['count-fill', { 'count-fill--forthcoming': forthcoming }]}
 		style="--ink: {cellInk(count, max)}%"
 	>
 		{count}

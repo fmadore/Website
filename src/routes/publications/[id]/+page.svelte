@@ -145,7 +145,7 @@
 			<div class="pub-abstract" lang={contentLang}>
 				{#each abstractParagraphs as paragraph, index (index)}
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: abstracts are trusted static data, and carry inline markup (<i> around transliterated terms). -->
-					<p class="pub-abstract-p" class:drop-cap={index === 0}>{@html paragraph}</p>
+					<p class={['pub-abstract-p', { 'drop-cap': index === 0 }]}>{@html paragraph}</p>
 				{/each}
 			</div>
 		</section>

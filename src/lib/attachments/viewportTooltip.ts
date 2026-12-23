@@ -1,4 +1,4 @@
-import type { Action } from 'svelte/action';
+import { fromAction, type Attachment } from 'svelte/attachments';
 import {
 	positionTooltip,
 	tooltipViewport,
@@ -13,8 +13,17 @@ interface Options {
 	maxWidth?: number;
 }
 
-/** Escape plot scrollers and keep the entire measured tooltip in the visible viewport. */
-export const viewportTooltip: Action<HTMLElement, Options> = (node, initial) => {
+/**
+ * Escape plot scrollers and keep the entire measured tooltip in the visible
+ * viewport. The options come through a function, so that a moving pointer moves
+ * the tooltip in place: an attachment that read them itself would close and
+ * reopen it at every step.
+ */
+export function viewportTooltip(options: () => Options): Attachment<HTMLElement> {
+	return fromAction(showInViewport, options);
+}
+
+function showInViewport(node: HTMLElement, initial: Options) {
 	const origin = node.parentElement!;
 	let options = initial;
 	let frame = 0;
@@ -63,7 +72,7 @@ export const viewportTooltip: Action<HTMLElement, Options> = (node, initial) => 
 	window.visualViewport?.addEventListener('scroll', schedule);
 	place();
 	return {
-		update(next) {
+		update(next: Options) {
 			options = next;
 			place();
 		},
@@ -78,4 +87,4 @@ export const viewportTooltip: Action<HTMLElement, Options> = (node, initial) => 
 			else node.remove();
 		}
 	};
-};
+}

@@ -16,7 +16,7 @@
 	import EntityFacetGrid from '#lib/components/entity-index/EntityFacetGrid.svelte';
 	import EntityEmptyState from '#lib/components/entity-index/EntityEmptyState.svelte';
 	import YearStrip from '#lib/components/entity-index/YearStrip.svelte';
-	import { urlFilterSync } from '#lib/actions/urlFilterSync.svelte.ts';
+	import { urlFilterSync } from '#lib/attachments/urlFilterSync.svelte.ts';
 	import { snapshot } from '$app/navigation';
 	import { sortItems, type SortKey } from '#lib/utils/sortUtils.ts';
 	import { summariseYears } from '#lib/utils/entityFilterCore.ts';
@@ -121,7 +121,10 @@
 	pageType="CollectionPage"
 />
 
-<div class="entity-index" use:urlFilterSync={{ system: filters, search: filters.search, sort }}>
+<div
+	class="entity-index"
+	{@attach urlFilterSync({ system: filters, search: filters.search, sort })}
+>
 	<!-- ═══ INDEX HERO ═══ -->
 	<header class="index-hero index-masthead">
 		<div class="index-hero-lede">
@@ -178,7 +181,7 @@
 		{#if bibRows.length > 0}
 			<ol class="bib-list">
 				{#each bibRows as { pub, yearLabel, isLead }, i (pub.id)}
-					<li class="bib-item" class:bib-item--lead={isLead}>
+					<li class={['bib-item', { 'bib-item--lead': isLead }]}>
 						<PublicationItem
 							publication={pub}
 							{yearLabel}

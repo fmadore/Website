@@ -55,8 +55,7 @@
 		{#each options as option (option.value)}
 			<button
 				type="button"
-				class="chip toggle-btn"
-				class:chip--selected={current === option.value}
+				class={['chip toggle-btn', { 'chip--selected': current === option.value }]}
 				aria-pressed={current === option.value}
 				onclick={() => (current = option.value)}
 			>

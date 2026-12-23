@@ -1,4 +1,4 @@
-import type { Action } from 'svelte/action';
+import type { Attachment } from 'svelte/attachments';
 
 /**
  * The class the enclosing `<figure>` takes when its plate fails to load.
@@ -27,11 +27,8 @@ const MISSING_NOTE = 'Image unavailable.';
  *
  * Applied to the `<img class="plate">` itself rather than the figure, because
  * `error` fires on the image and does not bubble.
- *
- * Cleanup runs through the action's `destroy` lifecycle method — runes such as
- * `$effect` are unavailable in a plain `.ts` file and throw at runtime.
  */
-export const plateFallback: Action<HTMLImageElement> = (node) => {
+export const plateFallback: Attachment<HTMLImageElement> = (node) => {
 	let note: HTMLParagraphElement | undefined;
 
 	const figure = () => node.closest('figure');
@@ -52,17 +49,15 @@ export const plateFallback: Action<HTMLImageElement> = (node) => {
 
 	node.addEventListener('error', markMissing);
 
-	// A failure already cached by the browser resolves before the action
+	// A failure already cached by the browser resolves before this
 	// attaches, and fires no event for it: an image that has finished with no
 	// intrinsic width never arrived.
 	if (node.complete && node.naturalWidth === 0) markMissing();
 
-	return {
-		destroy() {
-			node.removeEventListener('error', markMissing);
-			note?.remove();
-			note = undefined;
-			figure()?.classList.remove(MISSING_CLASS);
-		}
+	return () => {
+		node.removeEventListener('error', markMissing);
+		note?.remove();
+		note = undefined;
+		figure()?.classList.remove(MISSING_CLASS);
 	};
 };

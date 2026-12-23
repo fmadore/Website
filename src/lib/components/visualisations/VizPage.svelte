@@ -73,7 +73,7 @@ ledger, then the page's own sections.
 				{#each figures.rows as { label, value }, i (label)}
 					<div class="stat-row">
 						<span>{label}</span>
-						<span class="stat-value" class:stat-value--accent={i === 0}>{value}</span>
+						<span class={['stat-value', { 'stat-value--accent': i === 0 }]}>{value}</span>
 					</div>
 				{/each}
 			</div>

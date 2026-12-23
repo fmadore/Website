@@ -1,10 +1,10 @@
 /**
  * Pure URL <-> filter-state serialization.
  *
- * Extracted from `#lib/actions/urlFilterSync.svelte.ts` so the query-string
+ * Extracted from `#lib/attachments/urlFilterSync.svelte.ts` so the query-string
  * building/parsing and the change-detection comparisons can be unit-tested in
  * plain Node (the Vitest config has no Svelte compiler, so the `$effect`-based
- * action can't be imported by tests). The action wraps these functions;
+ * attachment can't be imported by tests). It wraps these functions;
  * behaviour is identical.
  */
 

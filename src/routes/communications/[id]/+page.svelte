@@ -18,8 +18,8 @@
 	import { typesetQuotes, typesetQuotesInHtml } from '#lib/utils/typesetQuotes.ts';
 	import { titleLangAttr } from '#lib/utils/languageUtils.ts';
 	import MetaTags from '#lib/components/communications/MetaTags.svelte';
-	import { inView } from '#lib/actions/inView.ts';
-	import { plateFallback } from '#lib/actions/plateFallback.ts';
+	import { inView } from '#lib/attachments/inView.ts';
+	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 	import { buildSrcset, imageDimensions, resolveImagePath } from '#lib/utils/imageVariants.ts';
 
 	// Get communication from the page data
@@ -211,7 +211,7 @@
 						<p>The map could not be loaded. The venue is named in the record.</p>
 					</div>
 				{:else}
-					<div class="state-note" role="status" use:inView={loadMap}>
+					<div class="state-note" role="status" {@attach inView(loadMap)}>
 						<span class="dateline">Loading map…</span>
 					</div>
 				{/if}
@@ -250,7 +250,7 @@
 			<div class="comm-abstract" lang={abstractLang}>
 				{#each abstractParagraphs as paragraph, index (index)}
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: abstracts are trusted static data, and carry inline markup (<i> around transliterated terms). -->
-					<p class="comm-abstract-p" class:drop-cap={index === 0}>{@html paragraph}</p>
+					<p class={['comm-abstract-p', { 'drop-cap': index === 0 }]}>{@html paragraph}</p>
 				{/each}
 			</div>
 		</section>
@@ -276,7 +276,7 @@
 						alt={typesetQuotes(poster.alt)}
 						loading="lazy"
 						decoding="async"
-						use:plateFallback
+						{@attach plateFallback}
 					/><span class="sr-only">&nbsp;(PDF, opens in new tab)</span>
 				</a>
 				<figcaption class="plate-caption">{posterCaption}</figcaption>

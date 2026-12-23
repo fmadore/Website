@@ -46,8 +46,8 @@
 />
 
 {#snippet dhCard(card: (typeof data.collections)[number])}
-	{@const src = assetHref(card.imageUrl)}
-	{@const size = imageDimensions(src)}
+	{const src = $derived(assetHref(card.imageUrl))}
+	{const size = $derived(imageDimensions(src))}
 	<li class="dh-card">
 		<img
 			class="plate dh-plate"
@@ -241,8 +241,8 @@
 			<h2 class="section-title home-col-title" id="home-publications">Selected publications</h2>
 			<ol class="covers">
 				{#each data.books as book (book.id)}
-					{@const src = assetHref(book.image)}
-					{@const size = imageDimensions(src)}
+					{const src = $derived(assetHref(book.image))}
+					{const size = $derived(imageDimensions(src))}
 					<li>
 						<a class="cover" href={resolve('/publications/[id]', { id: book.id })}>
 							<img
@@ -263,8 +263,10 @@
 				{/each}
 			</ol>
 			<ol
-				class="ledger writing"
-				class:writing--forthcoming={data.writing.some((work) => work.when !== String(work.year))}
+				class={[
+					'ledger writing',
+					{ 'writing--forthcoming': data.writing.some((work) => work.when !== String(work.year)) }
+				]}
 			>
 				{#each data.writing as work (work.id)}
 					<li>

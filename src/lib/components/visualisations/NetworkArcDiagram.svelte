@@ -363,9 +363,9 @@ background texture is now the whole subject of the chart.
 			<!-- Arcs, under the axis marks. -->
 			<g class="arcs" fill="none">
 				{#each arcs as arc (arc.kind + arc.source + arc.target)}
-					{@const i = indexById.get(arc.source)!}
-					{@const j = indexById.get(arc.target)!}
-					{@const dim = arcDimmed(arc)}
+					{const i = $derived(indexById.get(arc.source)!)}
+					{const j = $derived(indexById.get(arc.target)!)}
+					{const dim = $derived(arcDimmed(arc))}
 					<path
 						d={arcPath(i, j)}
 						stroke={edgeColor[arc.kind]}
@@ -395,14 +395,13 @@ background texture is now the whole subject of the chart.
 			<!-- The ledger: axis dot, rank, name, count. -->
 			<g class="rows">
 				{#each rows as row, i (row.id)}
-					{@const y = rowY(i)}
-					{@const dim = rowDimmed(row.id)}
+					{const y = $derived(rowY(i))}
+					{const dim = $derived(rowDimmed(row.id))}
 					<!-- A focusable graphic that reveals its description on focus is the
 					     documented SVG pattern, and the only keyboard path into the chart. -->
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<g
-						class="arc-row"
-						class:arc-row--dim={dim}
+						class={['arc-row', { 'arc-row--dim': dim }]}
 						tabindex="0"
 						role="img"
 						aria-label="{i + 1}. {row.id}: {row.weight} {row.weight === 1

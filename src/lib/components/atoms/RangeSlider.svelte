@@ -156,8 +156,7 @@
 	     neither selects text nor takes focus. -->
 	{#if !single}
 		<div
-			class="range-handle"
-			class:active={dragging === 'min'}
+			class={['range-handle', { active: dragging === 'min' }]}
 			style="--handle-position: {minPosition / 100}"
 			role="slider"
 			tabindex="0"
@@ -182,8 +181,7 @@
 
 	<!-- Max handle -->
 	<div
-		class="range-handle"
-		class:active={dragging === 'max'}
+		class={['range-handle', { active: dragging === 'max' }]}
 		style="--handle-position: {maxPosition / 100}"
 		role="slider"
 		tabindex="0"

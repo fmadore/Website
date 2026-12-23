@@ -493,7 +493,7 @@ shown as markers while preserving the reader's country-shading preference.
 			<div class="map-mode-toggle" role="group" aria-label="Map display mode">
 				<button
 					type="button"
-					class:active={viewMode === 'markers'}
+					class={{ active: viewMode === 'markers' }}
 					aria-pressed={viewMode === 'markers'}
 					onclick={() => selectViewMode('markers')}
 				>
@@ -501,7 +501,7 @@ shown as markers while preserving the reader's country-shading preference.
 				</button>
 				<button
 					type="button"
-					class:active={viewMode === 'choropleth'}
+					class={{ active: viewMode === 'choropleth' }}
 					aria-pressed={viewMode === 'choropleth'}
 					onclick={() => selectViewMode('choropleth')}
 				>
@@ -564,7 +564,7 @@ shown as markers while preserving the reader's country-shading preference.
 		{/if}
 	</div>
 	{#if data.length > 0 && mappableData.length < data.length}
-		{@const unmapped = data.length - mappableData.length}
+		{const unmapped = $derived(data.length - mappableData.length)}
 		<p class="unmapped-note">
 			{unmapped}
 			{unmapped === 1 ? 'location' : 'locations'} not shown: no coordinates recorded.

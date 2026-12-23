@@ -60,10 +60,16 @@
 					{#if i > 0}<span class="dh-links-sep" aria-hidden="true" data-pdf-keep>
 							&nbsp;·&nbsp;
 						</span>{/if}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external project address -->
-					<a href={link.url} target="_blank" rel="noopener noreferrer" class:link-url={!link.label}>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- external project address -->
+					<a
+						href={link.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						class={{ 'link-url': !link.label }}
+					>
 						{projectLinkText(link)}<span class="sr-only">&nbsp;(opens in new tab)</span>
 					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/each}
 			</div>
 		{/each}
@@ -71,7 +77,7 @@
 			<div class="dh-link-list">
 				{project.reviews.length === 1 ? 'Review:' : 'Reviews:'}
 				{#each project.reviews as review, i (review.url)}
-					{@const isLast = i === project.reviews.length - 1}
+					{const isLast = $derived(i === project.reviews.length - 1)}
 					<!-- Citations are separated by semicolons, so all but the last shed
 					     their terminal full stop rather than reading "(2023).;". -->
 

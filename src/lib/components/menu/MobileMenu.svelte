@@ -74,8 +74,7 @@
 
 <div
 	id="mobile-menu"
-	class="mobile-nav-container"
-	class:active={isActive}
+	class={['mobile-nav-container', { active: isActive }]}
 	bind:this={containerEl}
 	inert={!isActive}
 >

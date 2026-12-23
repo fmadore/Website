@@ -199,7 +199,7 @@ its share — so the step is a convenience, not the only route.
 					<h2 class="aside-title">Years</h2>
 					<ul class="year-meter">
 						{#each allYears as y (y)}
-							{@const count = countForYear(y)}
+							{const count = $derived(countForYear(y))}
 							<li>
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolve() -->
 								<a
@@ -207,12 +207,11 @@ its share — so the step is a convenience, not the only route.
 									href={resolve('/activities/year/[year]', { year: String(y) })}
 									aria-current={y === year ? 'page' : undefined}
 								>
-									<span class="year-meter-key" class:year-meter-key--current={y === year}>
+									<span class={['year-meter-key', { 'year-meter-key--current': y === year }]}>
 										{y}
 									</span>
 									<span
-										class="hbar"
-										class:hbar--current={y === year}
+										class={['hbar', { 'hbar--current': y === year }]}
 										style="--pct: {(count / maxYearCount) * 100}%"
 										aria-hidden="true"
 									></span>

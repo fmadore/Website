@@ -21,7 +21,7 @@ research project aside.
 
 <script lang="ts">
 	import { buildSrcset, imageDimensions } from '#lib/utils/imageVariants.ts';
-	import { plateFallback } from '#lib/actions/plateFallback.ts';
+	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 
 	interface Props {
 		/** The resolved image path (`resolveImagePath`); nothing renders without one. */
@@ -49,8 +49,7 @@ research project aside.
 {#if src}
 	<figure class="rail-plate">
 		<img
-			class="plate"
-			class:record-plate--crop={crop}
+			class={['plate', { 'record-plate--crop': crop }]}
 			{src}
 			{srcset}
 			sizes={srcset ? RAIL_PLATE_SIZES : undefined}
@@ -60,7 +59,7 @@ research project aside.
 			loading={priority ? 'eager' : 'lazy'}
 			fetchpriority={priority ? 'high' : undefined}
 			decoding="async"
-			use:plateFallback
+			{@attach plateFallback}
 		/>
 		{#if caption}
 			<figcaption class="plate-caption">{caption}</figcaption>

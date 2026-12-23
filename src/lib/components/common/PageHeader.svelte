@@ -43,9 +43,10 @@
 </script>
 
 <header
-	class="page-header mb-8 {additionalClasses}"
-	class:page-header--index={isIndex}
-	class:index-masthead={isIndex}
+	class={[
+		`page-header mb-8 ${additionalClasses}`,
+		{ 'page-header--index': isIndex, 'index-masthead': isIndex }
+	]}
 >
 	{#if backLinkHref}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pageHref() resolves the path -->
@@ -67,7 +68,7 @@
 		     a scoped `.page-title` selector outranks the global `.index-title`
 		     by a class, so keeping both would silently leave the index masthead
 		     at the record tier's size. -->
-		<h1 class:page-title={!isIndex} class:index-title={isIndex}>{displayTitle}</h1>
+		<h1 class={{ 'page-title': !isIndex, 'index-title': isIndex }}>{displayTitle}</h1>
 
 		{#if authors && authors.length > 0}
 			<div class="authors">

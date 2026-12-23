@@ -31,12 +31,12 @@
 				<h4>{getPublicationTypeDisplayName(pubType)}</h4>
 				<div class="ledger ledger--tight ledger--ruled" data-cv-ledger>
 					{#each publicationsByType[pubType] as pub (pub.id)}
-						{@const formattedAuthors = formatCVAuthorList(pub.authors)}
-						{@const authorStop = terminalPeriod(formattedAuthors)}
+						{const formattedAuthors = $derived(formatCVAuthorList(pub.authors))}
+						{const authorStop = $derived(terminalPeriod(formattedAuthors))}
 						<!-- Every title links to its record page, and carries the work's
 						     language when that is one language other than English. -->
-						{@const href = resolve('/publications/[id]', { id: pub.id })}
-						{@const lang = titleLangAttr(pub.language)}
+						{const href = $derived(resolve('/publications/[id]', { id: pub.id }))}
+						{const lang = $derived(titleLangAttr(pub.language))}
 						<CVEntry year={getCVDisplayYear(pub)}>
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: formatCVAuthorList output (bolds site author) over static data files -->
 							{#if formattedAuthors}{@html formattedAuthors}{#if (pub.type === 'book' && pub.isEditedVolume) || pub.type === 'special-issue'}&nbsp;(eds.),{:else}{authorStop}{/if}

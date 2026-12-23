@@ -131,15 +131,17 @@ reader checks before installing anything.
      printed on paper, where the button does not print and the address is the
      only way to the project (the Paper Rule). -->
 {#if linkGroups.length > 0}
-	<div class:addresses--print-only={ledgerIsTheCta}>
+	<div class={{ 'addresses--print-only': ledgerIsTheCta }}>
 		<h2 class="rail-label">Addresses</h2>
 		<dl class="meta-ledger">
 			{#each linkGroups as group (group.type)}
 				<div class="meta-row">
 					<dt class="meta-key">{group.key}</dt>
 					<dd
-						class="meta-value address-stack"
-						class:meta-value--accent={group.type === 'site' && ctaLinks.length === 0}
+						class={[
+							'meta-value address-stack',
+							{ 'meta-value--accent': group.type === 'site' && ctaLinks.length === 0 }
+						]}
 					>
 						{#each group.links as link (link.url)}
 							<ExternalLink class="meta-link" href={link.url} glyph>
@@ -156,7 +158,7 @@ reader checks before installing anything.
 {#if ctaLinks.length > 0}
 	<div class="rail-cta">
 		{#each ctaLinks as link, i (link.url)}
-			{@const icon = storeLinkIcon(link)}
+			{const icon = $derived(storeLinkIcon(link))}
 			<ExternalLink
 				class="btn {i === 0 ? 'btn-accent' : 'btn-outline-primary'} btn-block"
 				href={link.url}

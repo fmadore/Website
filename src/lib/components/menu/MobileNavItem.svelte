@@ -42,8 +42,7 @@
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- path pre-resolved in navigation data -->
 	<a
 		href={item.path}
-		class="mobile-nav-link"
-		class:current
+		class={['mobile-nav-link', { current }]}
 		aria-current={current ? 'page' : undefined}
 		onclick={onnavigate}
 	>
@@ -54,14 +53,13 @@
 	{#if item.dropdown}
 		<ul class="mobile-dropdown">
 			{#each item.dropdown as subItem (subItem.path)}
-				{@const subCurrent = isSubCurrent(subItem.path)}
-				{@const isExternal = subItem.path.startsWith('http')}
+				{const subCurrent = $derived(isSubCurrent(subItem.path))}
+				{const isExternal = $derived(subItem.path.startsWith('http'))}
 				<li class="mobile-dropdown-item">
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- path pre-resolved in navigation data -->
 					<a
 						href={subItem.path}
-						class="mobile-dropdown-link"
-						class:current={subCurrent}
+						class={['mobile-dropdown-link', { current: subCurrent }]}
 						aria-current={subCurrent ? 'page' : undefined}
 						onclick={onnavigate}
 						target={isExternal ? '_blank' : null}

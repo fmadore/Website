@@ -16,7 +16,7 @@ second attempt fails too, the control reloads the page, which the browser
 returns to the same scroll position, with the map's chunks fetched afresh.
 -->
 <script lang="ts">
-	import { inView } from '#lib/actions/inView.ts';
+	import { inView } from '#lib/attachments/inView.ts';
 	import type { CollaboratorLocations } from '#lib/utils/collaboratorLocations.svelte.ts';
 
 	let {
@@ -54,7 +54,7 @@ returns to the same scroll position, with the map's chunks fetched afresh.
 		<button type="button" class="mono-action" onclick={retry}>Try again</button>
 	</div>
 {:else}
-	<div class="state-note map-plate-note" role="status" use:inView={locations.loadMap}>
+	<div class="state-note map-plate-note" role="status" {@attach inView(locations.loadMap)}>
 		<span class="dateline">Loading map…</span>
 	</div>
 {/if}

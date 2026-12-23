@@ -56,9 +56,10 @@
 </script>
 
 <div
-	class="network-status"
-	class:is-offline={showOffline}
-	class:is-online={!showOffline && showBackOnline}
+	class={[
+		'network-status',
+		{ 'is-offline': showOffline, 'is-online': !showOffline && showBackOnline }
+	]}
 	role="status"
 >
 	<!-- The ground is full-bleed; the notice itself hangs on the page's rail,

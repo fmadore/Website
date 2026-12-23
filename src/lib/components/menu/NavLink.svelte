@@ -28,8 +28,7 @@
 <!-- eslint-disable svelte/no-navigation-without-resolve -- prop passthrough, caller responsible for resolving -->
 <a
 	{href}
-	class="nav-link"
-	class:active
+	class={['nav-link', { active }]}
 	aria-haspopup={hasDropdown ? 'true' : undefined}
 	data-sveltekit-preload-code={preloadStrategy}
 	{onclick}

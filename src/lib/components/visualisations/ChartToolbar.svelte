@@ -58,8 +58,7 @@ fullscreen. Each plate exports itself, through `downloadSvgAsImage`, from the
 <div class="chart-toolbar" role="toolbar" aria-label="Chart actions">
 	{#if showDecalToggle}
 		<button
-			class="toolbar-btn"
-			class:active={showDecal}
+			class={['toolbar-btn', { active: showDecal }]}
 			onclick={toggleDecal}
 			title={showDecal ? 'Remove pattern fills' : 'Add pattern fills'}
 			aria-label={showDecal ? 'Remove pattern fills' : 'Add pattern fills'}
@@ -70,8 +69,7 @@ fullscreen. Each plate exports itself, through `downloadSvgAsImage`, from the
 	{/if}
 	{#if showFullscreen && fullscreenTarget}
 		<button
-			class="toolbar-btn"
-			class:active={isFullscreen}
+			class={['toolbar-btn', { active: isFullscreen }]}
 			onclick={toggleFullscreen}
 			title={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
 			aria-label={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}

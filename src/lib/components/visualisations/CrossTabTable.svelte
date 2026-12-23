@@ -64,7 +64,7 @@ string: a screen reader reads it as what it is.
 </script>
 
 <div class="count-scroll">
-	<table class="count-table crosstab" class:crosstab--fit={fit} class:crosstab--compact={compact}>
+	<table class={['count-table crosstab', { 'crosstab--fit': fit, 'crosstab--compact': compact }]}>
 		<caption class="sr-only">{caption}</caption>
 		<thead>
 			<tr>
@@ -89,7 +89,7 @@ string: a screen reader reads it as what it is.
 						{/if}
 					</th>
 					{#each row.cells as n, i (table.columns[i]!.key)}
-						{@const column = table.columns[i]!.key}
+						{const column = $derived(table.columns[i]!.key)}
 						<td>
 							{#if n === 0}
 								<span class="count-fill crosstab-empty">

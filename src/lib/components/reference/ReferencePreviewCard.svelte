@@ -121,10 +121,10 @@
 
 <div
 	bind:this={cardElement}
-	class="preview-card {positionClass}"
-	class:positioned={isPositioned}
-	class:position-below={shouldPositionBelow}
-	class:card-clicked={isClicked}
+	class={[
+		`preview-card ${positionClass}`,
+		{ positioned: isPositioned, 'position-below': shouldPositionBelow, 'card-clicked': isClicked }
+	]}
 	style:left={cardLeft}
 	style:top={cardTop}
 	style:bottom={cardBottom}

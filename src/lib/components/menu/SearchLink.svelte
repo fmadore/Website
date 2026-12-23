@@ -12,8 +12,7 @@
 </script>
 
 <a
-	class="search-link"
-	class:search-link--framed={framed}
+	class={['search-link', { 'search-link--framed': framed }]}
 	href={resolve('/search')}
 	aria-label="Search the site"
 	aria-current={current ? 'page' : undefined}

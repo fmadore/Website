@@ -23,10 +23,10 @@
 	link role from every entry; these are plain links in a labelled list, and
 	the trigger walks them with the arrows.
 -->
-<div {id} class="dropdown-menu" class:active={isActive}>
+<div {id} class={['dropdown-menu', { active: isActive }]}>
 	<ul aria-label={`${parentName} submenu`}>
 		{#each items as item (item.path)}
-			{@const isExternal = item.path.startsWith('http')}
+			{const isExternal = $derived(item.path.startsWith('http'))}
 			<li>
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- path pre-resolved in navigation data -->
 				<a

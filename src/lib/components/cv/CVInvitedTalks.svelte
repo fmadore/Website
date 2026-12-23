@@ -21,7 +21,7 @@
 	conditional
 >
 	{#snippet entry(comm)}
-		{@const formattedAuthors = formatCVAuthorList(comm.authors)}
+		{const formattedAuthors = $derived(formatCVAuthorList(comm.authors))}
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: formatCVAuthorList output (bolds site author) over static data files -->
 		{#if formattedAuthors}{@html formattedAuthors}{terminalPeriod(formattedAuthors)}
 		{/if}

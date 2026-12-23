@@ -183,7 +183,7 @@
 
 <svelte:window onclick={handleClickOutside} />
 
-<header class="site-header" class:header-hidden={headerHidden} bind:this={headerEl}>
+<header class={['site-header', { 'header-hidden': headerHidden }]} bind:this={headerEl}>
 	<div class="container">
 		<div class="header-inner">
 			<div class="header-logo">

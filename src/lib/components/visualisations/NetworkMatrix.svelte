@@ -280,11 +280,15 @@ ledger — ruled, gridded, set in the data voice.
 			{#if showLabels}
 				<g class="labels">
 					{#each matrix.nodes as node, i (node.id)}
-						{@const x = labelSpace + i * cell + cell / 2}
+						{const x = $derived(labelSpace + i * cell + cell / 2)}
 						<text
-							class="matrix-label"
-							class:matrix-label--dim={labelDimmed(i)}
-							class:matrix-label--hit={i === hoverRow || i === hoverCol}
+							class={[
+								'matrix-label',
+								{
+									'matrix-label--dim': labelDimmed(i),
+									'matrix-label--hit': i === hoverRow || i === hoverCol
+								}
+							]}
 							transform="translate({x},{labelSpace - 6}) rotate(-90)"
 							text-anchor="start"
 							dominant-baseline="middle"
@@ -297,11 +301,15 @@ ledger — ruled, gridded, set in the data voice.
 					{/each}
 
 					{#each matrix.nodes as node, i (node.id)}
-						{@const y = labelSpace + i * cell + cell / 2}
+						{const y = $derived(labelSpace + i * cell + cell / 2)}
 						<text
-							class="matrix-label"
-							class:matrix-label--dim={labelDimmed(i)}
-							class:matrix-label--hit={i === hoverRow || i === hoverCol}
+							class={[
+								'matrix-label',
+								{
+									'matrix-label--dim': labelDimmed(i),
+									'matrix-label--hit': i === hoverRow || i === hoverCol
+								}
+							]}
 							x={labelSpace - 6}
 							{y}
 							text-anchor="end"
@@ -355,8 +363,7 @@ ledger — ruled, gridded, set in the data voice.
 					     documented SVG pattern; role="button" would be a lie here. -->
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<rect
-						class="matrix-cell"
-						class:matrix-cell--dim={cellDimmed(c.row, c.col)}
+						class={['matrix-cell', { 'matrix-cell--dim': cellDimmed(c.row, c.col) }]}
 						x={labelSpace + c.col * cell}
 						y={labelSpace + c.row * cell}
 						width={cell}

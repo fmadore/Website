@@ -272,8 +272,7 @@
 		     navigation's "Software & Applications" item opens. -->
 	{#if shouldShowSoftware}
 		<section
-			class="section"
-			class:section--flush={!shouldShowFeatured}
+			class={['section', { 'section--flush': !shouldShowFeatured }]}
 			id="software"
 			aria-labelledby="dh-software-heading"
 		>
@@ -297,8 +296,7 @@
 		     humanities projects the two sections above do not print; filtered by
 		     a method, every record that uses it, applications included. -->
 	<section
-		class="section"
-		class:section--flush={!shouldShowFeatured && !shouldShowSoftware}
+		class={['section', { 'section--flush': !shouldShowFeatured && !shouldShowSoftware }]}
 		id="projects"
 		aria-labelledby="dh-catalogue-heading"
 	>
@@ -314,8 +312,7 @@
 			<div class="chip-row">
 				<!-- "ALL n" — selected (ink fill) when no skill filter is active. -->
 				<a
-					class="chip"
-					class:chip--selected={!selectedSkill}
+					class={['chip', { 'chip--selected': !selectedSkill }]}
 					href={resolve('/digital-humanities')}
 					aria-current={!selectedSkill ? 'true' : undefined}
 				>
@@ -324,8 +321,7 @@
 
 				{#each visibleSkills as [skill, count] (skill)}
 					<a
-						class="chip"
-						class:chip--selected={selectedSkill === skill}
+						class={['chip', { 'chip--selected': selectedSkill === skill }]}
 						href={skillHref(skill)}
 						rel="nofollow"
 						aria-current={selectedSkill === skill ? 'true' : undefined}

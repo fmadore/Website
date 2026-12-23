@@ -81,7 +81,7 @@ as the list it is, and needs no separate data table.
 							</span>
 							<p class="venue-tail">
 								{#each group.singles as venue, i (venue.name)}
-									{@const work = venue.works[0]!}
+									{const work = $derived(venue.works[0]!)}
 									{#if i > 0}
 										<span class="venue-tail-sep" aria-hidden="true">·</span>
 									{/if}

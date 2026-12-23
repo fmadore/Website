@@ -10,7 +10,7 @@
 	import EntityEmptyState from '#lib/components/entity-index/EntityEmptyState.svelte';
 	import YearStrip from '#lib/components/entity-index/YearStrip.svelte';
 	import { snapshot } from '$app/navigation';
-	import { urlFilterSync } from '#lib/actions/urlFilterSync.svelte.ts';
+	import { urlFilterSync } from '#lib/attachments/urlFilterSync.svelte.ts';
 	import { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
 	import { summariseYears } from '#lib/utils/entityFilterCore.ts';
 	import { byFrequencyThenAlpha, countOccurrences } from '#lib/utils/facetOrdering.ts';
@@ -206,7 +206,10 @@
 
 <JsonLd id="breadcrumb-json-ld-publications-citations" json={breadcrumbJsonLd} />
 
-<div class="entity-index" use:urlFilterSync={{ system: filters, search: filters.search, sort }}>
+<div
+	class="entity-index"
+	{@attach urlFilterSync({ system: filters, search: filters.search, sort })}
+>
 	<Breadcrumb items={breadcrumbItems} />
 
 	<header class="index-hero index-masthead">

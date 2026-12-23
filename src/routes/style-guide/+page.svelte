@@ -1046,7 +1046,7 @@
      `subheads`, so it can be linked to. `bare` drops the section interval for
      the labels that open a specimen column rather than a run of prose. -->
 {#snippet subhead(id: SubheadId, bare = false)}
-	<h3 class="rail-label" class:guide-subhead={!bare} {id}>{subheads[id]}</h3>
+	<h3 class={['rail-label', { 'guide-subhead': !bare }]} {id}>{subheads[id]}</h3>
 {/snippet}
 
 <div class="py-8">
@@ -1584,8 +1584,7 @@
 				<div class="space-spec">
 					<span class="space-token">{token}</span>
 					<div
-						class="space-bar"
-						class:space-bar--rule={token === '--rule-gap'}
+						class={['space-bar', { 'space-bar--rule': token === '--rule-gap' }]}
 						style="width: var({token})"
 					></div>
 					<span class="space-value">{resolved[token] ?? ''}</span>
@@ -1991,8 +1990,7 @@
 			{#each topTags as [tag, count], i (tag)}
 				<button
 					type="button"
-					class="chip"
-					class:chip--selected={i === demoChip}
+					class={['chip', { 'chip--selected': i === demoChip }]}
 					aria-pressed={i === demoChip}
 					onclick={() => (demoChip = i)}
 				>
@@ -2376,8 +2374,7 @@
 				<div class="year-bars">
 					{#each yearRange as year, i (year)}
 						<div
-							class="year-bar"
-							class:year-bar--current={year === lastYear}
+							class={['year-bar', { 'year-bar--current': year === lastYear }]}
 							style="height: {maxYearCount > 0
 								? Math.max(
 										((yearCounts[i] ?? 0) / maxYearCount) * 100,
@@ -2401,7 +2398,7 @@
 				{#each stats as stat (stat.label)}
 					<div class="stat-row">
 						<span>{stat.label}</span>
-						<span class="stat-value" class:stat-value--accent={stat.accent}>{stat.value}</span>
+						<span class={['stat-value', { 'stat-value--accent': stat.accent }]}>{stat.value}</span>
 					</div>
 				{/each}
 			</div>
@@ -2433,8 +2430,7 @@
 				{#each typePeriods as row (row.label)}
 					<div class="period-track">
 						<span
-							class="period-bar"
-							class:period-bar--current={row.current}
+							class={['period-bar', { 'period-bar--current': row.current }]}
 							style="left: {row.left}%; width: {row.width}%"
 						></span>
 					</div>
@@ -2459,12 +2455,11 @@
 			{#each meterYears as row (row.year)}
 				<li>
 					<div class="year-meter-row">
-						<span class="year-meter-key" class:year-meter-key--current={row.year === lastYear}>
+						<span class={['year-meter-key', { 'year-meter-key--current': row.year === lastYear }]}>
 							{row.year}
 						</span>
 						<span
-							class="hbar"
-							class:hbar--current={row.year === lastYear}
+							class={['hbar', { 'hbar--current': row.year === lastYear }]}
 							style="--pct: {row.pct}%"
 							aria-hidden="true"
 						></span>

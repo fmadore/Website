@@ -13,7 +13,7 @@
 
 	import { resolve } from '$app/paths';
 	import { assetHref } from '#lib/utils/paths.ts';
-	import { plateFallback } from '#lib/actions/plateFallback.ts';
+	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 	import '#styles/components/record-prose.css';
 
 	import type { PageData } from './$types';
@@ -128,7 +128,7 @@
 	{#if embeds.length > 0}
 		<div class="embeds">
 			{#each embeds as item, index (item.id)}
-				{@const figure = `Fig. ${index + 1}`}
+				{const figure = $derived(`Fig. ${index + 1}`)}
 				<figure class="embed">
 					{#if item.type === 'iframe'}
 						<IframeRenderer {...item} />
@@ -143,7 +143,7 @@
 									height="600"
 									loading="lazy"
 									decoding="async"
-									use:plateFallback
+									{@attach plateFallback}
 								/>
 							</ExternalLink>
 						{:else}
@@ -155,7 +155,7 @@
 								height="600"
 								loading="lazy"
 								decoding="async"
-								use:plateFallback
+								{@attach plateFallback}
 							/>
 						{/if}
 					{/if}

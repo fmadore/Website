@@ -378,6 +378,15 @@ Always use runes - never legacy reactive syntax:
 {@render children?.()}
 ```
 
+`npm run check` fails on any warning, deprecations included, so the older
+template forms cannot come back:
+
+- `class={['chip', { 'chip--selected': on }]}`, not `class:chip--selected={on}`
+- `{const label = $derived(format(item))}` in markup, not `{@const …}`
+- `{@attach inView(load)}`, not `use:inView={load}`. The attachments live in
+  `src/lib/attachments/`. An attachment re-runs when state it reads changes:
+  read inside `untrack`, or take the changing values through a function.
+
 ## Key Conventions
 
 ### Styling Rules
@@ -507,7 +516,7 @@ Entity-index pages instantiate `new EntityFilterSystem(config)` from `#lib/utils
 - Toggle facet values: `system.toggle(key, value)`; set from a URL: `system.setFromUrl(key, values)`
 - Range filters: `system.updateYearRange(min, max)`, `system.resetYearRange()`
 - Clear all: `system.clearAllFilters()`
-- URL⇄state sync: `use:urlFilterSync={{ system, search: system.search, sort }}` (`years: false` on a page with no year control). The WebMCP `show_publications` tool writes the publications index's parameters from `PUBLICATION_URL_DIMENSIONS`, which a runes test holds to the index's dimensions
+- URL⇄state sync: `{@attach urlFilterSync({ system, search: system.search, sort })}` (`years: false` on a page with no year control). The WebMCP `show_publications` tool writes the publications index's parameters from `PUBLICATION_URL_DIMENSIONS`, which a runes test holds to the index's dimensions
 
 ### Site search
 

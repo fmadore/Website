@@ -27,7 +27,7 @@
 			{#each log.latest as activity, i (activity.id)}
 				<li>
 					<a class="feed-item" href={resolve('/activities/[id]', { id: activity.id })}>
-						<span class="feed-date" class:feed-date--current={i === 0}>
+						<span class={['feed-date', { 'feed-date--current': i === 0 }]}>
 							<time datetime={activity.dateISO}>
 								{formatDayMonth(activity.dateISO)}
 								{yearOf(activity.dateISO)}

@@ -9,7 +9,7 @@
 	import SEO from '#lib/SEO.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import SearchRuns from '#lib/components/search/SearchRuns.svelte';
-	import { urlFilterSync, type UrlSyncableSystem } from '#lib/actions/urlFilterSync.svelte.ts';
+	import { urlFilterSync, type UrlSyncableSystem } from '#lib/attachments/urlFilterSync.svelte.ts';
 	import { createSectionBreadcrumbs } from '#lib/utils/jsonLdSchemas.ts';
 	import { pageHref } from '#lib/utils/paths.ts';
 	import { pageTitle } from '#lib/utils/siteHelpers.ts';
@@ -117,7 +117,7 @@
 
 <div
 	class="search-page"
-	use:urlFilterSync={{ system, search, years: false }}
+	{@attach urlFilterSync({ system, search, years: false })}
 	data-search-ready={index ? 'true' : undefined}
 >
 	<PageHeader tier="index" title="Search" />
@@ -156,8 +156,7 @@
 		<div class="chip-row search-sections" role="group" aria-label="Sections" id="search-results">
 			<button
 				type="button"
-				class="chip"
-				class:chip--selected={!only}
+				class={['chip', { 'chip--selected': !only }]}
 				aria-pressed={!only}
 				onclick={() => show(null)}
 			>
@@ -166,8 +165,7 @@
 			{#each groups as group (group.key)}
 				<button
 					type="button"
-					class="chip"
-					class:chip--selected={only === group.key}
+					class={['chip', { 'chip--selected': only === group.key }]}
 					aria-pressed={only === group.key}
 					onclick={() => show(group.key)}
 				>
@@ -177,14 +175,14 @@
 		</div>
 
 		{#each shown as group (group.key)}
-			{@const rows = only ? group.hits : group.hits.slice(0, PER_SECTION)}
+			{const rows = $derived(only ? group.hits : group.hits.slice(0, PER_SECTION))}
 			<section class="section" aria-labelledby="search-{group.key}">
 				<div class="section-head">
 					<h2 class="section-title" id="search-{group.key}">{group.label}</h2>
 				</div>
 				<ol class="ledger ledger--ruled search-list">
 					{#each rows as entry, i (`${entry.path}-${i}`)}
-						{@const hit = showMatches(entry, term)}
+						{const hit = $derived(showMatches(entry, term))}
 						<li class="ledger-row">
 							<span class="ledger-key">{hit.entry.when}</span>
 							<div class="ledger-content">

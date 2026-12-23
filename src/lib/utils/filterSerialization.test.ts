@@ -27,7 +27,7 @@ const DIMS: UrlFilterDimension[] = [
 const serialize = (filters: UrlSyncableFilters, searchTerm?: string, sort?: string) =>
 	serializeFiltersToQuery(filters, DIMS, searchTerm, sort);
 
-/** Parses a serialized query back into the filter shape, as the action does. */
+/** Parses a serialized query back into the filter shape, as the attachment does. */
 function parseQuery(queryString: string): UrlSyncableFilters {
 	const params = new URLSearchParams(queryString);
 	const filters: UrlSyncableFilters = {};

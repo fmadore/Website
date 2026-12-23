@@ -17,7 +17,7 @@
 
 	import ReferenceLink from './ReferenceLink.svelte';
 	import ReferencePreviewCard from './ReferencePreviewCard.svelte';
-	import { portal } from '#lib/actions/portal.ts';
+	import { portal } from '#lib/attachments/portal.ts';
 	import { isModifiedClick } from '#lib/utils/modifiedClick.ts';
 	import { motionDuration } from '#lib/utils/motion.ts';
 	import {
@@ -239,7 +239,7 @@
 			}}
 			onclick={handleLinkClick}
 		/>{#if showPreview}<div
-				use:portal
+				{@attach portal}
 				id="item-preview-{id}"
 				class="reference-preview-wrapper"
 				in:receive={{ key: `preview-${id}` }}

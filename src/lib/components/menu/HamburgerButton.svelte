@@ -9,8 +9,7 @@
 </script>
 
 <button
-	class="hamburger"
-	class:active={isActive}
+	class={['hamburger', { active: isActive }]}
 	onclick={onClick}
 	aria-label={isActive ? 'Close navigation menu' : 'Open navigation menu'}
 	aria-expanded={isActive ? 'true' : 'false'}

@@ -111,25 +111,23 @@
 
 <section
 	id={FACET_GRID_ID}
-	class="facet-grid rule-hairline"
-	class:facet-grid--open={open}
+	class={['facet-grid rule-hairline', { 'facet-grid--open': open }]}
 	aria-label="More filters"
 >
 	<!-- LISTS: projects, co-authors, countries (with the years) -->
 	{#each lists as dimension (dimension.key)}
-		{@const key = dimension.key}
+		{const key = $derived(dimension.key)}
 		{#if dimension.options.length > 0 || (dimension.yearsBeside && showYears)}
 			<div class="facet-col">
 				{#if dimension.options.length > 0}
 					<h2 class="facet-label">{dimension.label}</h2>
 					<ul class="facet-list">
 						{#each visible(dimension) as value (value)}
-							{@const active = af[key].includes(value)}
+							{const active = $derived(af[key].includes(value))}
 							<li>
 								<button
 									type="button"
-									class="facet-row"
-									class:facet-row--active={active}
+									class={['facet-row', { 'facet-row--active': active }]}
 									aria-pressed={active}
 									data-count={filters.counts[key][value] ?? 0}
 									onclick={() => filters.toggle(key, value)}
@@ -166,7 +164,7 @@
 
 	<!-- CHIPS: tags, and the one- or two-value facets -->
 	{#each chips as dimension (dimension.key)}
-		{@const key = dimension.key}
+		{const key = $derived(dimension.key)}
 		{#if dimension.options.length > 0}
 			<div class="facet-col">
 				<h2 class="facet-label">{dimension.label}</h2>
@@ -174,8 +172,7 @@
 					{#each visible(dimension) as value (value)}
 						<button
 							type="button"
-							class="chip"
-							class:chip--selected={af[key].includes(value)}
+							class={['chip', { 'chip--selected': af[key].includes(value) }]}
 							aria-pressed={af[key].includes(value)}
 							data-count={filters.counts[key][value] ?? 0}
 							onclick={() => filters.toggle(key, value)}

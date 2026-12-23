@@ -39,15 +39,16 @@
 			<button
 				type="button"
 				tabindex="-1"
-				class="year-bar-hit btn-bare"
-				class:year-bar-hit--outside={range && (bar.year < range.min || bar.year > range.max)}
+				class={[
+					'year-bar-hit btn-bare',
+					{ 'year-bar-hit--outside': range && (bar.year < range.min || bar.year > range.max) }
+				]}
 				title="{bar.year}: {bar.count} {bar.count === 1 ? noun[0] : noun[1]}"
 				disabled={bar.count === 0}
 				onclick={() => toggleYear(bar.year)}
 			>
 				<span
-					class="year-bar"
-					class:year-bar--current={bar.year === current}
+					class={['year-bar', { 'year-bar--current': bar.year === current }]}
 					style="height: {bar.pct}%"
 				></span>
 			</button>

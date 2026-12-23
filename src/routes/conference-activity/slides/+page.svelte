@@ -8,7 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { basePrefix } from '#lib/utils/paths.ts';
 	import JsonLd from '#lib/components/common/JsonLd.svelte';
-	import { plateFallback } from '#lib/actions/plateFallback.ts';
+	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 	import { buildSrcset, resolveImagePath } from '#lib/utils/imageVariants.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import {
@@ -105,7 +105,7 @@
 									height="99"
 									loading="lazy"
 									decoding="async"
-									use:plateFallback
+									{@attach plateFallback}
 								/>
 							</figure>
 						{/if}

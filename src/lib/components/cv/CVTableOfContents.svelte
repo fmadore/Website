@@ -142,8 +142,7 @@
 <div class="cv-toc">
 	<button
 		bind:this={fabEl}
-		class="cv-toc-fab"
-		class:open={isOpen}
+		class={['cv-toc-fab', { open: isOpen }]}
 		onclick={(e: MouseEvent) => {
 			e.stopPropagation();
 			isOpen = !isOpen;
@@ -195,14 +194,13 @@
 				{#each visibleSections as section (section.id)}
 					<li>
 						<button
-							class="cv-toc-link"
-							class:active={activeId === section.id}
+							class={['cv-toc-link', { active: activeId === section.id }]}
 							onclick={() => scrollTo(section.id)}
 							aria-current={activeId === section.id ? 'true' : undefined}
 						>
 							<span class="cv-toc-label">{section.label}</span>
 							{#if entryCounts.get(section.id)}
-								{@const count = entryCounts.get(section.id) ?? 0}
+								{const count = $derived(entryCounts.get(section.id) ?? 0)}
 								<!-- The figure is the visible mark; speech gets the noun it counts,
 								     so the button announces "Publications 42 entries" rather than
 								     "Publications 42". The space lives inside the expression: as a

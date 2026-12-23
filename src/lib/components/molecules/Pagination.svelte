@@ -80,8 +80,7 @@
 				{:else}
 					<button
 						type="button"
-						class="page-btn"
-						class:page-btn--current={p === page}
+						class={['page-btn', { 'page-btn--current': p === page }]}
 						aria-current={p === page ? 'page' : undefined}
 						aria-label="Page {p}"
 						onclick={() => go(p)}

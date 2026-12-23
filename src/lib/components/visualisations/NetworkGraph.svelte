@@ -605,10 +605,10 @@ no two channels carry the same value.
 				<!-- Edges first: they sit under the discs. -->
 				<g class="edges" fill="none">
 					{#each layout?.edges ?? [] as edge (edge.kind + edge.source + edge.target)}
-						{@const a = nodeById.get(edge.source)}
-						{@const b = nodeById.get(edge.target)}
+						{const a = $derived(nodeById.get(edge.source))}
+						{const b = $derived(nodeById.get(edge.target))}
 						{#if a && b}
-							{@const dim = edgeDimmed(edge)}
+							{const dim = $derived(edgeDimmed(edge))}
 							<line
 								x1={a.x}
 								y1={a.y}
@@ -646,14 +646,13 @@ no two channels carry the same value.
 				     the canvas series it replaces could only be read via the list below. -->
 				<g class="nodes">
 					{#each layout?.nodes ?? [] as node (node.id)}
-						{@const dim = nodeDimmed(node.id)}
+						{const dim = $derived(nodeDimmed(node.id))}
 						<!-- A focusable graphic that reveals its description on focus is the
 						     documented SVG pattern, and it is the only keyboard path into the
 						     graph. role="button" would be a lie: nothing is activated. -->
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 						<g
-							class="node"
-							class:node--dim={dim}
+							class={['node', { 'node--dim': dim }]}
 							tabindex="0"
 							role="img"
 							aria-label="{node.id}: {node.weight} {node.weight === 1
@@ -725,8 +724,10 @@ no two channels carry the same value.
 				<span class="viz-legend-entry">
 					{#if entry.shape === 'circle' || entry.shape === 'square'}
 						<span
-							class="viz-legend-swatch"
-							class:viz-legend-swatch--round={entry.shape === 'circle'}
+							class={[
+								'viz-legend-swatch',
+								{ 'viz-legend-swatch--round': entry.shape === 'circle' }
+							]}
 							style="background-color: {entry.color}"
 						></span>
 					{:else}

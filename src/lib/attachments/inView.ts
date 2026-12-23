@@ -1,4 +1,5 @@
-import type { Action } from 'svelte/action';
+import { untrack } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
 
 /**
  * How far ahead of the viewport a heavy plate starts loading.
@@ -27,7 +28,7 @@ export const IN_VIEW_ROOT_MARGIN = '400px 0px';
  * (the publisher map is fourteen viewports down at 375px). Mounting them
  * eagerly spends the whole budget before the reader has seen anything.
  *
- * The action fires at most once and disconnects immediately, because these are
+ * The attachment fires at most once and disconnects immediately, because these are
  * imports, not animations: there is nothing to undo when the plate leaves the
  * viewport again, and re-firing would only re-enter a module the browser has
  * already cached.
@@ -35,42 +36,27 @@ export const IN_VIEW_ROOT_MARGIN = '400px 0px';
  * Where `IntersectionObserver` is missing the callback runs at once. That is
  * the honest fallback: the page then behaves exactly as it did before this gate
  * existed, rather than showing a note that will never resolve.
- *
- * Cleanup runs through the action's `destroy` lifecycle method — runes such as
- * `$effect` are unavailable in a plain `.ts` file and throw at runtime.
  */
-export const inView: Action<Element, (() => void) | undefined> = (node, callback) => {
-	let current = callback;
-	let fired = false;
-	let observer: IntersectionObserver | null = null;
+export function inView(callback: () => void): Attachment<Element> {
+	return (node) => {
+		// Untracked: a callback that ran at once would otherwise make the state it
+		// reads a dependency, and re-run the attachment when that state changes.
+		if (typeof IntersectionObserver === 'undefined') {
+			untrack(callback);
+			return;
+		}
 
-	function fire() {
-		if (fired) return;
-		fired = true;
-		observer?.disconnect();
-		observer = null;
-		current?.();
-	}
-
-	if (typeof IntersectionObserver === 'undefined') {
-		fire();
-	} else {
-		observer = new IntersectionObserver(
+		let fired = false;
+		const observer = new IntersectionObserver(
 			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) fire();
+				if (fired || !entries.some((entry) => entry.isIntersecting)) return;
+				fired = true;
+				observer.disconnect();
+				callback();
 			},
 			{ rootMargin: IN_VIEW_ROOT_MARGIN }
 		);
 		observer.observe(node);
-	}
-
-	return {
-		update(next: (() => void) | undefined) {
-			current = next;
-		},
-		destroy() {
-			observer?.disconnect();
-			observer = null;
-		}
+		return () => observer.disconnect();
 	};
-};
+}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { inView } from '#lib/actions/inView.ts';
+	import { inView } from '#lib/attachments/inView.ts';
 
 	/**
 	 * Shared chart container used by the visualisations pages.
@@ -77,7 +77,7 @@
 		class={wrapperClass}
 		style:height={fitsContent ? undefined : height}
 		style:max-height={fitsContent ? height : undefined}
-		use:inView={() => (revealed = true)}
+		{@attach inView(() => (revealed = true))}
 	>
 		{#if showChildren}
 			{@render children?.()}

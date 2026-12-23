@@ -415,7 +415,7 @@
 				<g transform="translate(0, {margin.top})">
 					<line x1="0" y1="0" x2={margin.left} y2="0" class="axis-line" />
 					{#each lanes as lane (lane.id)}
-						{@const lineCount = lane.keyLines.length}
+						{const lineCount = $derived(lane.keyLines.length)}
 						{#if lane.index > 0}
 							<line class="lane-rule" x1="0" y1={lane.top} x2={margin.left} y2={lane.top} />
 						{/if}
@@ -450,7 +450,7 @@
 					<g class="x-axis">
 						<line x1={-margin.left} y1="0" x2={innerWidth} y2="0" class="axis-line" />
 						{#each xTicks as tick (tick.getTime())}
-							{@const x = xScale(tick)}
+							{const x = $derived(xScale(tick))}
 							{#if x >= 0 && x <= innerWidth}
 								<g transform="translate({x}, 0)">
 									<line y1="0" y2="-6" class="tick-line" />
@@ -512,14 +512,17 @@
 					<!-- Records -->
 					<g class="marks">
 						{#each paintOrder as { mark, index } (`${mark.item.category}:${mark.item.id}:${index}`)}
-							{@const hitWidth = Math.max(TARGET_HALF * 2, mark.width)}
-							{@const hitX = mark.duration
-								? mark.x - Math.max(0, TARGET_HALF - mark.width / 2)
-								: mark.x - TARGET_HALF}
+							{const hitWidth = $derived(Math.max(TARGET_HALF * 2, mark.width))}
+							{const hitX = $derived(
+								mark.duration
+									? mark.x - Math.max(0, TARGET_HALF - mark.width / 2)
+									: mark.x - TARGET_HALF
+							)}
 							<g
-								class="mark"
-								class:selected={selectedIndex === index}
-								class:hovered={hoverIndex === index}
+								class={[
+									'mark',
+									{ selected: selectedIndex === index, hovered: hoverIndex === index }
+								]}
 								data-mark={index}
 								style="--_mark-colour: {mark.colour};"
 								role="button"

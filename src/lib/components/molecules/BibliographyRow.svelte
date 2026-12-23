@@ -228,8 +228,7 @@
 	</svg>{/snippet}
 
 <article
-	class="bib-row"
-	class:bib-row--featured={featured}
+	class={['bib-row', { 'bib-row--featured': featured }]}
 	style={plateAspect ? `--bib-plate-aspect: ${plateAspect};` : undefined}
 >
 	<div class="bib-year" aria-hidden={yearLabel == null ? 'true' : undefined}>
@@ -266,7 +265,7 @@
 	</div>
 
 	<div class="bib-body">
-		<p class="bib-kind" class:bib-kind--current={featured}>
+		<p class={['bib-kind', { 'bib-kind--current': featured }]}>
 			<span>{displayKind}</span>
 			{#if displayLanguage}
 				<span class="bib-kind-sep" aria-hidden="true">·</span>
@@ -290,8 +289,7 @@
 		     asks for h3 (see `headingLevel`). -->
 		<svelte:element
 			this={`h${headingLevel}`}
-			class="bib-title"
-			class:bib-title--italic={italicTitle}
+			class={['bib-title', { 'bib-title--italic': italicTitle }]}
 			lang={titleLang}
 		>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolve() -->
@@ -326,8 +324,7 @@
 				href={action.href}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="bib-action"
-				class:bib-action--primary={action.primary}
+				class={['bib-action', { 'bib-action--primary': action.primary }]}
 			>
 				{#if action.icon}
 					{@render glyph(action.icon, 'bib-action-icon')}

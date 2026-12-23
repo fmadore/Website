@@ -114,8 +114,7 @@
 					     index. `.chip--selected` is the idiom's own current state. -->
 					<a
 						href={way.href}
-						class="chip no-underline"
-						class:chip--selected={way.href === currentWay}
+						class={['chip no-underline', { 'chip--selected': way.href === currentWay }]}
 						aria-current={way.href === currentWay ? 'true' : undefined}
 					>
 						{way.label}

@@ -47,19 +47,22 @@ ordered list with every value in it, so it needs no separate data table.
 
 <ol class="year-columns" aria-label={label}>
 	{#each data as { year, value } (year)}
-		{@const forthcoming = isForthcoming(year)}
+		{const forthcoming = $derived(isForthcoming(year))}
 		<li
-			class="year-column"
-			class:year-column--current={year === accentYear && !forthcoming}
-			class:year-column--forthcoming={forthcoming}
+			class={[
+				'year-column',
+				{
+					'year-column--current': year === accentYear && !forthcoming,
+					'year-column--forthcoming': forthcoming
+				}
+			]}
 		>
 			<span class="year-column-year">
 				{year}{#if forthcoming}<span class="sr-only"> (forthcoming)</span>{/if}
 			</span>
 			<span class="year-column-track" aria-hidden="true">
 				<span
-					class="year-bar"
-					class:year-bar--current={year === accentYear && !forthcoming}
+					class={['year-bar', { 'year-bar--current': year === accentYear && !forthcoming }]}
 					style="--pct: {pct(value)}%"
 				></span>
 			</span>

@@ -46,7 +46,7 @@
 						{#each group.links as link (link.url)}
 							<!-- A `mailto:` hands off to a mail client; it opens no tab, so it
 							     takes neither the target nor the new-tab notice. -->
-							{@const isExternal = link.url.startsWith('http')}
+							{const isExternal = $derived(link.url.startsWith('http'))}
 							<li class="footer-link-item">
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- external link -->
 								<a

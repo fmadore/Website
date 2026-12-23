@@ -32,8 +32,7 @@ cuts it to its length (`projectDossier.ts`).
 		{#each types as { type, label, count } (type)}
 			<button
 				type="button"
-				class="chip"
-				class:chip--selected={selectedType === type}
+				class={['chip', { 'chip--selected': selectedType === type }]}
 				aria-pressed={selectedType === type}
 				data-count={count}
 				onclick={() => selectType(type)}

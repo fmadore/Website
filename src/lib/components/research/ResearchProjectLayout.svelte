@@ -147,7 +147,7 @@ co-director, programme or grant simply drop those rows.
 		<RelevantPublications projectName={project.projectName} {publications} />
 	{/if}
 	{#if hasTalks}
-		<div class="related-comms" class:related-comms--only={!hasPublications}>
+		<div class={['related-comms', { 'related-comms--only': !hasPublications }]}>
 			<RelevantItemsList
 				title="Related talks & events"
 				headingId="related-talks"

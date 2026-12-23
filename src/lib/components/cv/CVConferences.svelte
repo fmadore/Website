@@ -24,7 +24,7 @@
 			<h4>Panels organised</h4>
 			<div class="ledger ledger--tight ledger--ruled" data-cv-ledger>
 				{#each organizedPanels as comm (comm.id)}
-					{@const formattedAuthors = formatCVAuthorList(comm.authors)}
+					{const formattedAuthors = $derived(formatCVAuthorList(comm.authors))}
 					<CVEntry year={getYearFromISODate(comm.dateISO)}>
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: formatCVAuthorList output (bolds site author) over static data files -->
 						{#if formattedAuthors}{@html formattedAuthors}{terminalPeriod(formattedAuthors)}
@@ -50,7 +50,7 @@
 			<h4>Papers presented</h4>
 			<div class="ledger ledger--tight ledger--ruled" data-cv-ledger>
 				{#each presentedPapers as comm (comm.id)}
-					{@const formattedAuthors = formatCVAuthorList(comm.authors)}
+					{const formattedAuthors = $derived(formatCVAuthorList(comm.authors))}
 					<CVEntry year={getYearFromISODate(comm.dateISO)}>
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: formatCVAuthorList output (bolds site author) over static data files -->
 						{#if formattedAuthors}{@html formattedAuthors}{terminalPeriod(formattedAuthors)}
@@ -75,7 +75,7 @@
 			<h4>Posters presented</h4>
 			<div class="ledger ledger--tight ledger--ruled" data-cv-ledger>
 				{#each presentedPosters as comm (comm.id)}
-					{@const formattedAuthors = formatCVAuthorList(comm.authors)}
+					{const formattedAuthors = $derived(formatCVAuthorList(comm.authors))}
 					<CVEntry year={getYearFromISODate(comm.dateISO)}>
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: formatCVAuthorList output (bolds site author) over static data files -->
 						{#if formattedAuthors}{@html formattedAuthors}{terminalPeriod(formattedAuthors)}

@@ -216,7 +216,7 @@ so the plate states its figures rather than hiding them behind a hover.
 			>
 				<defs>
 					{#each series as s, i (s.key)}
-						{@const p = PATTERNS[i % PATTERNS.length]!}
+						{const p = $derived(PATTERNS[i % PATTERNS.length]!)}
 						<pattern
 							id={patternId(i)}
 							width={p.gap}
@@ -233,7 +233,7 @@ so the plate states its figures rather than hiding them behind a hover.
 				<!-- Value rules: hairlines at each tick, the zero rule in ink. -->
 				<g class="stack-axis" font-family={colors.fontFamily} font-size={fontSize}>
 					{#each axis.ticks as tick (tick)}
-						{@const y = yOf(tick)}
+						{const y = $derived(yOf(tick))}
 						<line
 							x1={plot.x}
 							x2={plot.x + plot.width}
@@ -259,10 +259,10 @@ so the plate states its figures rather than hiding them behind a hover.
 				     stack reading as blocks; forthcoming years are outlined. -->
 				<g class="stack-columns">
 					{#each columns as column, i (column.year)}
-						<g class="stack-column" class:stack-column--dim={active !== null && active !== i}>
+						<g class={['stack-column', { 'stack-column--dim': active !== null && active !== i }]}>
 							{#each column.segments as segment (segment.key)}
-								{@const top = yOf(segment.end)}
-								{@const h = Math.max(0.5, yOf(segment.start) - top - 1)}
+								{const top = $derived(yOf(segment.end))}
+								{const h = $derived(Math.max(0.5, yOf(segment.start) - top - 1))}
 								{#if column.forthcoming}
 									<rect
 										x={xOf(i) + 0.5}

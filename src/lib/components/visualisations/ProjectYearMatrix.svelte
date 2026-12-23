@@ -61,7 +61,7 @@ titles is gone with it: a figure's link opens those titles instead.
 			<tr>
 				<th scope="col" class="count-key matrix-key-col">Project</th>
 				{#each matrix.years as year (year)}
-					<th scope="col" class="matrix-year" class:forthcoming={year > buildYear}>
+					<th scope="col" class={['matrix-year', { forthcoming: year > buildYear }]}>
 						{year}{#if year > buildYear}<span class="sr-only"> (forthcoming)</span>{/if}
 					</th>
 				{/each}
@@ -82,8 +82,8 @@ titles is gone with it: a figure's link opens those titles instead.
 						<span class="matrix-period">{periodLabel(entry.period)}</span>
 					</th>
 					{#each cells as { year, items, inPeriod } (year)}
-						{@const n = items.length}
-						<td class="matrix-cell" class:in-period={inPeriod}>
+						{const n = $derived(items.length)}
+						<td class={['matrix-cell', { 'in-period': inPeriod }]}>
 							{#if n === 0}
 								<span class="sr-only">0</span>
 							{:else}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
-import { urlFilterSync } from '../src/lib/actions/urlFilterSync.svelte';
+import { urlFilterSync } from '../src/lib/attachments/urlFilterSync.svelte';
 import { page } from './app-state.svelte';
 import { replaced } from './app-navigation';
 import { createSystem, ids, PROJECT } from './filterFixture';
@@ -46,10 +46,10 @@ function mount(path: string, arrive: () => void = () => at(path)) {
 		}
 	};
 	stop = $effect.root(() => {
-		urlFilterSync({} as HTMLElement, {
+		urlFilterSync({
 			system,
 			search
-		});
+		})({} as HTMLElement);
 	});
 	flushSync();
 	return { system, search };
@@ -206,11 +206,11 @@ function mountWithSort(path: string, arrive: () => void = () => at(path)) {
 		fallback: 'date'
 	};
 	stop = $effect.root(() => {
-		urlFilterSync({} as HTMLElement, {
+		urlFilterSync({
 			system,
 			search: system.search,
 			sort
-		});
+		})({} as HTMLElement);
 	});
 	flushSync();
 	return { system, sort };

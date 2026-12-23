@@ -116,7 +116,7 @@
 	</span>
 {/snippet}
 
-<figure class="deck-embed" class:is-active={activated} class:has-poster={Boolean(posterSrc)}>
+<figure class={['deck-embed', { 'is-active': activated, 'has-poster': Boolean(posterSrc) }]}>
 	<div class="deck-chrome">
 		<span class="deck-chrome-host">
 			<Icon icon="lucide:presentation" width="13" height="13" aria-hidden="true" />

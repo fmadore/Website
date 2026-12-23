@@ -6,7 +6,7 @@
  * `activeFilters` is deep `$state`, `filteredItems` / `counts` are `$derived`.
  * Consumers read properties directly — no `$` store prefix, no
  * `as unknown as` casts — and pass `activeFilters` straight to the
- * `urlFilterSync` action (its deep reactivity is what the action tracks).
+ * `urlFilterSync` attachment (its deep reactivity is what that tracks).
  *
  * Each page declares the dimensions it offers (`EntityDimension`: key, URL
  * parameter, heading, vocabulary, match and count, placement), so a facet is
@@ -152,7 +152,7 @@ export class EntityFilterSystem<TItem, K extends string = string> {
 	/** Accessor pair in the shape the `urlFilterSync` action takes for `q`. */
 	readonly search: { value: string };
 
-	/** The dimensions as the `urlFilterSync` action reads and writes them. */
+	/** The dimensions as the `urlFilterSync` attachment reads and writes them. */
 	readonly urlDimensions: readonly UrlFilterDimension[];
 
 	constructor(config: EntityFilterConfig<TItem, K>) {

@@ -50,7 +50,7 @@ DOI would break the link.
 			{#each rows as row (row.key)}
 				<div class="meta-row">
 					<dt class="meta-key">{row.key}</dt>
-					<dd class="meta-value" class:meta-value--accent={row.accent}>
+					<dd class={['meta-value', { 'meta-value--accent': row.accent }]}>
 						{#if row.href && row.external}
 							<ExternalLink href={row.href} class="meta-link" glyph>
 								{#if row.icon}<Icon

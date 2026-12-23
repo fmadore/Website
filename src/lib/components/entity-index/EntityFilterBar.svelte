@@ -132,7 +132,7 @@
 		     the thing being filtered is named on the container instead of being
 		     smuggled into each chip's `aria-label`. -->
 		{#if primary}
-			{@const key = primary.key}
+			{const key = $derived(primary.key)}
 			<div class="chip-row type-chips" role="group" aria-label={primary.label}>
 				<!-- "All" prints what clearing this row returns, not the corpus total:
 				     under another active facet the two differ, and the chip would be
@@ -140,8 +140,7 @@
 				     for the language row. -->
 				<button
 					type="button"
-					class="chip"
-					class:chip--selected={af[key].length === 0}
+					class={['chip', { 'chip--selected': af[key].length === 0 }]}
 					aria-pressed={af[key].length === 0}
 					data-count={filters.totals[key]}
 					onclick={() => filters.setValues(key, [])}
@@ -151,8 +150,7 @@
 				{#each primaryOptions as type (type)}
 					<button
 						type="button"
-						class="chip"
-						class:chip--selected={af[key].includes(type)}
+						class={['chip', { 'chip--selected': af[key].includes(type) }]}
 						aria-pressed={af[key].includes(type)}
 						data-count={filters.counts[key][type] ?? 0}
 						onclick={() => filters.toggle(key, type)}
@@ -182,13 +180,12 @@
 		     same chips, not its own row of underlined options. The visible label
 		     keeps it apart from the type row above, which also opens on "All N". -->
 		{#if secondary}
-			{@const key = secondary.key}
+			{const key = $derived(secondary.key)}
 			<div class="chip-row language-chips" role="group" aria-label={secondary.label}>
 				<span class="filter-group-label">{secondary.label}:</span>
 				<button
 					type="button"
-					class="chip"
-					class:chip--selected={af[key].length === 0}
+					class={['chip', { 'chip--selected': af[key].length === 0 }]}
 					aria-pressed={af[key].length === 0}
 					data-count={filters.totals[key]}
 					onclick={() => filters.setValues(key, [])}
@@ -198,8 +195,7 @@
 				{#each secondary.options as lang (lang)}
 					<button
 						type="button"
-						class="chip"
-						class:chip--selected={af[key].includes(lang)}
+						class={['chip', { 'chip--selected': af[key].includes(lang) }]}
 						aria-pressed={af[key].includes(lang)}
 						data-count={filters.counts[key][lang] ?? 0}
 						onclick={() => filters.toggle(key, lang)}
@@ -212,13 +208,12 @@
 		{/if}
 
 		{#each toggles as dimension (dimension.key)}
-			{@const key = dimension.key}
+			{const key = $derived(dimension.key)}
 			<div class="chip-row toggle-chips" role="group" aria-label={dimension.label}>
 				{#each dimension.options as value (value)}
 					<button
 						type="button"
-						class="chip"
-						class:chip--selected={af[key].includes(value)}
+						class={['chip', { 'chip--selected': af[key].includes(value) }]}
 						aria-pressed={af[key].includes(value)}
 						data-count={filters.counts[key][value] ?? 0}
 						onclick={() => filters.toggle(key, value)}
@@ -247,8 +242,7 @@
 					{#if i > 0}<span class="sort-sep" aria-hidden="true">·</span>{/if}
 					<button
 						type="button"
-						class="sort-opt"
-						class:sort-opt--active={activeSort === option.value}
+						class={['sort-opt', { 'sort-opt--active': activeSort === option.value }]}
 						aria-pressed={activeSort === option.value}
 						onclick={() => (activeSort = option.value)}
 					>

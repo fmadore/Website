@@ -11,7 +11,7 @@ Callers provide the mark position; the shared action contains the measured box.
 -->
 <script lang="ts">
 	import '#styles/components/network-viz.css';
-	import { viewportTooltip } from '#lib/actions/viewportTooltip.ts';
+	import { viewportTooltip } from '#lib/attachments/viewportTooltip.ts';
 
 	export interface TooltipContent {
 		title: string;
@@ -33,7 +33,7 @@ Callers provide the mark position; the shared action contains the measured box.
 	} = $props();
 </script>
 
-<div class="viz-tooltip" role="tooltip" use:viewportTooltip={{ x, y, maxWidth: 280 }}>
+<div class="viz-tooltip" role="tooltip" {@attach viewportTooltip(() => ({ x, y, maxWidth: 280 }))}>
 	<strong>{content.title}</strong>
 	{#if content.meta}
 		<em>{content.meta}</em>

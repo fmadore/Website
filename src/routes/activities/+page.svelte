@@ -17,7 +17,7 @@
 		needsFacetCombobox,
 		visibleFacetOptions
 	} from '#lib/components/entity-index/facetSearch.ts';
-	import { urlFilterSync } from '#lib/actions/urlFilterSync.svelte.ts';
+	import { urlFilterSync } from '#lib/attachments/urlFilterSync.svelte.ts';
 	import { createFacetCollapsible } from '#lib/utils/facetDisclosure.svelte.ts';
 	import { ACTIVITY_TYPE_BADGE_LABELS } from '#lib/utils/typeUtils.ts';
 	import { formatShortDateMono } from '#lib/utils/date-formatter.ts';
@@ -156,7 +156,10 @@
 	pageType="CollectionPage"
 />
 
-<div class="py-8" use:urlFilterSync={{ system: filters, search: filters.search, years: false }}>
+<div
+	class="py-8"
+	{@attach urlFilterSync({ system: filters, search: filters.search, years: false })}
+>
 	<div class="activities-page">
 		<!-- HERO — mono log eyebrow (tally + span), Archivo masthead, serif
 		     standfirst, all opened by the 4px rule the two sibling indexes open on.
@@ -191,26 +194,29 @@
 			<!-- ASIDE — browse-by-year meter, type chips, tag facet. -->
 			<aside
 				id={FACET_ASIDE_ID}
-				class="activities-aside activities-aside--collapsible"
-				class:activities-aside--open={facetsOpen}
+				class={[
+					'activities-aside activities-aside--collapsible',
+					{ 'activities-aside--open': facetsOpen }
+				]}
 			>
 				<section class="aside-block">
 					<h2 class="aside-title">Years</h2>
 					<ul class="year-meter">
 						{#each yearsDesc as year (year)}
-							{@const count = countForYear(year)}
+							{const count = $derived(countForYear(year))}
 							<li>
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolve() -->
 								<a
 									class="year-meter-row"
 									href={resolve('/activities/year/[year]', { year: String(year) })}
 								>
-									<span class="year-meter-key" class:year-meter-key--current={year === newestYear}>
+									<span
+										class={['year-meter-key', { 'year-meter-key--current': year === newestYear }]}
+									>
 										{year}
 									</span>
 									<span
-										class="hbar"
-										class:hbar--current={year === newestYear}
+										class={['hbar', { 'hbar--current': year === newestYear }]}
 										style="--pct: {(count / maxYearCount) * 100}%"
 										aria-hidden="true"
 									></span>
@@ -231,8 +237,7 @@
 						<div class="chip-row aside-tags" role="group" aria-labelledby="activities-types-head">
 							<button
 								type="button"
-								class="chip"
-								class:chip--selected={af.types.length === 0}
+								class={['chip', { 'chip--selected': af.types.length === 0 }]}
 								aria-pressed={af.types.length === 0}
 								onclick={() => filters.setValues('types', [])}
 							>
@@ -241,8 +246,7 @@
 							{#each typeOptions as type (type)}
 								<button
 									type="button"
-									class="chip"
-									class:chip--selected={af.types.includes(type)}
+									class={['chip', { 'chip--selected': af.types.includes(type) }]}
 									aria-pressed={af.types.includes(type)}
 									onclick={() => filters.toggle('types', type)}
 								>
@@ -260,8 +264,7 @@
 						<div class="chip-row aside-tags" role="group" aria-labelledby="activities-tags-head">
 							<button
 								type="button"
-								class="chip"
-								class:chip--selected={af.tags.length === 0}
+								class={['chip', { 'chip--selected': af.tags.length === 0 }]}
 								aria-pressed={af.tags.length === 0}
 								onclick={() => filters.setValues('tags', [])}
 							>
@@ -270,8 +273,7 @@
 							{#each visibleTags as tag (tag)}
 								<button
 									type="button"
-									class="chip"
-									class:chip--selected={af.tags.includes(tag)}
+									class={['chip', { 'chip--selected': af.tags.includes(tag) }]}
 									aria-pressed={af.tags.includes(tag)}
 									onclick={() => filters.toggle('tags', tag)}
 								>

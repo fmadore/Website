@@ -2,7 +2,7 @@ import { page } from '$app/state';
 import { replaceState } from '$app/navigation';
 import { browser } from '$app/env';
 import { untrack } from 'svelte';
-import type { Action } from 'svelte/action';
+import type { Attachment } from 'svelte/attachments';
 import {
 	serializeFiltersToQuery,
 	parseDimensionParam,
@@ -17,7 +17,7 @@ import {
 import type { YearRange } from '#lib/types/index.ts';
 
 /**
- * What the action needs of a filter system (`EntityFilterSystem` is one): its
+ * What the attachment needs of a filter system (`EntityFilterSystem` is one): its
  * reactive state, its dimensions as the URL names them, and the two ways a URL
  * writes back into it.
  */
@@ -31,7 +31,7 @@ export interface UrlSyncableSystem {
 
 /**
  * Read/write access to a page's free-text search box. It is page-local state
- * rather than part of the filter system, so the action takes an accessor pair
+ * rather than part of the filter system, so the attachment takes an accessor pair
  * whose getter is read inside the effects (which is what makes it tracked).
  */
 export interface SearchTermAccessor {
@@ -67,17 +67,22 @@ interface UrlFilterSyncParams {
 }
 
 /**
- * Svelte Action to synchronize filter state with URL query parameters.
+ * Attachment to synchronize filter state with URL query parameters.
  * Modernized for Svelte 5 using $effect() and $app/state. The pure
  * serialization/parsing logic lives in `#lib/utils/filterSerialization`.
  *
  * @example
  * ```svelte
- * <div use:urlFilterSync={{ system: filters, search: filters.search }}>
+ * <div {@attach urlFilterSync({ system: filters, search: filters.search })}>
  * ```
  */
-export const urlFilterSync: Action<HTMLElement, UrlFilterSyncParams> = (node, params) => {
-	const { system, search, sort, years = true } = params;
+export function urlFilterSync(params: UrlFilterSyncParams): Attachment {
+	// Untracked, so that only the two effects inside follow the state they read
+	// and the attachment itself never re-runs.
+	return () => untrack(() => syncFiltersWithUrl(params));
+}
+
+function syncFiltersWithUrl({ system, search, sort, years = true }: UrlFilterSyncParams) {
 	const filters = system.activeFilters;
 	let initialUrlApplied = false;
 	let lastFiltersString = '';
@@ -213,4 +218,4 @@ export const urlFilterSync: Action<HTMLElement, UrlFilterSyncParams> = (node, pa
 		}
 		initialUrlApplied = true;
 	}
-};
+}

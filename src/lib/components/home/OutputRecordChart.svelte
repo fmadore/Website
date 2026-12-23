@@ -63,14 +63,17 @@
 			<div class="output-bars output-bars--up" aria-hidden="true">
 				{#each record.years as row (row.year)}
 					<span
-						class="output-col"
-						class:output-col--current={row.year === currentYear}
-						class:output-col--forthcoming={row.year > currentYear}
+						class={[
+							'output-col',
+							{
+								'output-col--current': row.year === currentYear,
+								'output-col--forthcoming': row.year > currentYear
+							}
+						]}
 					>
 						<span class="output-value">{row.publications || ''}</span>
 						<span
-							class="output-bar"
-							class:output-bar--empty={row.publications === 0}
+							class={['output-bar', { 'output-bar--empty': row.publications === 0 }]}
 							style="--n: {row.publications}"
 						></span>
 					</span>
@@ -80,7 +83,7 @@
 			<span class="output-axis-key" aria-hidden="true"></span>
 			<div class="output-years" aria-hidden="true">
 				{#each record.years as row (row.year)}
-					<span class:output-year--current={row.year === currentYear}>{row.year}</span>
+					<span class={{ 'output-year--current': row.year === currentYear }}>{row.year}</span>
 				{/each}
 			</div>
 
@@ -91,13 +94,16 @@
 			<div class="output-bars output-bars--down" aria-hidden="true">
 				{#each record.years as row (row.year)}
 					<span
-						class="output-col"
-						class:output-col--current={row.year === currentYear}
-						class:output-col--forthcoming={row.year > currentYear}
+						class={[
+							'output-col',
+							{
+								'output-col--current': row.year === currentYear,
+								'output-col--forthcoming': row.year > currentYear
+							}
+						]}
 					>
 						<span
-							class="output-bar"
-							class:output-bar--empty={row.talks === 0}
+							class={['output-bar', { 'output-bar--empty': row.talks === 0 }]}
 							style="--n: {row.talks}"
 						></span>
 						<span class="output-value">{row.talks || ''}</span>

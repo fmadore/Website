@@ -29,8 +29,8 @@
 	load-bearing and ride alongside the idiom classes: the PDF generator reads
 	them to reconstruct each entry, and the print stylesheet keys off them.
 -->
-<div class="ledger-row cv-entry" class:cv-entry--wide={wide}>
-	<div class="ledger-key cv-entry-year" class:cv-entry-year--current={current}>
+<div class={['ledger-row cv-entry', { 'cv-entry--wide': wide }]}>
+	<div class={['ledger-key cv-entry-year', { 'cv-entry-year--current': current }]}>
 		{year}
 	</div>
 	<div class="cv-entry-content">

@@ -45,7 +45,7 @@
 	<div class="dataset-toggle" role="group" aria-label="Map dataset">
 		<button
 			type="button"
-			class:active={dataset === 'locations'}
+			class={{ active: dataset === 'locations' }}
 			aria-pressed={dataset === 'locations'}
 			onclick={() => (dataset = 'locations')}
 		>
@@ -53,7 +53,7 @@
 		</button>
 		<button
 			type="button"
-			class:active={dataset === 'collaborators'}
+			class={{ active: dataset === 'collaborators' }}
 			aria-pressed={dataset === 'collaborators'}
 			onclick={() => (dataset = 'collaborators')}
 		>

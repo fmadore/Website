@@ -193,21 +193,25 @@
 			<!-- Populated only while open: the closed list is an empty box the
 			     field can keep pointing `aria-controls` at, not 95 hidden rows. -->
 			{#each rows as option, index (option)}
-				{@const on = selected.includes(option)}
+				{const on = $derived(selected.includes(option))}
 				<!-- No key handler on the row by design: the input owns the keyboard
 				     for the whole widget, which is exactly what the APG pattern's
 				     `aria-activedescendant` is for. -->
 				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<li
 					id={optionId(index)}
-					class="facet-combobox-option"
-					class:facet-combobox-option--virtual={index === activeIndex}
+					class={[
+						'facet-combobox-option',
+						{ 'facet-combobox-option--virtual': index === activeIndex }
+					]}
 					role="option"
 					aria-selected={on}
 					onmousedown={(event) => event.preventDefault()}
 					onclick={() => pick(option)}
 				>
-					<span class="facet-combobox-mark" class:facet-combobox-mark--on={on} aria-hidden="true"
+					<span
+						class={['facet-combobox-mark', { 'facet-combobox-mark--on': on }]}
+						aria-hidden="true"
 					></span>
 					<span class="facet-combobox-name">{typesetQuotes(labelOf(option))}</span>
 					<span class="facet-combobox-count">{counts[option] ?? 0}</span>
