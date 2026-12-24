@@ -118,7 +118,7 @@
 				"brace-expansion": "^1.1.22"
 			}
 		},
-		"hono": "^4.12.34",
+		"hono": "^4.13.28",
 		"protocol-buffers-schema": "^3.6.1",
 		"compression": "^1.8.2"
 	},
