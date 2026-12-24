@@ -467,11 +467,13 @@ Run `npm run format` before committing. CI enforces Prettier + ESLint via `npm r
 `csp` in the `sveltekit()` options of `vite.config.ts` (hash mode), written by Kit as a `<meta>` on
 every prerendered page — GitHub Pages sets no headers, so `frame-ancestors`
 cannot be set. `script-src` has no `'unsafe-inline'`: Kit hashes its own
-bootstrap, the config hashes `app.html`'s inline scripts from the file, and
-`'unsafe-hashes'` admits exactly Svelte's `this.__e=event` load/error replay
-handler. A new inline script or handler anywhere is therefore blocked, and the
-E2E fixture fails any test whose page reports a CSP violation. A new external
-origin (an embed, an API) needs its host added to the matching directive.
+bootstrap and the config hashes `app.html`'s inline scripts from the file. A new
+inline script or handler anywhere is therefore blocked, and the E2E fixture fails
+any test whose page reports a CSP violation. That includes the
+`this.__e=event` attribute Svelte prerenders for an `onload`, an `onerror`, a
+`use:` action or a spread on an `<img>` or `<iframe>`: listen from an attachment
+instead, as `plateFallback` does. A new external origin (an embed, an API) needs
+its host added to the matching directive.
 
 ### WebMCP
 

@@ -471,6 +471,8 @@ test('the Content Security Policy allows no inline script but hashed ones', asyn
 		.split(';')
 		.find((directive) => directive.trim().startsWith('script-src'));
 	expect(scriptSrc).not.toContain("'unsafe-inline'");
+	// Nor an inline event handler, which is what 'unsafe-hashes' would admit.
+	expect(scriptSrc).not.toContain("'unsafe-hashes'");
 	expect(scriptSrc).toMatch(/'sha256-[^']+'/);
 	// The theme bootstrap is inline, so it only runs if its hash is in the policy.
 	await page.goto('/');

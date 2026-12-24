@@ -92,16 +92,6 @@ const templateScriptHashes = [
 ].map(([, body = '']) => `sha256-${createHash('sha256').update(body).digest('base64')}` as const);
 
 /**
- * Svelte's server renderer writes `onload="this.__e=event"` and
- * `onerror="this.__e=event"` on elements with load/error handlers (images,
- * here), so an event that fires before hydration is replayed to the handler.
- * A hash only covers an inline event-handler attribute under 'unsafe-hashes',
- * which then allows exactly the handlers whose hash is listed — this one.
- */
-const svelteEventReplayHash =
-	`sha256-${createHash('sha256').update('this.__e=event').digest('base64')}` as const;
-
-/**
  * jsPDF's optional dependencies, which it reaches only through `import()`:
  * `html2canvas` and `dompurify` for `doc.html()`, `canvg` (with its core-js
  * polyfills) for `addSvgAsImage()`. The PDF generators call neither, but a
@@ -202,9 +192,7 @@ export default defineConfig({
 						'self',
 						'https://*.googletagmanager.com',
 						'https://*.google-analytics.com',
-						...templateScriptHashes,
-						'unsafe-hashes',
-						svelteEventReplayHash
+						...templateScriptHashes
 					],
 					'style-src': ['self', 'unsafe-inline'],
 					'font-src': ['self'],
