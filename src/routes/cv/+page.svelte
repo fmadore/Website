@@ -46,17 +46,17 @@
 	pageType="ProfilePage"
 />
 
-<!-- The contents control is `position: fixed`, so its place in the document is
-     purely a tab-order decision: rendered after `#cv-content` it was stop 128 of
-     142, reachable only after every one of the sheet's 116 links. A control whose
-     whole job is to skip a 23,000px document belongs before the document. -->
-<CVTableOfContents />
-
 <!-- The DOI and Publons marks, defined once for every `<use>` on the sheet.
      Outside #cv-content, which the PDF generator walks. -->
 <CVGlyphs />
 
 <div id="cv-content" class="cv-container p-8">
+	<!-- The contents control hangs on the sheet's edge, so its place in the
+	     document is purely a tab-order decision: rendered after the sheet it was
+	     stop 128 of 142, reachable only after every one of its 116 links. A
+	     control whose whole job is to skip a 23,000px document comes first. -->
+	<CVTableOfContents />
+
 	<!-- Action Buttons - positioned in top right corner of CV.
 	     The primary (Download PDF) is first in the DOM so that the stacked phone
 	     order leads with it; `row-reverse` from --md restores the desktop reading

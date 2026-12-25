@@ -110,6 +110,34 @@ test('a section chosen from the CV contents takes keyboard focus', async ({ page
 	await expect(page.locator('#cv-awards h3').first()).toBeFocused();
 });
 
+test('the CV’s contents tab covers no date, and no line of the footer', async ({ page }) => {
+	await page.goto('/cv');
+	await ready(page);
+	const tab = page.getByRole('button', { name: 'Table of contents' });
+	const date = page.locator('#cv-content .cv-entry-year').first();
+	for (const width of [1440, 1280, 1024, 768, 390]) {
+		await page.setViewportSize({ width, height: 720 });
+		await page.evaluate(() => window.scrollTo(0, 2000));
+		await expect(tab).toBeInViewport({ ratio: 1 });
+		const at = (await tab.boundingBox())!;
+		// The text, not its box, which on a phone is as wide as the line.
+		const dates = await date.evaluate((el) => {
+			const text = document.createRange();
+			text.selectNodeContents(el);
+			const { left, right } = text.getBoundingClientRect();
+			return { left, right };
+		});
+		expect(
+			at.x + at.width <= dates.left || at.x >= dates.right,
+			`${width}px: clear of the dates`
+		).toBe(true);
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		const end = (await tab.boundingBox())!;
+		const footer = (await page.locator('.site-footer').boundingBox())!;
+		expect(end.y + end.height, `${width}px: above the footer`).toBeLessThanOrEqual(footer.y);
+	}
+});
+
 test('clearing the years keeps keyboard focus in the filters', async ({ page }) => {
 	await page.goto('/publications?year_min=2020&year_max=2022');
 	await ready(page);

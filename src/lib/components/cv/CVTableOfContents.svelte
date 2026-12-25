@@ -139,102 +139,120 @@
 
 <svelte:window onkeydown={handleKeydown} onclick={handleClickOutside} />
 
-<div class="cv-toc">
-	<button
-		bind:this={fabEl}
-		class={['cv-toc-fab', { open: isOpen }]}
-		onclick={(e: MouseEvent) => {
-			e.stopPropagation();
-			isOpen = !isOpen;
-		}}
-		aria-expanded={isOpen}
-		aria-label="Table of contents"
-		type="button"
-	>
-		{#if isOpen}
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				width="22"
-				height="22"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<line x1="18" y1="6" x2="6" y2="18" />
-				<line x1="6" y1="6" x2="18" y2="18" />
-			</svg>
-		{:else}
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				width="22"
-				height="22"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<line x1="3" y1="6" x2="21" y2="6" />
-				<line x1="3" y1="12" x2="15" y2="12" />
-				<line x1="3" y1="18" x2="9" y2="18" />
-			</svg>
-		{/if}
-	</button>
+<div class="cv-toc-track">
+	<div class="cv-toc">
+		<button
+			bind:this={fabEl}
+			class={['cv-toc-fab', { open: isOpen }]}
+			onclick={(e: MouseEvent) => {
+				e.stopPropagation();
+				isOpen = !isOpen;
+			}}
+			aria-expanded={isOpen}
+			aria-label="Table of contents"
+			type="button"
+		>
+			{#if isOpen}
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="22"
+					height="22"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<line x1="18" y1="6" x2="6" y2="18" />
+					<line x1="6" y1="6" x2="18" y2="18" />
+				</svg>
+			{:else}
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="22"
+					height="22"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<line x1="3" y1="6" x2="21" y2="6" />
+					<line x1="3" y1="12" x2="15" y2="12" />
+					<line x1="3" y1="18" x2="9" y2="18" />
+				</svg>
+			{/if}
+		</button>
 
-	{#if isOpen}
-		<nav class="cv-toc-panel" aria-label="CV table of contents">
-			<p class="cv-toc-title">Contents</p>
-			<ul class="cv-toc-list">
-				{#each visibleSections as section (section.id)}
-					<li>
-						<button
-							class={['cv-toc-link', { active: activeId === section.id }]}
-							onclick={() => scrollTo(section.id)}
-							aria-current={activeId === section.id ? 'true' : undefined}
-						>
-							<span class="cv-toc-label">{section.label}</span>
-							{#if entryCounts.get(section.id)}
-								{const count = $derived(entryCounts.get(section.id) ?? 0)}
-								<!-- The figure is the visible mark; speech gets the noun it counts,
-								     so the button announces "Publications 42 entries" rather than
-								     "Publications 42". The space lives inside the expression: as a
-								     literal before `{count === 1 …}` Svelte trimmed it at compile
-								     time and the accessible name read "Publications 42entries". -->
-								<span class="cv-toc-count">
-									{count}<span class="sr-only">{count === 1 ? ' entry' : ' entries'}</span>
-								</span>
-							{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
-		</nav>
-	{/if}
+		{#if isOpen}
+			<nav class="cv-toc-panel" aria-label="CV table of contents">
+				<p class="cv-toc-title">Contents</p>
+				<ul class="cv-toc-list">
+					{#each visibleSections as section (section.id)}
+						<li>
+							<button
+								class={['cv-toc-link', { active: activeId === section.id }]}
+								onclick={() => scrollTo(section.id)}
+								aria-current={activeId === section.id ? 'true' : undefined}
+							>
+								<span class="cv-toc-label">{section.label}</span>
+								{#if entryCounts.get(section.id)}
+									{const count = $derived(entryCounts.get(section.id) ?? 0)}
+									<!-- The figure is the visible mark; speech gets the noun it counts,
+									     so the button announces "Publications 42 entries" rather than
+									     "Publications 42". The space lives inside the expression: as a
+									     literal before `{count === 1 …}` Svelte trimmed it at compile
+									     time and the accessible name read "Publications 42entries". -->
+									<span class="cv-toc-count">
+										{count}<span class="sr-only">{count === 1 ? ' entry' : ' entries'}</span>
+									</span>
+								{/if}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+		{/if}
+	</div>
 </div>
 
 <style>
-	/* ===================== CONTAINER ===================== */
-	.cv-toc {
-		position: fixed;
+	/* ===================== CONTAINER =====================
+	 * A tab on the edge of the sheet. Its track is as tall as the sheet, so the
+	 * tab keeps to the foot of the window while the sheet is on screen and leaves
+	 * with it: fixed to the window, it ended on a line of the footer. It lies
+	 * across the frame and stops short of the first column, the dates. */
+	.cv-toc-track {
+		position: absolute;
+		top: 0;
 		bottom: var(--space-6);
-		left: var(--space-6);
+		left: calc(-1 * var(--space-4));
 		z-index: var(--z-fixed);
+		display: flex;
+		align-items: flex-end;
+		pointer-events: none;
 	}
 
-	/* From --xl it stands in the page's margin. Narrower than that there is no
-	 * margin, and at the left it covered what each row opens on: the contact
-	 * marks, the dates. It stacks above "Top" at the right, over line ends. */
-	@media (--xl-down) {
-		.cv-toc {
-			right: var(--space-md);
-			bottom: calc(var(--space-lg) + var(--space-11) + var(--space-2));
+	.cv-toc {
+		position: sticky;
+		bottom: var(--space-6);
+		pointer-events: auto;
+	}
+
+	/* A phone's sheet has no frame and no padding, and at the left the tab lay on
+	 * the dates. It stacks above "Top" at the right, over line ends. */
+	@media (--sm-down) {
+		.cv-toc-track {
+			right: 0;
 			left: auto;
+		}
+
+		.cv-toc {
+			bottom: calc(var(--space-lg) + var(--space-11) + var(--space-2));
 		}
 	}
 
@@ -243,8 +261,8 @@
 	 * material-design fab. Paper text on ink; inverts to a quiet outline when
 	 * open. */
 	.cv-toc-fab {
-		width: var(--space-12);
-		height: var(--space-12);
+		width: var(--space-10);
+		height: var(--space-10);
 		border: var(--border-width-thin) solid var(--color-primary);
 		display: flex;
 		align-items: center;
@@ -279,20 +297,25 @@
 	 * glass or shadow. A slip of index-card stock pinned over the page. */
 	.cv-toc-panel {
 		position: absolute;
-		bottom: calc(var(--space-12) + var(--space-2));
+		bottom: calc(100% + var(--space-2));
 		left: 0;
-		width: 15rem;
-		max-height: 60vh;
+		/* Its longest label on one line, and all the height there is between the
+		 * masthead and the tab: the eighteen sections show at once on a laptop. */
+		width: 19rem;
+		max-height: calc(100vh - var(--space-32) - var(--space-8));
+		max-height: calc(100dvh - var(--space-32) - var(--space-8));
 		overflow-y: auto;
 		padding: var(--space-3);
 		background: var(--color-surface-elevated);
 		border: var(--border-width-thin) solid var(--color-border-dark);
 	}
 
-	@media (--xl-down) {
+	@media (--sm-down) {
 		.cv-toc-panel {
 			right: 0;
 			left: auto;
+			max-height: calc(100vh - var(--space-32) - var(--space-20));
+			max-height: calc(100dvh - var(--space-32) - var(--space-20));
 		}
 	}
 
@@ -399,6 +422,11 @@
 	/* Coarse pointers get the 44px standing minimum: these are 20px mono caps
 	 * stacked a pixel apart, which is the tightest target list on the site. */
 	@media (--touch) {
+		.cv-toc-fab {
+			width: var(--space-11);
+			height: var(--space-11);
+		}
+
 		.cv-toc-link {
 			min-height: var(--space-11);
 			align-items: center;
@@ -407,7 +435,7 @@
 
 	/* ===================== PRINT & A11Y ===================== */
 	@media print {
-		.cv-toc {
+		.cv-toc-track {
 			display: none !important;
 		}
 	}
