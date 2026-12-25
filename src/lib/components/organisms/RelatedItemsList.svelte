@@ -41,6 +41,11 @@ filtered here. Rows render at once — no entrance transition (the motion rule).
 
 	let { items, title, headingId, baseItemUrl, viewAllUrl, project }: Props = $props();
 
+	// A publication hangs a year or "Forthcoming", on the key column "Cited by"
+	// sets above it; a talk hangs its full date, which needs a wider one to stay
+	// on a line.
+	const keyWidth = $derived(items.some((item) => item.date?.includes(' ')) ? '11.5rem' : '7.5rem');
+
 	const viewAllLink = $derived(
 		viewAllUrl && project ? `${viewAllUrl}?project=${encodeURIComponent(project)}` : viewAllUrl
 	);
@@ -51,7 +56,10 @@ filtered here. Rows render at once — no entrance transition (the motion rule).
 		<div class="section-head">
 			<h2 id={headingId} class="section-title">{title}</h2>
 		</div>
-		<ul class="ledger ledger--ruled related-ledger">
+		<ul
+			class="ledger ledger--ruled ledger--works related-ledger"
+			style="--ledger-key-w: {keyWidth}"
+		>
 			{#each items as item (item.id)}
 				<li class="ledger-row">
 					<span class="ledger-key">{item.date ?? ''}</span>
@@ -101,7 +109,6 @@ filtered here. Rows render at once — no entrance transition (the motion rule).
 	   the ledger's xl, because this is sibling work closing the page, not the
 	   record itself. */
 	.related-item {
-		font-size: var(--font-size-lg);
 		text-decoration: none;
 		overflow-wrap: break-word;
 		transition: color var(--duration-fast) var(--ease-out);

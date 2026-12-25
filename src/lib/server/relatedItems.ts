@@ -9,7 +9,11 @@ interface RelatedRecord {
 	authors?: Contributor[];
 }
 
-/** Only the fields a related-record link renders cross the prerender boundary. */
+/**
+ * The project's other records, the first three in the order given: the loads
+ * pass the by-date collections, so the ledger runs newest first. Only the fields
+ * a related-record link renders cross the prerender boundary.
+ */
 export function relatedItems<T extends RelatedRecord>(items: T[], current: T) {
 	if (!current.project) return [];
 	return items

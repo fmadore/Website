@@ -91,7 +91,7 @@
 			case 'phd-dissertation':
 				return 'PhD Dissertation';
 			case 'masters-thesis':
-				return "Master's Thesis";
+				return 'Master’s Thesis';
 			case 'conference-proceedings':
 				return 'Conference Proceedings';
 			default:

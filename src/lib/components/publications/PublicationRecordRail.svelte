@@ -18,6 +18,7 @@ The other half of the old <PublicationAside> — tags and key terms — is
 	import { createCopyFeedback } from '#lib/utils/clipboard.svelte.ts';
 	import { resolveImagePath } from '#lib/utils/imageVariants.ts';
 	import RecordPlate from '#lib/components/molecules/RecordPlate.svelte';
+	import { numberRange } from '#lib/utils/numberRange.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	interface Props {
@@ -66,7 +67,7 @@ The other half of the old <PublicationAside> — tags and key terms — is
 		) {
 			push('Journal', publication.journal);
 			push('Volume', publication.volume);
-			push('Issue', publication.issue);
+			push('Issue', numberRange(publication.issue));
 		}
 
 		// Host fields: the book a chapter is in, the proceedings a paper is in.
@@ -102,7 +103,7 @@ The other half of the old <PublicationAside> — tags and key terms — is
 		}
 
 		push('Date', publication.date);
-		push('Pages', String(publication.pages || publication.pageCount || ''));
+		push('Pages', numberRange(publication.pages || publication.pageCount));
 		push('Language', publication.language);
 		push('ISBN', publication.isbn);
 		push('ISSN', publication.issn);
@@ -206,7 +207,7 @@ The other half of the old <PublicationAside> — tags and key terms — is
 		<a
 			href={resolve('/publications/[id].bib', { id: publication.id })}
 			download="{publication.id}.bib"
-			class="btn btn-outline-secondary btn-block"
+			class="btn btn-outline-primary btn-block"
 		>
 			Download BibTeX
 		</a>

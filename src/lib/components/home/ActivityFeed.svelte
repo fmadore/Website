@@ -15,8 +15,8 @@
 <section class="section activity-feed" aria-labelledby="activity-feed-title">
 	<div class="feed-head">
 		<h2 class="section-title" id="activity-feed-title">Latest activities</h2>
-		<a class="mono-action" href={resolve('/activities')}>
-			View all activities <span aria-hidden="true">→</span>
+		<a class="ledger-action" href={resolve('/activities')}>
+			View all activities<span aria-hidden="true">&nbsp;→</span>
 		</a>
 	</div>
 

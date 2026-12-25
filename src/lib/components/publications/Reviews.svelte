@@ -28,7 +28,10 @@
 	<section class="reviews-section section">
 		<div class="section-head">
 			<h2 class="section-title">Reviews</h2>
-			<span class="dateline reviews-count">{sortedReviews.length}</span>
+			<span class="dateline">
+				{sortedReviews.length}
+				{sortedReviews.length === 1 ? 'entry' : 'entries'}
+			</span>
 		</div>
 
 		<!-- Each review: a serif-italic pull-quote (the document voice) closed by
@@ -85,11 +88,6 @@
 	/* Section (3px top rule) supplied by the .section idiom. */
 	.reviews-section {
 		margin-top: var(--space-2xl);
-	}
-
-	/* Count stamp sits after the title as a faint mono dateline. */
-	.reviews-count {
-		margin-left: auto;
 	}
 
 	.review-list {

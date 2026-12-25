@@ -55,6 +55,10 @@
 	const lectureSpan = $derived(spanOfLectures(data.lectures));
 
 	const guestLecturesHref = resolve('/teaching/guest-lectures');
+
+	/** "Fall 2013 – Winter 2018" turns after its dash, never between a term and its year. */
+	const termKey = (period: string) =>
+		period.replace(/(\p{L}) (\d{4})/gu, '$1\u00a0$2').replace(' –', '\u00a0–');
 </script>
 
 <SEO
@@ -110,17 +114,18 @@
 				{#each courses as course (course.id)}
 					<div class="ledger-row ledger-row--meta">
 						<span class="ledger-key">
-							{course.period ?? course.year}
-							<span class="ledger-status">
-								{course.level}{course.sections ? ` · ${course.sections}` : ''}
-							</span>
+							{termKey(course.period ?? course.year)}
+							<span class="ledger-status">{course.level}</span>
+							{#if course.sections}
+								<span class="ledger-status">{course.sections}</span>
+							{/if}
 						</span>
 
 						<span class="ledger-content">
 							<span class="ledger-title">{typesetQuotes(course.title)}</span>
-							<span class="course-institution">{course.institution}</span>
+							<span class="course-institution">{typesetQuotes(course.institution)}</span>
 							{#if course.description}
-								<span class="ledger-desc">{course.description}</span>
+								<span class="ledger-desc">{typesetQuotes(course.description)}</span>
 							{/if}
 						</span>
 
@@ -178,7 +183,7 @@
 							{hostPeriod(host)}
 						</span>
 						<span class="ledger-content">
-							<span class="ledger-title">{host.institution}</span>
+							<span class="ledger-title">{typesetQuotes(host.institution)}</span>
 						</span>
 						<span class="ledger-meta">
 							{host.count}
@@ -190,7 +195,7 @@
 
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved URL -->
 			<a class="ledger-action ledger-action--standalone" href={guestLecturesHref}>
-				All {data.lectures.length} lectures and workshops <span aria-hidden="true">→</span>
+				All {data.lectures.length} lectures and workshops<span aria-hidden="true">&nbsp;→</span>
 			</a>
 		{/if}
 	</section>
@@ -199,22 +204,21 @@
 <style>
 	/* Per-instance ledger tuning, in CSS rather than inline so the mid-band
 	 * rule below can win: an inline custom property beats every selector.
-	 * The key holds a full academic term ("Fall 2013 – Winter 2018") and the
-	 * meta column one action stamp. */
-	.course-ledger {
-		--ledger-key-w: 13rem;
+	 * One key column for both ledgers, so the courses and the hosts read down
+	 * the same edge: wide enough for a term, and a range of terms turns onto a
+	 * second line, which is what a hanging key does. The meta column holds one
+	 * action stamp. */
+	.course-ledger,
+	.host-ledger {
+		--ledger-key-w: 10rem;
 		--ledger-meta-w: 9rem;
 	}
 
-	.host-ledger {
-		--ledger-meta-w: 8rem;
-	}
-
 	/* Between the ledger's own stacking point (640px) and --md, three tracks
-	 * share ~600px. The fixed ones give the record back its room; the key
-	 * wraps to two lines there, which is what a hanging key does. */
+	 * share ~600px. The fixed ones give the record back its room. */
 	@media (--md-down) {
-		.course-ledger {
+		.course-ledger,
+		.host-ledger {
 			--ledger-key-w: 8.5rem;
 			--ledger-meta-w: 7rem;
 		}

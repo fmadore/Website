@@ -314,6 +314,17 @@ Usage:
 		gap: var(--space-2xl);
 	}
 
+	/* A record closes on the same space above the footer whatever ends it: a run
+	   of tags, a paragraph, or a ruled section, which would bring its own. */
+	.record-grid {
+		padding-bottom: var(--space-xl);
+	}
+
+	.record-related-block :global(.section:last-child),
+	.record-grid:not(:has(> .record-related-block)) > .record-main > :global(.section:last-child) {
+		padding-bottom: 0;
+	}
+
 	/* Both column-one blocks opt out of the automatic min-content floor, so a
 	   long title or a long metadata value can never widen the grid track. */
 	.record-header,
@@ -360,6 +371,36 @@ Usage:
 
 		.record-related-block {
 			order: 4;
+		}
+	}
+
+	/* Between a phone and --lg the rail's first block has the column to itself,
+	   and a portrait cover set across it filled the whole screen: the record's own
+	   details began 1,750px down a tablet. The plate stands beside the ledger
+	   instead, as it does on the printed record at the foot of this sheet. Only
+	   the last of the plate's rows is flexible, so a plate taller than what stands
+	   beside it adds its height below, never between two blocks. The intervals are
+	   margins because a row gap would also count the rows left empty. */
+	@media screen and (--sm) and (--lg-down) {
+		.record-rail-primary:has(> :global(.rail-plate)) {
+			display: grid;
+			grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+			grid-template-rows: repeat(3, max-content) 1fr;
+			align-items: start;
+			gap: 0 var(--space-xl);
+		}
+
+		.record-rail-primary:has(> :global(.rail-plate)) > :global(*) {
+			grid-column: 2;
+		}
+
+		.record-rail-primary:has(> :global(.rail-plate)) > :global(.rail-plate) {
+			grid-column: 1;
+			grid-row: 1 / span 4;
+		}
+
+		.record-rail-primary:has(> :global(.rail-plate)) > :global(:not(.rail-plate, :last-child)) {
+			margin-bottom: var(--space-xl);
 		}
 	}
 
@@ -464,9 +505,11 @@ Usage:
 	 * dictionary: long French words ("institutionnalisation") then break at a
 	 * syllable with a hyphen instead of mid-word with none. Scoped to `[lang]`
 	 * because an English title carries no attribute, and English display type
-	 * is better left unhyphenated. */
+	 * is better left unhyphenated. Only a long word is broken, and never into a
+	 * stub: a balanced title otherwise splits "musul-mane" with room to spare. */
 	.record-title[lang] {
 		hyphens: auto;
+		hyphenate-limit-chars: 13 5 5;
 	}
 
 	/* A year range never breaks at its dash. */
@@ -520,9 +563,10 @@ Usage:
 	}
 
 	/* The space after the dot is a margin and the break a <wbr>: Svelte trims
-	   the whitespace a block boundary leaves, which ran the parts together. */
+	   the whitespace a block boundary leaves, which ran the parts together. One
+	   character wide, like the no-break space on the other side of the dot. */
 	.record-dateline-sep {
-		margin-inline-end: 0.6ch;
+		margin-inline-end: 1ch;
 		color: var(--color-text-muted);
 	}
 

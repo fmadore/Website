@@ -43,7 +43,12 @@
 	import { basePrefix } from '#lib/utils/paths.ts';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import { createCopyFeedback, type CopyState } from '#lib/utils/clipboard.svelte.ts';
-	import { buildSrcset, resolveImagePath } from '#lib/utils/imageVariants.ts';
+	import {
+		buildSrcset,
+		isTransparent,
+		plateSetWhole,
+		resolveImagePath
+	} from '#lib/utils/imageVariants.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	// The plate column is 80px wide at every breakpoint: the narrow collapse
@@ -54,6 +59,8 @@
 	// or `--bib-cover-w-narrow`) must restate both widths through `plateSizes`,
 	// or the browser picks a candidate for a narrower box than it renders.
 	const DEFAULT_PLATE_SIZES = '80px';
+	/** The portrait cover `bibliography.css` draws when a list names no other shape. */
+	const DEFAULT_PLATE_ASPECT = '104 / 148';
 
 	interface Props {
 		/** Internal detail link — pre-resolved via resolve() by the parent. */
@@ -180,6 +187,10 @@
 	const plateSrc = $derived(resolveImagePath(image, basePrefix()));
 	const plateSrcset = $derived(buildSrcset(plateSrc));
 
+	// The shelf cuts every plate to one shape, except an image the cut would
+	// spoil: a wordmark, a poster, a title card.
+	const plateWhole = $derived(plateSetWhole(plateSrc, plateAspect ?? DEFAULT_PLATE_ASPECT));
+
 	// ── The cite control ───────────────────────────────────────────────────────
 	// The row's own citation, copied in place: on a finding aid the peer's next
 	// move after recognising an entry is to cite it, and sending them to the
@@ -228,7 +239,7 @@
 	</svg>{/snippet}
 
 <article
-	class={['bib-row', { 'bib-row--featured': featured }]}
+	class={['bib-row', { 'bib-row--featured': featured, 'bib-row--no-plate': !image }]}
 	style={plateAspect ? `--bib-plate-aspect: ${plateAspect};` : undefined}
 >
 	<div class="bib-year" aria-hidden={yearLabel == null ? 'true' : undefined}>
@@ -249,7 +260,10 @@
 				aria-hidden="true"
 			>
 				<img
-					class="plate bib-plate"
+					class={[
+						'plate bib-plate',
+						{ 'bib-plate--whole': plateWhole, 'plate--on-paper': isTransparent(plateSrc) }
+					]}
 					src={plateSrc}
 					srcset={plateSrcset}
 					sizes={plateSrcset ? plateSizes : undefined}
@@ -326,14 +340,13 @@
 				rel="noopener noreferrer"
 				class={['bib-action', { 'bib-action--primary': action.primary }]}
 			>
-				{#if action.icon}
-					{@render glyph(action.icon, 'bib-action-icon')}
-				{/if}
 				<!-- The arrow marks the leaving link; the accessible name says so in
 				     words, since a glyph is not one. -->
-				{action.label}<span aria-hidden="true">&nbsp;↗</span><span class="sr-only">
-					&nbsp;(opens in new tab)
-				</span>
+				{#if action.icon}{@render glyph(action.icon, 'bib-action-icon')}{/if}{action.label}<span
+					aria-hidden="true"
+				>
+					&nbsp;↗
+				</span><span class="sr-only">&nbsp;(opens in new tab)</span>
 			</a>
 		{/each}
 		{#if reference}

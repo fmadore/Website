@@ -41,8 +41,10 @@
 	.page-intro {
 		font-family: var(--font-family-serif);
 		font-style: italic;
-		font-size: var(--font-size-lead);
-		line-height: var(--line-height-relaxed);
+		/* The Standfirst step and pitch, as `.standfirst` sets them on the index
+		 * mastheads: this deck ran a size and a leading of its own. */
+		font-size: var(--font-size-lg);
+		line-height: var(--line-height-normal);
 		color: var(--color-text-soft);
 		margin-bottom: var(--space-xl);
 		max-width: var(--measure-standfirst);

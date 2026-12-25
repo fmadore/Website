@@ -74,9 +74,10 @@ function cacheKey(buffer) {
 
 function renderClientManifest(images) {
 	const entries = Object.entries(images)
-		.map(([path, { sourceWidth, sourceHeight }]) => {
+		.map(([path, { sourceWidth, sourceHeight, transparent }]) => {
 			const quotedPath = path.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
-			return `\t'${quotedPath}': [${sourceWidth}, ${sourceHeight}]`;
+			const size = `${sourceWidth}, ${sourceHeight}`;
+			return `\t'${quotedPath}': [${transparent ? `${size}, 'transparent'` : size}]`;
 		})
 		.join(',\n');
 
@@ -88,14 +89,24 @@ function renderClientManifest(images) {
  * A source image's intrinsic [width, height]. Its derivatives are the
  * VARIANT_WIDTHS narrower than it, which is all imageVariants.ts needs to
  * build a srcset — so the widths are derived there rather than listed here
- * for every image on every page.
+ * for every image on every page. The third field marks an image saved without
+ * a ground of its own, as logos often are.
  */
-export type ImageVariantManifestEntry = readonly [width: number, height: number];
+export type ImageVariantManifestEntry = readonly [
+	width: number,
+	height: number,
+	ground?: 'transparent'
+];
 
 export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestEntry>> = {
 ${entries}
 };
 `;
+}
+
+/** Whether any of the picture is see-through. Only an image with an alpha channel is read. */
+async function isTransparent(buffer, metadata) {
+	return Boolean(metadata.hasAlpha) && !(await sharp(buffer).stats()).isOpaque;
 }
 
 async function fileExists(path) {
@@ -132,9 +143,15 @@ for (const file of files) {
 	if (!metadata.width || !metadata.height) {
 		throw new Error(`Unable to determine the intrinsic size of ${rel}`);
 	}
+	const transparent = await isTransparent(sourceBuffer, metadata);
 	if (VECTOR_EXT.has(extension.toLowerCase())) {
 		// librsvg reads the size from width/height, else the viewBox.
-		clientImages[rel] = { sourceWidth: metadata.width, sourceHeight: metadata.height, widths: [] };
+		clientImages[rel] = {
+			sourceWidth: metadata.width,
+			sourceHeight: metadata.height,
+			transparent,
+			widths: []
+		};
 		continue;
 	}
 
@@ -143,7 +160,12 @@ for (const file of files) {
 	// Width and height both ship: an <img> that carries them reserves its box
 	// before the bytes arrive, which is what keeps a lazily loaded cover from
 	// shifting the layout (Lighthouse's unsized-images / CLS).
-	clientImages[rel] = { sourceWidth: metadata.width, sourceHeight: metadata.height, widths };
+	clientImages[rel] = {
+		sourceWidth: metadata.width,
+		sourceHeight: metadata.height,
+		transparent,
+		widths
+	};
 	nextCache.images[rel] = { cacheKey: sourceCacheKey, widths };
 
 	const previous = previousCache.images?.[rel];

@@ -87,9 +87,9 @@
 		return { title: project.title, current: !!project.current, left, width };
 	});
 
-	// The dossier plate is the reading column's own width until --md, then a
+	// The dossier plate is the reading column's own width until --lg, then a
 	// little over half of it; the ledger entry plates never exceed 176px.
-	const DOSSIER_PLATE_SIZES = '(max-width: 768px) 100vw, (max-width: 1279px) 50vw, 642px';
+	const DOSSIER_PLATE_SIZES = '(max-width: 1023px) 100vw, (max-width: 1279px) 50vw, 642px';
 	const ENTRY_PLATE_SIZES = '(max-width: 768px) 96px, 176px';
 </script>
 
@@ -202,8 +202,8 @@
 					</h3>
 					<p class="dossier-desc">{leadProject.shortDescription}</p>
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
-					<a class="mono-action" href={resolvePath(`/research/${leadProject.id}`)}>
-						View project <span aria-hidden="true">→</span>
+					<a class="ledger-action" href={resolvePath(`/research/${leadProject.id}`)}>
+						View project<span aria-hidden="true">&nbsp;→</span>
 					</a>
 				</div>
 			</article>
@@ -360,9 +360,6 @@
 	.ledger-entry {
 		text-decoration: none;
 		color: inherit;
-		/* The plate makes the row tall, so top-align the date key instead of
-		   baseline-aligning it against a replaced element. */
-		align-items: start;
 		transition: background var(--duration-fast) var(--ease-out);
 	}
 
@@ -373,6 +370,11 @@
 		gap: var(--space-md);
 		align-items: flex-start;
 		min-width: 0;
+	}
+
+	/* The title's baseline, not the plate's foot, is the one the period keeps. */
+	.entry-body > .ledger-content {
+		align-self: baseline;
 	}
 
 	.entry-plate {
@@ -403,19 +405,21 @@
 	}
 
 	@media (--md) {
-		/* Broadsheet: plate left, headline column right. */
+		.entry-plate {
+			width: 176px;
+		}
+	}
+
+	/* Broadsheet: plate left, headline column right. Not before --lg: half a
+	   tablet is narrower than the headline's longest word. */
+	@media (--lg) {
 		.dossier {
 			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 			gap: var(--space-2xl);
-			align-items: center;
 		}
 
 		.dossier-title {
 			font-size: var(--font-size-4xl);
-		}
-
-		.entry-plate {
-			width: 176px;
 		}
 	}
 

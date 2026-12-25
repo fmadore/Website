@@ -302,7 +302,7 @@
 					{communication.type === 'panel' ? 'Papers in this panel' : 'Papers'}
 				</h2>
 			</div>
-			<div class="ledger ledger--ruled comm-papers">
+			<div class="ledger ledger--ruled ledger--works comm-papers">
 				{#each papers as paper, index (paper.title + index)}
 					<div class="ledger-row">
 						<span class="ledger-key">{runningOrder(index)}</span>
@@ -328,7 +328,7 @@
 			<div class="section-head">
 				<h2 id="comm-participants-head" class="section-title">Participants</h2>
 			</div>
-			<div class="ledger ledger--ruled comm-participants">
+			<div class="ledger ledger--ruled ledger--works comm-participants">
 				{#each participants as participant, index (participant.name + index)}
 					<div class="ledger-row">
 						<span class="ledger-key">

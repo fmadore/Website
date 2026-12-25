@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ExternalLink from '#lib/components/atoms/ExternalLink.svelte';
 	import type { CitingWork } from '#lib/types/publication.ts';
+	import { numberRange } from '#lib/utils/numberRange.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	// Prop to receive the array of citing works.
@@ -16,7 +17,7 @@
 				...work,
 				title: typesetQuotes(work.title),
 				authorLine: typesetQuotes(work.authors.join(', ')),
-				source: typesetQuotes(work.source)
+				source: numberRange(typesetQuotes(work.source))
 			}))
 	);
 </script>
@@ -25,7 +26,7 @@
 	<section class="cited-by-section section">
 		<div class="section-head">
 			<h2 class="section-title">Cited by</h2>
-			<span class="dateline cited-by-count">
+			<span class="dateline">
 				{sortedCitedBy.length}
 				{sortedCitedBy.length === 1 ? 'work' : 'works'}
 			</span>
@@ -33,9 +34,9 @@
 
 		<!-- Each citing work is a ledger record: mono year key left, serif
 		     content right, hairline between. A bibliography, not a card grid. -->
-		<div class="ledger ledger--ruled">
+		<div class="ledger ledger--ruled ledger--works">
 			{#each sortedCitedBy as citingWork (citingWork.title + citingWork.year)}
-				<div class="ledger-row" style="--ledger-key-w: 5.5rem;">
+				<div class="ledger-row" style="--ledger-key-w: 7.5rem;">
 					<div class="ledger-key">{citingWork.year}</div>
 					<div class="ledger-content">
 						<p class="ledger-title citation-title">
@@ -69,16 +70,8 @@
 		margin-top: var(--space-2xl);
 	}
 
-	/* Count stamp sits after the title as a faint mono dateline. */
-	.cited-by-count {
-		margin-left: auto;
-	}
-
-	/* Serif title inherits from .ledger-title, one step under its xl, as the
-	 * sibling work below it is set: these are other people's titles. */
 	.citation-title {
 		margin: 0;
-		font-size: var(--font-size-lg);
 	}
 
 	:global(.citation-link) {

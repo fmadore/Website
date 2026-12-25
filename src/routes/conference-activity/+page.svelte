@@ -197,7 +197,8 @@
 	<header class="index-hero index-masthead">
 		<div class="index-hero-lede">
 			<p class="eyebrow index-eyebrow">
-				Index · {totalEntries} entries · {minYear}–{maxYear}
+				Index
+				<span class="eyebrow-facts">· {totalEntries} entries · {minYear}–{maxYear}</span>
 			</p>
 			<h1 class="index-title">Talks &amp; Events</h1>
 			<p class="standfirst">
@@ -219,7 +220,7 @@
 		{typeLabels}
 		{typeChipLabels}
 		ariaLabel="Filter talks and events"
-		searchPlaceholder="Title, venue, city, author, tag…"
+		searchPlaceholder="Title, venue, city, author…"
 		searchAriaLabel="Filter talks and events"
 		sortAriaLabel="Sort talks"
 		{totalEntries}
@@ -309,6 +310,10 @@
 <style>
 	/* Map toggle — mono, sits between advanced-filters and sort. */
 	.map-toggle {
+		display: inline-flex;
+		align-items: center;
+		/* Drawn, not typed: a flex box drops the space before the glyph. */
+		gap: var(--space-1);
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-2xs);
 		font-weight: var(--font-weight-semibold);
@@ -328,8 +333,6 @@
 
 	@media (--touch) {
 		.map-toggle {
-			display: inline-flex;
-			align-items: center;
 			min-height: var(--space-11);
 			min-width: var(--space-11);
 		}
@@ -359,8 +362,9 @@
 	/* When upcoming is shown above, the past record gets its own labelled head. */
 	.record-head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
-		gap: var(--space-2);
+		gap: var(--space-1) var(--space-sm);
 		margin-bottom: var(--space-sm);
 	}
 
@@ -376,7 +380,6 @@
 	}
 
 	.record-head-count {
-		margin-left: auto;
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-2xs);
 		font-variant-numeric: tabular-nums;

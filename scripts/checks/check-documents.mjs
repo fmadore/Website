@@ -66,9 +66,11 @@ const PAGES = [
 	{
 		path: '/conference-activity',
 		container: 'main',
-		// The JSON-LD carries one Event per organised workshop.
-		baseline: { shell: 27166, css: 17314, density: 2.61, structuredData: 1841 },
-		ceiling: { shell: 28300, density: 2.7, structuredData: 2300 }
+		// The JSON-LD carries one Event per organised workshop. Density re-measured
+		// on 2026-12-25: the talks added since had brought it to 2.68, and a row now
+		// says how its plate is set (whole, on paper, or none).
+		baseline: { shell: 27166, css: 17314, density: 2.713, structuredData: 1841 },
+		ceiling: { shell: 28300, density: 2.8, structuredData: 2300 }
 	},
 	{
 		path: '/publications/visualisations',

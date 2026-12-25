@@ -179,7 +179,7 @@
 				<div class="section-head">
 					<h2 class="section-title" id="search-{group.key}">{group.label}</h2>
 				</div>
-				<ol class="ledger ledger--ruled search-list">
+				<ol class="ledger ledger--ruled ledger--works search-list">
 					{#each rows as entry, i (`${entry.path}-${i}`)}
 						{const hit = $derived(index!.show(entry, term))}
 						<li class="ledger-row">
@@ -232,6 +232,10 @@
 <style>
 	.search-page {
 		padding: var(--space-8) 0 var(--space-16);
+	}
+
+	.search-page > .section:last-of-type {
+		padding-bottom: 0;
 	}
 
 	.search-bar {

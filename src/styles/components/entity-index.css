@@ -136,7 +136,8 @@
 	gap: var(--space-2);
 	flex: 0 0 auto;
 	min-width: 0;
-	padding: var(--space-2) var(--space-3);
+	/* As tall as the chips it shares a row with: 32px around the 24px input. */
+	padding: calc(var(--space-1) - var(--border-width-thin)) var(--space-3);
 	border: var(--border-width-thin) solid var(--color-border-dark);
 	background: var(--color-surface);
 	transition: border-color var(--duration-fast) var(--ease-out);
@@ -245,11 +246,18 @@
 }
 
 .filter-bar-controls {
-	margin-left: auto;
 	display: flex;
 	align-items: baseline;
 	gap: var(--space-lg);
 	flex-wrap: wrap;
+}
+
+/* The far edge is theirs only while the bar is a row; stacked, they start
+ * where the chips above them start. */
+@media (--md) {
+	.filter-bar-controls {
+		margin-left: auto;
+	}
 }
 
 /* `More filters` is `.facet-toggle` (ink-signal.css), shared with the
@@ -316,6 +324,10 @@
 	.filter-bar-controls {
 		align-items: center;
 		row-gap: var(--space-2);
+	}
+
+	.pub-search {
+		padding-block: 0;
 	}
 
 	.pub-search-input {

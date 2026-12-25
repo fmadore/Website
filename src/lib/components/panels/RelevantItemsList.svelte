@@ -51,13 +51,13 @@ page's server load (`#lib/server/researchProjectPage.ts`).
 	</div>
 
 	<!-- Dated, keyed records, so: the ledger. The whole row is the one anchor. -->
-	<ol class="ledger ledger--ruled relevant-ledger">
+	<ol class="ledger ledger--ruled ledger--works relevant-ledger">
 		{#each items as item (item.id)}
 			<li>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolve() -->
 				<a class="ledger-row relevant-row" href={itemHref(item.id)}>
 					<span class="ledger-key">
-						<span>{item.date}</span>
+						<span>{typesetQuotes(item.date)}</span>
 						<span class="ledger-status">{item.typeLabel}</span>
 					</span>
 					<span class="ledger-content">
@@ -92,9 +92,9 @@ page's server load (`#lib/server/researchProjectPage.ts`).
 		gap: var(--space-sm) var(--space-lg);
 	}
 
-	/* The key track holds "3 December 2026" and "Forthcoming" on one line. */
+	/* The key track holds "12 September 2024" on one line. */
 	.relevant-ledger {
-		--ledger-key-w: 10.5rem;
+		--ledger-key-w: 11.5rem;
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -115,7 +115,6 @@ page's server load (`#lib/server/researchProjectPage.ts`).
 	/* One step below the reading column beside it: the panel is apparatus
 	 * pointing at the record, not a second reading column. */
 	.relevant-title {
-		font-size: var(--font-size-lg);
 		transition: color var(--duration-fast) var(--ease-out);
 	}
 

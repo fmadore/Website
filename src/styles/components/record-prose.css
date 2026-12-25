@@ -103,6 +103,12 @@
 .record-prose > ol {
 	margin: 0 0 var(--space-lg);
 	padding-left: var(--space-lg);
+	/* The reset strips the markers from every list; running text wants them. */
+	list-style: square;
+}
+
+.record-prose > ol {
+	list-style: decimal;
 }
 
 .record-prose > ul > li,

@@ -134,7 +134,8 @@ to emit, and widening it for one button would be the wrong place to decide that.
 		]
 			.filter(Boolean)
 			.join(' ')
-			.replace(/\s+/g, ' ')
+			// Not `\s`: the no-break spaces of a French title hold its lines together.
+			.replace(/[ \t\n]+/g, ' ')
 			.trim()
 	);
 
@@ -147,7 +148,7 @@ to emit, and widening it for one button would be the wrong place to decide that.
 	} as const;
 
 	function copyReference() {
-		void copyFeedback.copy(reference);
+		void copyFeedback.copy(reference.replace(/\s+/g, ' '));
 	}
 </script>
 
