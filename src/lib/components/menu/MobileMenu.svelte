@@ -190,7 +190,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--space-4);
+		gap: var(--space-3);
 		/* Padding and min-height mirror `.header-inner` step for step, because
 		   this strip replaces that one: the close control has to land on the
 		   hamburger it replaces, not 4px below it. The strip used to run
@@ -212,10 +212,12 @@
 		}
 	}
 
+	/* Set out as `.mobile-controls` in the masthead is, so the close control
+	 * lands on the menu button it replaces. */
 	.mobile-nav-controls {
 		display: flex;
 		align-items: center;
-		gap: var(--space-3);
+		margin-right: calc(-1 * var(--space-2));
 	}
 
 	/* Wordmark — the compact nameplate, echoing the header masthead in
@@ -227,7 +229,7 @@
 		min-height: var(--space-11);
 		font-family: var(--font-family-display);
 		font-variation-settings: var(--font-variation-wordmark);
-		font-size: clamp(1.15rem, 0.95rem + 0.9vw, 1.5rem);
+		font-size: var(--font-size-wordmark);
 		font-weight: 830;
 		letter-spacing: var(--tracking-display-sm);
 		text-transform: uppercase;

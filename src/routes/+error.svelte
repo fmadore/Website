@@ -151,9 +151,9 @@
 		min-height: 60vh;
 	}
 
-	/* A ruled error masthead — content on paper, not a boxed card. */
+	/* A ruled error masthead — content on paper, not a boxed card. The rule runs
+	 * the page's rail like every other masthead; the text caps itself. */
 	.error-block {
-		max-width: 42rem;
 		border-top: var(--rule-masthead) solid var(--color-primary);
 		padding-top: var(--rule-gap);
 		display: flex;
