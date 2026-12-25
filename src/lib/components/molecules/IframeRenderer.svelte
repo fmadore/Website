@@ -29,8 +29,12 @@
 </div>
 
 <style>
+	/* A grid of one cell: in a plain block, WebKit draws a child's 100% taller
+	 * than the inside of a bordered box sized by its ratio, and cuts its foot. */
 	.iframe-frame {
 		position: relative;
+		display: grid;
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		width: 100%;
 		margin-block-end: var(--space-8);
 		border: var(--border-width-thin) solid var(--color-border);
