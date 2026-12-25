@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { element } from '#lib/test-support/dom-stub.ts';
 import { CvPdfLayout, classifyContactLink } from './pdfCvLayout';
-import { COLORS, RULE, FONT_SIZE } from './pdfDesignTokens';
+import { COLORS, RULE, FONT_SIZE, SPACING, yearColumnWidth } from './pdfDesignTokens';
 
 /**
  * The exported CV is a shipped artifact of the design system, and it is the
@@ -17,7 +18,7 @@ import { COLORS, RULE, FONT_SIZE } from './pdfDesignTokens';
  * key in the display voice. Prose is not a guard; this is.
  *
  * `CvPdfLayout` takes its jsPDF instance by constructor injection, so no
- * jsPDF, no DOM and no font fetch is involved here.
+ * jsPDF, no browser and no font fetch is involved here.
  */
 
 type Call = { fn: string; args: unknown[] };
@@ -47,7 +48,9 @@ function recorder(pageWidth = 210, pageHeight = 297) {
 		text: record('text'),
 		line: record('line'),
 		addPage: record('addPage'),
-		getTextWidth: () => 10,
+		// Every character 1.8mm wide, about what the key's face sets them at.
+		getTextWidth: (t: string) => t.length * 1.8,
+		getStringUnitWidth: (t: string) => t.length * 0.5,
 		splitTextToSize: (t: string) => [t]
 	};
 
@@ -80,7 +83,9 @@ const indexOfText = (calls: Call[], text: string) =>
 describe('the exported CV is cast in the three voices', () => {
 	it('sets the section head in the DISPLAY voice, in ink', () => {
 		const pdf = recorder();
-		new CvPdfLayout(pdf, VOICES, 18).addSection('Professional Appointments');
+		const layout = new CvPdfLayout(pdf, VOICES, 18);
+		layout.addSection('Professional Appointments');
+		layout.checkPageBreak();
 
 		const at = indexOfText(pdf.calls, 'Professional Appointments');
 		expect(at).toBeGreaterThan(-1);
@@ -90,7 +95,9 @@ describe('the exported CV is cast in the three voices', () => {
 
 	it('sets the subsection label in the DATA voice, uppercased and letterspaced', () => {
 		const pdf = recorder();
-		new CvPdfLayout(pdf, VOICES, 18).addSubsectionLabel('Books');
+		const layout = new CvPdfLayout(pdf, VOICES, 18);
+		layout.addSubsectionLabel('Books');
+		layout.checkPageBreak();
 
 		const at = indexOfText(pdf.calls, 'BOOKS');
 		expect(at).toBeGreaterThan(-1);
@@ -133,6 +140,7 @@ describe('the exported CV draws the rule hierarchy', () => {
 		const pdf = recorder();
 		const layout = new CvPdfLayout(pdf, VOICES, 18);
 		layout.addSection('Publications');
+		layout.checkPageBreak();
 
 		const ruleAt = pdf.calls.findIndex((c) => c.fn === 'line');
 		const headAt = indexOfText(pdf.calls, 'Publications');
@@ -165,6 +173,88 @@ describe('the exported CV draws the rule hierarchy', () => {
 	});
 });
 
+describe('a head stays with the row it opens', () => {
+	/** A layout with `room` mm left above the bottom margin. */
+	const withRoom = (room: number) => {
+		const pdf = recorder();
+		const layout = new CvPdfLayout(pdf, VOICES, 18);
+		layout.y = layout.pageHeight - layout.margin - room;
+		return { pdf, layout };
+	};
+	/** What was drawn on the page in hand and what on the next, in order. */
+	const pages = (calls: Call[]) => {
+		const drawn: string[][] = [[]];
+		for (const call of calls) {
+			if (call.fn === 'addPage') drawn.push([]);
+			else if (call.fn === 'text') drawn.at(-1)!.push(String(call.args[0]));
+		}
+		return drawn.map((page) => page.filter((t) => !/^(Frédérick Madore, PhD|Page )/.test(t)));
+	};
+
+	it('moves to the next page with a row that does not fit under it', () => {
+		// Room for both heads and a short row, which is all they used to ask for.
+		const { pdf, layout } = withRoom(50);
+		layout.addSection('Software');
+		layout.addSubsectionLabel('Desktop');
+		layout.checkPageBreak(40);
+		expect(pages(pdf.calls)).toEqual([[], ['Software', 'DESKTOP']]);
+	});
+
+	it('stays where it is when the row fits', () => {
+		const { pdf, layout } = withRoom(50);
+		layout.addSection('Software');
+		layout.addSubsectionLabel('Desktop');
+		layout.checkPageBreak(20);
+		expect(pages(pdf.calls)).toEqual([['Software', 'DESKTOP']]);
+	});
+
+	it('asks for exactly the space it goes on to take', () => {
+		const { layout } = withRoom(200);
+		const from = layout.y;
+		layout.addSection('Software');
+		layout.addSubsectionLabel('Desktop');
+		layout.addHeadSpace(4);
+		layout.checkPageBreak(0);
+		const taken = layout.y - from;
+
+		const breaks = (room: number) => {
+			const { pdf, layout: tight } = withRoom(room);
+			tight.addSection('Software');
+			tight.addSubsectionLabel('Desktop');
+			tight.addHeadSpace(4);
+			tight.checkPageBreak(10);
+			return pdf.calls.some((c) => c.fn === 'addPage');
+		};
+		expect(breaks(taken + 10.01)).toBe(false);
+		expect(breaks(taken + 9.99)).toBe(true);
+	});
+});
+
+describe('a key longer than its entry', () => {
+	const KEY = '2024, 2019, 2016, 2015, 2013'; // three lines in the key column
+	const entry = element('div', {}, 'One line');
+	const ROW = SPACING.ENTRY_PAD_TOP + SPACING.LINE_HEIGHT_TIGHT * 4;
+
+	it('holds the row open to the foot of its last line', () => {
+		const layout = new CvPdfLayout(recorder(), VOICES, 18);
+		const from = layout.y;
+		layout.renderLedgerEntry(KEY, entry, yearColumnWidth);
+		expect(layout.y - from).toBeCloseTo(ROW + SPACING.ENTRY_GAP);
+	});
+
+	it('is counted when the page is running out', () => {
+		const breaks = (room: number) => {
+			const pdf = recorder();
+			const layout = new CvPdfLayout(pdf, VOICES, 18);
+			layout.y = layout.pageHeight - layout.margin - room;
+			layout.renderLedgerEntry(KEY, entry, yearColumnWidth);
+			return pdf.calls.some((c) => c.fn === 'addPage');
+		};
+		expect(breaks(ROW + 0.01)).toBe(false);
+		expect(breaks(ROW - 0.01)).toBe(true);
+	});
+});
+
 describe('the accent marks only the current record', () => {
 	it('takes pine for an ongoing key and faint ink otherwise', () => {
 		const pdf = recorder();
@@ -193,6 +283,10 @@ describe('classifyContactLink', () => {
 		expect(classifyContactLink('https://orcid.org/0000-0003-0959-2092', 'x')).toEqual({
 			displayLabel: 'ORCID:',
 			displayValue: '0000-0003-0959-2092'
+		});
+		expect(classifyContactLink('https://openalex.org/A5000010243', 'x')).toEqual({
+			displayLabel: 'OpenAlex:',
+			displayValue: 'A5000010243'
 		});
 	});
 

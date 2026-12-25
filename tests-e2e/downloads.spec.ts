@@ -112,6 +112,12 @@ for (const fontMode of ['loaded', 'failed', 'stalled'] as const) {
 			expect(exported).toMatch(/\bSITE\b/);
 			expect(exported).toMatch(/\bCODE \S+ · \S+/);
 			expect(urls.some((url) => url.includes('frederickmadore.com'))).toBe(true);
+			// The letterhead prints every address the page's own does.
+			for (const link of await page.locator('.cv-contact-section a').all()) {
+				expect(urls.map((url) => new URL(url).href)).toContain(
+					new URL((await link.getAttribute('href'))!).href
+				);
+			}
 		} finally {
 			await loadingTask.destroy();
 		}
