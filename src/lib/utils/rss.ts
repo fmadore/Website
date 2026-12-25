@@ -1,6 +1,7 @@
 import type { Activity } from '#lib/types/activity.ts';
 import type { Publication } from '#lib/types/publication.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
+import { LICENSING } from '#lib/data/licensing.ts';
 import { author, website } from '#lib/data/siteConfig.ts';
 import { getRssDescription, getEmailWithName } from '#lib/utils/siteHelpers.ts';
 import { stripHtml } from '#lib/utils/textUtils.ts';
@@ -52,7 +53,10 @@ export const DEFAULT_RSS_CONFIG: RSSFeedConfig = {
 	siteUrl: website.url,
 	feedUrl: `${website.url}${website.rssPath}`,
 	language: 'en-us',
-	copyright: `Copyright ${new Date().getFullYear()} ${author.name}. All rights reserved.`,
+	copyright:
+		`© ${BUILT_AT.getUTCFullYear()} ${author.name}. Text ${LICENSING.text.name}; ` +
+		`metadata ${LICENSING.metadata.name}. Abstracts of published works: ` +
+		`${LICENSING.thirdParty.name.toLowerCase()}.`,
 	managingEditor: getEmailWithName(),
 	webMaster: getEmailWithName(),
 	ttl: 60, // Cache for 1 hour
@@ -78,10 +82,11 @@ function escapeXml(text: string): string {
 }
 
 /**
- * Wraps content in CDATA section for RSS content:encoded
+ * Wraps content in CDATA section for RSS content:encoded. A `]]>` inside the
+ * content would end the section early, so it is split between two of them.
  */
 function wrapCDATA(content: string): string {
-	return `<![CDATA[${content}]]>`;
+	return `<![CDATA[${content.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
 }
 
 /**

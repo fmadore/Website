@@ -13,6 +13,8 @@ export const PANEL_ROWS = 6;
 export interface ProjectOutputRow {
 	id: string;
 	title: string;
+	/** BCP-47 `lang` for a title not in English (`titleLangAttr`). */
+	titleLang?: string;
 	date: string;
 	/** The record's type key, which the publication chips filter on. */
 	type: string;

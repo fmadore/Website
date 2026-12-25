@@ -61,7 +61,9 @@ page's server load (`#lib/server/researchProjectPage.ts`).
 						<span class="ledger-status">{item.typeLabel}</span>
 					</span>
 					<span class="ledger-content">
-						<span class="ledger-title relevant-title">{typesetQuotes(item.title)}</span>
+						<span class="ledger-title relevant-title" lang={item.titleLang}>
+							{typesetQuotes(item.title)}
+						</span>
 						{#if item.byline}
 							<span class="relevant-byline">{typesetQuotes(item.byline)}</span>
 						{/if}

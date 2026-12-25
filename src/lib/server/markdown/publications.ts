@@ -47,6 +47,7 @@ const THESIS_TYPES = new Set(['masters-thesis', 'phd-dissertation']);
 function recordFields(pub: Publication): string {
 	const isWorkingPaper = pub.type === 'working-paper';
 	const isChapter = pub.type === 'chapter';
+	const isProceedings = pub.type === 'conference-proceedings';
 	const isJournal = JOURNAL_TYPES.has(pub.type);
 	const isThesis = THESIS_TYPES.has(pub.type);
 	const text = (value: string | number | undefined | null) =>
@@ -63,9 +64,9 @@ function recordFields(pub: Publication): string {
 		['Volume', isJournal ? text(pub.volume) : undefined],
 		['Issue', isJournal ? text(pub.issue) : undefined],
 		['In', isChapter ? text(pub.book) : undefined],
-		['Editors', isChapter ? text(pub.editors) : undefined],
-		['Encyclopedia', pub.type === 'encyclopedia' ? text(pub.encyclopediaTitle) : undefined],
 		['Proceedings', text(pub.proceedingsTitle)],
+		['Editors', isChapter || isProceedings ? text(pub.editors) : undefined],
+		['Encyclopedia', pub.type === 'encyclopedia' ? text(pub.encyclopediaTitle) : undefined],
 		['Conference', text([pub.conferenceName, pub.conferenceLocation].filter(Boolean).join(', '))],
 		['Publisher', text(pub.publisher)],
 		['Place', text(pub.placeOfPublication)],

@@ -22,11 +22,31 @@ describe('researchProjectPage', () => {
 	});
 
 	it('reduces a record to its printed fields', () => {
-		const printed = new Set(['id', 'title', 'date', 'type', 'typeLabel', 'byline', 'excerpt']);
+		const printed = new Set([
+			'id',
+			'title',
+			'titleLang',
+			'date',
+			'type',
+			'typeLabel',
+			'byline',
+			'excerpt'
+		]);
 		for (const { publications, talks } of pages) {
 			for (const row of [...publications, ...talks]) {
 				expect(Object.keys(row).filter((key) => !printed.has(key))).toEqual([]);
 			}
+		}
+	});
+
+	it('says which language a title is in, unless it is English', () => {
+		const languages = new Map(allPublicationSummaries.map(({ id, language }) => [id, language]));
+		const rows = pages.flatMap(({ publications }) => publications);
+		expect(rows.filter(({ id }) => languages.get(id) === 'French').length).toBeGreaterThan(0);
+		for (const { id, titleLang } of rows) {
+			const language = languages.get(id);
+			if (language === 'French') expect(titleLang).toBe('fr');
+			if (language === 'English') expect(titleLang).toBeUndefined();
 		}
 	});
 

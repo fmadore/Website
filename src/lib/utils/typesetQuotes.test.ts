@@ -58,6 +58,9 @@ describe('quoteTitle', () => {
 
 	it('leaves an already-curled apostrophe alone', () => {
 		expect(quoteTitle('Islam’s Peripheries')).toBe('“Islam’s Peripheries”');
+		expect(typesetQuotes('Joint Conference on Digital Libraries (JCDL ’26)')).toBe(
+			'Joint Conference on Digital Libraries (JCDL ’26)'
+		);
 	});
 
 	it('does not double-wrap a title that is itself only a quotation', () => {
