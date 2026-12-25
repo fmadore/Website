@@ -31,6 +31,13 @@ test('the masthead leads to a search across every section', async ({ page }) => 
 	await expect(page.locator(status)).toHaveText(/^\d+ results/);
 });
 
+test('the search page is marked as the current one before any script runs', async ({ request }) => {
+	const html = await (await request.get('/search')).text();
+	const links = html.match(/<a[^>]*aria-label="Search the site"[^>]*>/g) ?? [];
+	expect(links.length).toBeGreaterThan(0);
+	for (const link of links) expect(link).toContain('aria-current="page"');
+});
+
 test('one section can be opened in full, and the address keeps it', async ({ page }) => {
 	await page.goto('/search?q=islam');
 	await ready(page);

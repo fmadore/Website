@@ -108,6 +108,15 @@ describe('worker cache strategies', () => {
 		await expect(work.response).rejects.toThrow('offline');
 		await work.done;
 	});
+	it('answers with a redirected page but does not keep it', async () => {
+		const s = setup();
+		const redirected = Object.defineProperty(new Response('moved'), 'redirected', { value: true });
+		s.fetch.mockResolvedValue(redirected);
+		const work = s.handle(navigation(), 'network-first');
+		expect(await (await work.response).text()).toBe('moved');
+		await work.done;
+		expect(s.put).not.toHaveBeenCalled();
+	});
 	it('bounds runtime storage', async () => {
 		const s = setup();
 		s.entries.set('old', new Response('1'));

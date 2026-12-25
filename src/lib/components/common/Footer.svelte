@@ -423,6 +423,16 @@
 		}
 	}
 
+	@media (--reduced-motion) {
+		.footer-link,
+		.footer-link-icon,
+		.footer-address-link,
+		.footer-rights :global(a),
+		.footer-typecredit {
+			transition: none;
+		}
+	}
+
 	/* Focus states */
 	.footer-link:focus-visible,
 	.footer-address-link:focus-visible,

@@ -96,6 +96,12 @@
 		}
 	}
 
+	@media (--reduced-motion) {
+		:global(.verification-badge) {
+			transition: none;
+		}
+	}
+
 	:global(.verification-badge):hover {
 		color: var(--color-accent);
 		border-color: var(--color-accent);

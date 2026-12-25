@@ -40,7 +40,7 @@
 					<div class="ledger-content">
 						<p class="ledger-title citation-title">
 							{#if citingWork.url}
-								<ExternalLink href={citingWork.url} class="citation-link">
+								<ExternalLink href={citingWork.url} class="citation-link" glyph>
 									{citingWork.title}
 								</ExternalLink>
 							{:else}
@@ -92,12 +92,16 @@
 		text-decoration: underline;
 	}
 
-	/* External link indicator */
-	:global(.citation-link):after {
-		content: '↗';
+	/* The arrow sits a step under the title it follows. */
+	:global(.citation-link [aria-hidden]) {
 		font-size: var(--font-size-sm);
-		margin-left: var(--space-2xs);
 		color: var(--color-text-muted);
+	}
+
+	@media (--reduced-motion) {
+		:global(.citation-link) {
+			transition: none;
+		}
 	}
 
 	/* Author line — mono data voice, quiet ink. */

@@ -55,6 +55,18 @@ test('a failed BibTeX export says so and can be tried again', async ({ page }) =
 	await expect(page.getByRole('link', { name: /^Download BibTeX/ })).toBeVisible();
 });
 
+test('a failed BibTeX export is forgotten once the filters change', async ({ page }) => {
+	await page.goto('/publications?access=Open%20access');
+	await ready(page);
+	await page.route('**/publications.bib', (route) => route.abort());
+	await page.getByRole('link', { name: /^Download BibTeX/ }).click();
+	const failed = page.getByRole('link', { name: 'Download failed, try again' });
+	await expect(failed).toBeVisible();
+	await page.getByRole('button', { name: /^Open access \d+/ }).click();
+	await expect(failed).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Download BibTeX', exact: true })).toBeVisible();
+});
+
 test('a poster talk prints its poster and downloads the PDF', async ({ page }) => {
 	await page.goto('/communications/responsible-ai-access-mcp-server-2026');
 	await ready(page);

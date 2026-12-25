@@ -150,6 +150,20 @@ test('raising the volume of a muted recording unmutes it', async ({ page }) => {
 	expect(await muted()).toBe(false);
 });
 
+test('unmuting a recording turned down to zero brings its sound back', async ({ page }) => {
+	await page.goto('/research/religious-activism-campuses-togo-benin');
+	await ready(page);
+	const slider = page.getByRole('slider', { name: 'Volume' });
+	await slider.press('Home');
+	await expect(slider).toHaveAttribute('aria-valuetext', '0%');
+	await page.getByRole('button', { name: 'Unmute', exact: true }).click();
+	await expect(slider).toHaveAttribute('aria-valuetext', '50%');
+	const state = await page
+		.locator('audio')
+		.evaluate(({ muted, volume }: HTMLAudioElement) => ({ muted, volume }));
+	expect(state).toEqual({ muted: false, volume: 0.5 });
+});
+
 test('a country’s map popup opens every talk it counts', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>

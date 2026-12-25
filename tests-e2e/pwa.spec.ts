@@ -150,3 +150,18 @@ test('accepting an update activates the worker and reloads the document', async 
 	expect(await page.evaluate(() => sessionStorage.getItem('update-accepted'))).toBe('true');
 	await expect(page.getByRole('heading', { name: 'Update available' })).toHaveCount(0);
 });
+
+test('Reload still works once another tab has activated the update', async ({ page }) => {
+	await waitingUpdate(page);
+	// The worker this page was offering is no longer waiting: it is in charge.
+	await page.evaluate(async () => {
+		const registration = await navigator.serviceWorker.register('');
+		Object.assign(registration, { waiting: null });
+		sessionStorage.setItem('update-accepted', 'true');
+	});
+	const navigated = page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame());
+	await page.getByRole('button', { name: 'Reload', exact: true }).click();
+	await navigated;
+	await ready(page);
+	await expect(page.getByRole('heading', { name: 'Update available' })).toHaveCount(0);
+});

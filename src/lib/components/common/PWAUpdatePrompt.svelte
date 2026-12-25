@@ -105,7 +105,12 @@
 	});
 
 	function updateApp() {
-		if (!registration?.waiting) return;
+		if (!registration?.waiting) {
+			// Another tab has activated the update already: all this page still has
+			// to do is load again.
+			window.location.reload();
+			return;
+		}
 		updateAccepted = true;
 		registration.waiting.postMessage({ type: 'SKIP_WAITING' });
 		updateReady = false;

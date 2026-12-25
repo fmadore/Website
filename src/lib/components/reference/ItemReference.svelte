@@ -91,7 +91,10 @@
 	function togglePreview(force?: boolean) {
 		showPreview = force ?? !showPreview;
 		viaClick = showPreview;
-		setActiveReferenceId(showPreview ? id : null);
+		if (showPreview) setActiveReferenceId(id);
+		// This preview may be closing because another took over. Clearing that
+		// one's id as well would close it too.
+		else if (getActiveReferenceId() === id) setActiveReferenceId(null);
 	}
 
 	function handleOutsideClick(event: MouseEvent) {

@@ -51,7 +51,7 @@
 	{#if backLinkHref}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pageHref() resolves the path -->
 		<a href={pageHref(backLinkHref)} class="back-link">
-			<span aria-hidden="true">← </span>{backLinkLabel.replace(/^←s*/, '')}
+			<span aria-hidden="true">← </span>{backLinkLabel.replace(/^←\s*/, '')}
 		</a>
 	{/if}
 
