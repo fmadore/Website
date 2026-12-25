@@ -55,8 +55,8 @@
 	</p>
 
 	<p>
-		By combining qualitative research methods - notably interviews with Muslim actors, media content
-		analysis (print media, websites, social media) and a socio-historical approach - this project
+		By combining qualitative research methods – notably interviews with Muslim actors, media content
+		analysis (print media, websites, social media) and a socio-historical approach – this project
 		contributes to a better understanding of the profound transformations taking place within Islam
 		in West Africa, with a particular focus on the engagement and strategies of youth and women. It
 		highlights the complexity of religious dynamics, the diversity of actors and discourses, and the

@@ -69,6 +69,16 @@ export function formatShortDateMono(isoDate: string): string {
 }
 
 /**
+ * The key a dated row hangs under its year: day and month, the day padded so
+ * the months stand under one another ("03 JUN" over "18 MAY").
+ * @returns '' if the date is not a full ISO date
+ */
+export function dayMonthKey(isoDate: string): string {
+	const mono = formatShortDateMono(isoDate);
+	return mono && mono.slice(0, -5).padStart(6, '0');
+}
+
+/**
  * Extracts the year from an ISO date string
  * @param isoDate Date string in ISO format (YYYY-MM-DD)
  * @returns Year as number

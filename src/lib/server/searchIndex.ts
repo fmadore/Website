@@ -34,12 +34,22 @@ import { decodeEntities } from './markdown/htmlToMarkdown';
 
 type Field = string | number | readonly string[] | undefined | null;
 
-/** Markup to one line of text: a block's end is a space, never a joined word. */
+// Stands where a tag ended until the text around it is known (private use area).
+const TAG_END = '\uE000';
+
+/**
+ * Markup to one line of text: a block's end is a space, never a joined word, and
+ * never a space before the mark that follows it. A space typed before a colon is
+ * French's own, and stays.
+ */
 const plain = (html: string): string =>
 	typesetQuotes(
-		decodeEntities(stripHtml(removeNewTabHints(html).replace(/<(?:\/|br|li|p|h\d)[^>]*>/gi, ' $&')))
-			.replace(/\s+/g, ' ')
-			.replace(/ ([.,;:)])/g, '$1')
+		decodeEntities(
+			stripHtml(removeNewTabHints(html).replace(/<(?:\/|br|li|p|h\d)[^>]*>/gi, `${TAG_END}$&`))
+		)
+			.replace(/\uE000+(?=[.,;:)])/g, '')
+			.replace(/[\s\uE000]+/g, ' ')
+			.replace(/ ([.,)])/g, '$1')
 			.trim()
 	).normalize('NFC');
 

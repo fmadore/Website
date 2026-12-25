@@ -16,7 +16,7 @@
 		<div class="ledger ledger--tight ledger--ruled" data-cv-ledger>
 			{#each languagesByProficiency as language (language.id)}
 				<CVEntry year={language.proficiency}>
-					<span class="cv-language-name">{language.name}</span>
+					<span class="cv-title">{language.name}</span>
 				</CVEntry>
 			{/each}
 		</div>
@@ -24,12 +24,3 @@
 		<p class="cv-empty">No languages listed.</p>
 	{/if}
 </section>
-
-<style>
-	/* The language itself — DOCUMENT voice, at the ledger title step. */
-	.cv-language-name {
-		font-family: var(--font-family-serif);
-		font-size: var(--font-size-lg);
-		color: var(--color-text-emphasis);
-	}
-</style>

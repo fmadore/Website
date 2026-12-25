@@ -138,18 +138,15 @@
 		border: var(--border-width-thin) solid var(--color-border);
 		position: relative;
 		margin-top: var(--space-lg);
-		margin-bottom: var(--space-2xl);
+		margin-bottom: var(--space-3xl);
 	}
 
-	/* Below 360px the sheet's own 32px padding (plus the page's 16px gutter and
-	 * the 1px edge) leaves the masthead 222px for a word that needs 235, so
-	 * "Curriculum" broke mid-word. The gutter is the cause, not the type: one
-	 * step down on the sheet's padding gives the title 246px — and every one of
-	 * the 219 ledger rows 16px more measure — without dropping the masthead two
-	 * tiers below every other index title. */
-	@media (--2xs-down) {
+	/* On a phone the screen is the sheet: its edge and 32px of padding inside
+	 * the page's own gutter took a fifth of the width from every ledger row. */
+	@media (--sm-down) {
 		.cv-container {
-			padding: var(--space-5);
+			padding: 0;
+			border: 0;
 		}
 	}
 
@@ -254,6 +251,7 @@
 	}
 
 	:global(:where(#cv-content) .cv-detail) {
+		margin: 0;
 		font-size: var(--font-size-sm);
 	}
 

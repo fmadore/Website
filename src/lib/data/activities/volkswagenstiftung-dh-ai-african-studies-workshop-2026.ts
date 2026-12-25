@@ -10,7 +10,7 @@ export const activity: Activity = {
 	date: formatDisplayDate('2025-08-11'),
 	year: 2025,
 	description:
-		'With Vincent Hiribarren, I received funding from the VolkswagenStiftung to organise a scoping workshop (18-20 Feb 2026, Herrenhausen Palace, Hanover) on DH and AI in African Studies.',
+		'With Vincent Hiribarren, I received funding from the VolkswagenStiftung to organise a scoping workshop (18–20 Feb 2026, Herrenhausen Palace, Hanover) on DH and AI in African Studies.',
 	content: `
   <p>I'm delighted to share that <a href="https://www.vincenthiribarren.com/" target="_blank" rel="noopener noreferrer">Vincent Hiribarren</a> and I have received generous funding from the <strong>VolkswagenStiftung</strong> to organise <em>"Charting New Territory: Digital Humanities and AI in African Studies"</em>, a <a href="https://www.volkswagenstiftung.de/en/funding/funding-offer/scoping-workshops" target="_blank" rel="noopener noreferrer">scoping workshop</a> which will take place from <strong>18 to 20 February 2026</strong> at the Conference Centre in Herrenhausen Palace, Hanover.</p>
 

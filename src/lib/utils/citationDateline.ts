@@ -10,6 +10,7 @@
  * back on its own so the caller can link it.
  */
 import type { Publication } from '#lib/types/index.ts';
+import { numberRange } from '#lib/utils/numberRange.ts';
 import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 export interface CitationDateline {
@@ -71,16 +72,16 @@ function container(p: DatelineFields): string {
 /** `90(3)`, `12`, or `no. 44` when only the number in a series is known. */
 function volumeIssue(p: DatelineFields): string {
 	const volume = clean(p.volume);
-	const issue = clean(p.issue);
-	if (volume && issue) return `${volume}(${issue.replace(/-/g, '–')})`;
+	const issue = numberRange(p.issue);
+	if (volume && issue) return `${volume}(${issue})`;
 	if (volume) return volume;
-	if (issue) return `no. ${issue.replace(/-/g, '–')}`;
+	if (issue) return `no. ${issue}`;
 	return '';
 }
 
 /** `pp. 625–646` (closed-up en dash), `p. 9`, or a book's `280 pp.` */
 function pageSpan(p: DatelineFields): string {
-	const pages = clean(p.pages).replace(/\s*[-–]\s*/g, '–');
+	const pages = numberRange(p.pages);
 	if (pages) return /–/.test(pages) ? `pp. ${pages}` : `p. ${pages}`;
 	const count = clean(p.pageCount);
 	return count ? `${count} pp.` : '';

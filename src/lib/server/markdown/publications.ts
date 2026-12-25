@@ -14,6 +14,7 @@ import { generateBibtex } from '#lib/utils/bibtexGenerator.ts';
 import { formatReferenceText, isEditedPublication } from '#lib/utils/citationFormatter.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
 import { joinNames } from '#lib/utils/nameUtils.ts';
+import { numberRange } from '#lib/utils/numberRange.ts';
 import { PUBLICATION_TYPE_SEO_LABELS } from '#lib/utils/publicationTypeLabels.ts';
 import { paragraphsToMarkdown } from './htmlToMarkdown';
 import {
@@ -62,7 +63,7 @@ function recordFields(pub: Publication): string {
 		['Series', isWorkingPaper ? text(pub.series) : undefined],
 		['Journal', isJournal ? text(pub.journal) : undefined],
 		['Volume', isJournal ? text(pub.volume) : undefined],
-		['Issue', isJournal ? text(pub.issue) : undefined],
+		['Issue', isJournal ? text(numberRange(pub.issue)) : undefined],
 		['In', isChapter ? text(pub.book) : undefined],
 		['Proceedings', text(pub.proceedingsTitle)],
 		['Editors', isChapter || isProceedings ? text(pub.editors) : undefined],
@@ -77,7 +78,7 @@ function recordFields(pub: Publication): string {
 		['Institution', text(pub.institution)],
 		['Report number', text(pub.reportNumber)],
 		['Date', text(pub.date)],
-		['Pages', text(pub.pages || pub.pageCount)],
+		['Pages', text(numberRange(pub.pages || pub.pageCount))],
 		['Language', text(pub.language)],
 		['ISBN', text(pub.isbn)],
 		['ISSN', text(pub.issn)],
@@ -104,9 +105,8 @@ function reviews(pub: Publication): string {
 				const volume = [review.volume, review.issue && `(${review.issue})`]
 					.filter(Boolean)
 					.join(' ');
-				const venue = [`*${inline(review.journal)}*`, volume, review.pages && `pp. ${review.pages}`]
-					.filter(Boolean)
-					.join(', ');
+				const pages = review.pages && `pp. ${numberRange(review.pages)}`;
+				const venue = [`*${inline(review.journal)}*`, volume, pages].filter(Boolean).join(', ');
 				const address = review.doi ? `https://doi.org/${review.doi}` : review.url;
 				const title = address ? link(review.title, address) : inline(review.title);
 				const excerpt = review.excerpt ? `\n\n> ${inline(review.excerpt)}` : '';
@@ -121,7 +121,7 @@ function citedBy(pub: Publication): string {
 			.sort((a, b) => b.year - a.year)
 			.map((work) => {
 				const title = work.url ? link(work.title, resolveLink(work.url)) : inline(work.title);
-				const source = work.source ? ` *${inline(work.source)}*.` : '';
+				const source = work.source ? ` *${inline(numberRange(work.source))}*.` : '';
 				return `${inline(work.authors.join(', '))} (${work.year}). ${title}.${source}`;
 			})
 	);

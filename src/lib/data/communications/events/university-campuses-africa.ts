@@ -14,7 +14,7 @@ export const universityCampusesAfrica: Communication = {
 	type: 'event',
 	language: 'English',
 	abstract:
-		"Thanks to a generous grant from the Fritz Thyssen Foundation, our Remoboko research group organised its final conference entitled 'University Campuses in Africa and Beyond: Training Grounds, Moral Spaces and Political Arenas' at Leibniz-Zentrum Moderner Orient (ZMO) in Berlin on 6-8 September.",
+		"Thanks to a generous grant from the Fritz Thyssen Foundation, our Remoboko research group organised its final conference entitled 'University Campuses in Africa and Beyond: Training Grounds, Moral Spaces and Political Arenas' at Leibniz-Zentrum Moderner Orient (ZMO) in Berlin on 6–8 September.",
 	tags: [
 		'Remoboko',
 		'Universities',

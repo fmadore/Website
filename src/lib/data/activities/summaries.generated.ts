@@ -870,7 +870,7 @@ export const activitySummaries: ActivitySummary[] = [
 		"dateISO": "2025-08-11",
 		"date": "11 August 2025",
 		"year": 2025,
-		"description": "With Vincent Hiribarren, I received funding from the VolkswagenStiftung to organise a scoping workshop (18-20 Feb 2026, Herrenhausen Palace, Hanover) on DH and AI in African Studies.",
+		"description": "With Vincent Hiribarren, I received funding from the VolkswagenStiftung to organise a scoping workshop (18–20 Feb 2026, Herrenhausen Palace, Hanover) on DH and AI in African Studies.",
 		"tags": [
 			"Volkswagen Foundation",
 			"Grant",

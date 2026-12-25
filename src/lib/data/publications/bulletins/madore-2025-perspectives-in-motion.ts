@@ -5,7 +5,7 @@ export const madore2025PerspectivesInMotion: Publication = {
 	wikidataId: 'Q141695165',
 	type: 'bulletin-article',
 	title:
-		'Perspectives in Motion: Conceptual Fields from the Global South, Workshop, 2-3 December 2024, ZMO',
+		'Perspectives in Motion: Conceptual Fields from the Global South, Workshop, 2–3 December 2024, ZMO',
 	authors: ['Frédérick Madore'],
 	date: 'April 2025',
 	dateISO: '2025-04',

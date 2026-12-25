@@ -25,7 +25,7 @@ src/lib/components/cv/            # Section components (one per CV section)
 │   PdfGenerator                  # "Download PDF" button → jsPDF (lazy-loaded)
 
 src/lib/utils/
-│   cvFormatters.ts               # formatVolumeIssueDisplay, formatAffiliationPeriod,
+│   cvFormatters.ts               # formatVolumeIssueDisplay, formatCVYearRange,
 │                                 # groupPublicationsByType
 │   pdfCvGenerator.ts             # jsPDF layout for the downloadable CV
 │   publicationTypeLabels.ts      # getPublicationTypeDisplayName (section headings)

@@ -116,9 +116,8 @@
 </section>
 
 <style>
-	/* The [Link] after a citation that has no DOI: set a step down, a space off. */
+	/* The [Link] after a citation that has no DOI: set a step down. */
 	.cv-aside-link {
-		margin-left: var(--space-2xs);
 		font-size: var(--font-size-sm);
 	}
 
@@ -127,11 +126,11 @@
 	 * third-party request per publication and reserved a width that varied
 	 * with each badge. The `:global(.doi-link)` hook is load-bearing: the PDF generator
 	 * and the print stylesheet both key off it. */
+	/* One piece, so it turns the line whole; an inline block sits on the
+	 * citation's own baseline, and takes no margin, which would indent it when
+	 * it opens a line. */
 	:global(.doi-link) {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin-left: var(--space-2);
+		display: inline-block;
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-2xs);
 		font-weight: var(--font-weight-medium);
@@ -159,13 +158,14 @@
 	.doi-link-icon {
 		width: var(--space-4);
 		height: var(--space-4);
-		flex-shrink: 0;
+		margin-right: var(--space-1);
+		/* Centred on the x-height of the identifier beside it. */
+		vertical-align: -0.3em;
 	}
 
 	/* A DOI is one unbroken token; at 320px the longest ran past the sheet's
 	 * edge. It may break anywhere once it no longer fits its line. */
 	.doi-link-text {
-		min-width: 0;
 		overflow-wrap: anywhere;
 	}
 

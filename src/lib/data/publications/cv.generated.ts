@@ -671,7 +671,7 @@ export const cvPublications: CvPublication[] = [
 	{
 		"id": "madore-2025-perspectives-in-motion",
 		"type": "bulletin-article",
-		"title": "Perspectives in Motion: Conceptual Fields from the Global South, Workshop, 2-3 December 2024, ZMO",
+		"title": "Perspectives in Motion: Conceptual Fields from the Global South, Workshop, 2–3 December 2024, ZMO",
 		"authors": [
 			"Frédérick Madore"
 		],

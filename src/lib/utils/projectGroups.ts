@@ -62,3 +62,8 @@ export function applicationSummary(app: SoftwareApplication): string {
 		.filter(Boolean)
 		.join(' · ');
 }
+
+/** The same line for a page: each dot keeps to the fact before it, so none opens a line. */
+export function applicationLine(app: SoftwareApplication): string {
+	return applicationSummary(app).replaceAll(' ·', '\u00a0·');
+}

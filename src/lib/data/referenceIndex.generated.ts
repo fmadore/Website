@@ -964,7 +964,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 			"Frédérick Madore"
 		],
 		"type": "panel",
-		"date": "30 juin 2026",
+		"date": "30 June 2026",
 		"dateISO": "2026-06-30",
 		"year": 2026,
 		"image": "images/communications/reaf-2026.webp",
@@ -1374,7 +1374,7 @@ export const referenceIndex: Record<string, ReferenceIndexEntry> = {
 	"madore-2025-perspectives-in-motion": {
 		"id": "madore-2025-perspectives-in-motion",
 		"itemType": "publication",
-		"title": "Perspectives in Motion: Conceptual Fields from the Global South, Workshop, 2-3 December 2024, ZMO",
+		"title": "Perspectives in Motion: Conceptual Fields from the Global South, Workshop, 2–3 December 2024, ZMO",
 		"authors": [
 			"Frédérick Madore"
 		],

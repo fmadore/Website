@@ -1416,7 +1416,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 			},
 			"Frédérick Madore"
 		],
-		"date": "30 juin 2026",
+		"date": "30 June 2026",
 		"dateISO": "2026-06-30",
 		"year": 2026,
 		"conference": "9èmes Rencontres des études africaines en France (REAF)",

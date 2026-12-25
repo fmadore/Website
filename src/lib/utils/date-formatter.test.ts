@@ -3,6 +3,7 @@ import {
 	localISODate,
 	formatDisplayDate,
 	formatDayMonth,
+	dayMonthKey,
 	formatShortDateMono,
 	getYearFromISODate,
 	isForthcoming
@@ -27,6 +28,17 @@ describe('formatDayMonth', () => {
 
 	it('returns the input unchanged when not a full ISO date', () => {
 		expect(formatDayMonth('2025-03')).toBe('2025-03');
+	});
+});
+
+describe('dayMonthKey', () => {
+	it('pads the day, so the months align down a column', () => {
+		expect(dayMonthKey('2025-06-03')).toBe('03 JUN');
+		expect(dayMonthKey('2024-11-30')).toBe('30 NOV');
+	});
+
+	it('gives nothing for a date without a day', () => {
+		expect(dayMonthKey('2025-06')).toBe('');
 	});
 });
 

@@ -89,7 +89,7 @@ describe('the human-facing chip labels stay distinguishable', () => {
 		// `Theses` and `Dissertations` were the same word twice to a reader who
 		// does not already know the site files a master's thesis and a PhD
 		// dissertation as different types.
-		expect(PUBLICATION_TYPE_CHIP_LABELS['masters-thesis']).toContain("Master's");
+		expect(PUBLICATION_TYPE_CHIP_LABELS['masters-thesis']).toContain('Master’s');
 		expect(PUBLICATION_TYPE_CHIP_LABELS['phd-dissertation']).toContain('PhD');
 	});
 });

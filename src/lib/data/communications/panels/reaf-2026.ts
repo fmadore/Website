@@ -4,7 +4,7 @@ export const reaf2026Panel: Communication = {
 	id: 'humanites-numeriques-dh-ia-etudes-africaines-reaf-2026',
 	title: 'Humanités numériques (DH) et IA dans les études africaines',
 	authors: [{ name: 'Vincent Hiribarren', personId: 'vincent-hiribarren' }, 'Frédérick Madore'],
-	date: '30 juin 2026',
+	date: '30 June 2026',
 	dateISO: '2026-06-30',
 	year: 2026,
 	conference: '9èmes Rencontres des études africaines en France (REAF)',

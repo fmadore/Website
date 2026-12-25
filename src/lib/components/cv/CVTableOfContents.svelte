@@ -227,6 +227,17 @@
 		z-index: var(--z-fixed);
 	}
 
+	/* From --xl it stands in the page's margin. Narrower than that there is no
+	 * margin, and at the left it covered what each row opens on: the contact
+	 * marks, the dates. It stacks above "Top" at the right, over line ends. */
+	@media (--xl-down) {
+		.cv-toc {
+			right: var(--space-md);
+			bottom: calc(var(--space-lg) + var(--space-11) + var(--space-2));
+			left: auto;
+		}
+	}
+
 	/* ===================== FAB BUTTON =====================
 	 * Square ink stamp, no shadow, no scale-lift — a printer's mark, not a
 	 * material-design fab. Paper text on ink; inverts to a quiet outline when
@@ -276,6 +287,13 @@
 		padding: var(--space-3);
 		background: var(--color-surface-elevated);
 		border: var(--border-width-thin) solid var(--color-border-dark);
+	}
+
+	@media (--xl-down) {
+		.cv-toc-panel {
+			right: 0;
+			left: auto;
+		}
 	}
 
 	:global(html.dark) .cv-toc-panel {

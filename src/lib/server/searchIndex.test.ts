@@ -34,6 +34,13 @@ describe('the site search index', () => {
 		expect(entries.filter((entry) => !entry.title || !entry.when || !entry.kind)).toEqual([]);
 	});
 
+	it('keeps the space French sets before a colon, and leaves none where a tag ended', () => {
+		const titles = entries.map((entry) => entry.title);
+		expect(titles.some((title) => title.includes('de la diversité\u00a0: étude'))).toBe(true);
+		const strings = entries.flatMap((entry) => [entry.title, entry.byline ?? '', ...entry.text]);
+		expect(strings.filter((text) => /[\s\uE000][.,)]|\uE000/.test(text))).toEqual([]);
+	});
+
 	it('finds a record by its DOI and by a name without its accents', () => {
 		const index = createSearchIndex(entries);
 		const work = allPublications.find((pub) => pub.doi)!;

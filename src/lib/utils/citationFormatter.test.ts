@@ -117,7 +117,7 @@ describe('formatCitation — chapter', () => {
 		);
 		expect(result.typeLabel).toBe('Book Chapter');
 		expect(result.detailsHtml).toBe(
-			'In <em>Muslim Minorities</em>, ed. Jane Doe and John Smith, 45-67. Berlin: De Gruyter.'
+			'In <em>Muslim Minorities</em>, ed. Jane Doe and John Smith, 45–67. Berlin: De Gruyter.'
 		);
 	});
 
@@ -125,7 +125,7 @@ describe('formatCitation — chapter', () => {
 		const result = formatCitation(
 			pub({ type: 'chapter', book: 'Muslim Minorities', pages: '45-67' })
 		);
-		expect(result.detailsHtml).toBe('In <em>Muslim Minorities</em>, 45-67.');
+		expect(result.detailsHtml).toBe('In <em>Muslim Minorities</em>, 45–67.');
 	});
 
 	it('formats book only (no trailing separator space)', () => {
@@ -159,7 +159,7 @@ describe('formatCitation — article / bulletin-article', () => {
 			})
 		);
 		expect(result.typeLabel).toBe('Journal Article');
-		expect(result.detailsHtml).toBe('<em>Cahiers d’études africaines</em> 58 (2): 113-138.');
+		expect(result.detailsHtml).toBe('<em>Cahiers d’études africaines</em> 58 (2): 113–138.');
 	});
 
 	it('formats journal only', () => {
@@ -171,7 +171,7 @@ describe('formatCitation — article / bulletin-article', () => {
 	it('formats journal and pages without volume/issue', () => {
 		expect(
 			formatCitation(pub({ type: 'article', journal: 'Africa', pages: '1-20' })).detailsHtml
-		).toBe('<em>Africa</em>: 1-20.');
+		).toBe('<em>Africa</em>: 1–20.');
 	});
 
 	it('produces an empty details string when no journal fields are present', () => {
@@ -201,7 +201,7 @@ describe('formatCitation — encyclopedia', () => {
 		);
 		expect(result.typeLabel).toBe('Encyclopedia Entry');
 		expect(result.detailsHtml).toBe(
-			'In <em>Encyclopaedia of Islam</em>, ed. Jane Doe and John Smith, 12-14. Leiden: Brill.'
+			'In <em>Encyclopaedia of Islam</em>, ed. Jane Doe and John Smith, 12–14. Leiden: Brill.'
 		);
 	});
 
@@ -225,7 +225,7 @@ describe('formatCitation — dissertations and theses', () => {
 		// `typeLabel` is the raw registry value — callers use it as a badge/key.
 		// `detailsHtml` is display copy, so the same words take the typographic
 		// apostrophe there and nowhere else.
-		expect(result.typeLabel).toBe("Master's Thesis");
+		expect(result.typeLabel).toBe('Master’s Thesis');
 		expect(result.detailsHtml).toBe('Master’s Thesis, Université Laval.');
 	});
 
@@ -240,7 +240,7 @@ describe('formatCitation — blogpost', () => {
 			pub({ type: 'blogpost', dateISO: '2024-03-21', publisher: 'Africa Is a Country' })
 		);
 		expect(result.typeLabel).toBe('Blog Post');
-		expect(result.detailsHtml).toBe('<em>Africa Is a Country</em>, 21 March 2024.');
+		expect(result.detailsHtml).toBe('<em>Africa Is a Country</em>, 21\u00a0March 2024.');
 		expect(result.year).toBeUndefined();
 	});
 
@@ -266,7 +266,7 @@ describe('formatCitation — blogpost', () => {
 
 	it('formats the date alone when there is no publisher', () => {
 		const result = formatCitation(pub({ type: 'blogpost', dateISO: '2024-03-21' }));
-		expect(result.detailsHtml).toBe('21 March 2024.');
+		expect(result.detailsHtml).toBe('21\u00a0March 2024.');
 		expect(result.year).toBeUndefined();
 	});
 });
@@ -277,7 +277,7 @@ describe('formatCitation — report', () => {
 			pub({ type: 'report', publisher: 'ISS', volume: '12', issue: '3', pages: '1-10' })
 		);
 		expect(result.typeLabel).toBe('Report');
-		expect(result.detailsHtml).toBe('<em>ISS</em> 12 (3): 1-10.');
+		expect(result.detailsHtml).toBe('<em>ISS</em> 12 (3): 1–10.');
 		expect(result.year).toBe(2024);
 	});
 });
@@ -306,7 +306,7 @@ describe('formatCitation — conference proceedings', () => {
 		);
 		expect(result.typeLabel).toBe('Conference Proceedings');
 		expect(result.detailsHtml).toBe(
-			'In <em>Proceedings of the Sahel Conference</em>, ed. Jane Doe, 1-9. Paris: Karthala.'
+			'In <em>Proceedings of the Sahel Conference</em>, ed. Jane Doe, 1–9. Paris: Karthala.'
 		);
 	});
 });
@@ -409,7 +409,7 @@ describe('formatCommunicationCitation', () => {
 				country: 'Czechia',
 				date: '25 June 2025'
 			})
-		).toBe('ECAS 2025, Prague, Czechia, 25 June 2025');
+		).toBe('ECAS 2025, Prague, Czechia, 25\u00a0June 2025');
 	});
 
 	it('omits the conference when it merely repeats the title', () => {
@@ -461,7 +461,7 @@ describe('formatReferenceText', () => {
 
 	it('assembles authors, year, title and venue into one plain-text line', () => {
 		expect(formatReferenceText(article)).toBe(
-			'Frédérick Madore and Dorothea Schulz. (2024). “Muslim Minorities in Africa”. Islamic Africa 12 (1): 1-24.'
+			'Frédérick Madore and Dorothea Schulz. (2024). “Muslim Minorities in Africa”. Islamic Africa 12 (1): 1–24.'
 		);
 	});
 
@@ -485,7 +485,7 @@ describe('formatReferenceText', () => {
 	// the page's copy control must never assemble the same work differently.
 	it('closes with the bracketed type label for the MCP reference style', () => {
 		expect(formatReferenceText(article, { typeLabel: true })).toBe(
-			'Frédérick Madore and Dorothea Schulz. (2024). “Muslim Minorities in Africa”. Islamic Africa 12 (1): 1-24. [Journal Article]'
+			'Frédérick Madore and Dorothea Schulz. (2024). “Muslim Minorities in Africa”. Islamic Africa 12 (1): 1–24. [Journal Article]'
 		);
 	});
 
@@ -560,7 +560,7 @@ describe('formatReferenceHtml', () => {
 		[
 			'blogpost',
 			{ publisher: 'Digital History Bielefeld', dateISO: '2026-03-31' },
-			'<em>Digital History Bielefeld</em>, 31 March 2026.'
+			'<em>Digital History Bielefeld</em>, 31\u00a0March 2026.'
 		]
 	] as const)('sets a %s with a quoted title and an italic host', (type, fields, host) => {
 		const html = formatReferenceHtml(pub({ type, title: 'Plain Title', ...fields }));
