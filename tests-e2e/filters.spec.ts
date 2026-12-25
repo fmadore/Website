@@ -444,3 +444,40 @@ test('talks given at one place are all listed by their one map mark', async ({ p
 	await expect(popup.getByText(`${talks} talks here`)).toBeVisible();
 	await expect(popup.locator('a[href*="/communications/"]')).toHaveCount(talks);
 });
+
+test('the year handles part again after a single year is selected', async ({ page }) => {
+	await page.goto('/publications');
+	await ready(page);
+	// The newest year: both handles sit at the end of the track, one over the other.
+	const bar = page.locator('.year-bar-hit').last();
+	const year = Number((await bar.getAttribute('title'))!.match(/^(\d{4})/)![1]);
+	await bar.click();
+	const toggle = page.getByRole('button', { name: /^More filters/ });
+	if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+	const earliest = page.getByRole('slider', { name: 'Earliest year' });
+	const latest = page.getByRole('slider', { name: 'Latest year' });
+	await expect(earliest).toHaveAttribute('aria-valuenow', String(year));
+	await expect(latest).toHaveAttribute('aria-valuenow', String(year));
+
+	await latest.scrollIntoViewIfNeeded();
+	const box = (await latest.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x - 120, box.y + box.height / 2, { steps: 8 });
+	await page.mouse.up();
+	await expect(latest).toHaveAttribute('aria-valuenow', String(year));
+	expect(Number(await earliest.getAttribute('aria-valuenow'))).toBeLessThan(year);
+	await expect(page).toHaveURL(/year_min=\d{4}/);
+});
+
+test('a tag with no match left can still be switched off where it was set', async ({ page }) => {
+	await page.goto('/activities?tag=Digital%20Humanities&q=zzzzqqxx');
+	await ready(page);
+	const chip = page
+		.getByRole('group', { name: 'Tags' })
+		.getByRole('button', { name: /^Digital Humanities/ });
+	await expect(chip).toHaveAttribute('aria-pressed', 'true');
+	await expect(chip).toContainText('0');
+	await chip.click();
+	await expect(page).toHaveURL(/\/activities\?q=zzzzqqxx$/);
+});

@@ -86,15 +86,16 @@
 	const maxYearCount = $derived(Math.max(1, ...yearCounts.values()));
 	const newestYear = $derived(yearsDesc[0]);
 
-	// --- Tag facet (aside): frequency across the filtered set, most used first.
-	// The system's counts are computed over filteredItems, so this reflects the
-	// current view; a selected tag always appears (its items all carry it). ---
-	const tagCounts = $derived(
-		Object.entries(filters.counts.tags).sort((a, b) =>
-			b[1] === a[1] ? a[0].localeCompare(b[0]) : b[1] - a[1]
-		)
+	// --- Tag facet (aside): the tags the current view carries, most used first.
+	// The counts follow the other filters, so a type or a search can leave a
+	// selected tag with no entry: it stays listed at zero, or the reader could not
+	// switch it off where they set it. ---
+	const tagCount = (tag: string) => filters.counts.tags[tag] ?? 0;
+	const rankedTags = $derived(
+		filters.filterOptions.tags
+			.filter((tag) => tagCount(tag) > 0 || af.tags.includes(tag))
+			.sort((a, b) => tagCount(b) - tagCount(a) || a.localeCompare(b))
 	);
-	const rankedTags = $derived(tagCounts.map(([tag]) => tag));
 	// The frequency-ranked head stays printed as chips (real data as ornament);
 	// the tail — 95 tags over 33 entries — is reached by typing rather than by
 	// dumping the whole vocabulary into a 320px column. Any selected value the
@@ -258,7 +259,7 @@
 					</section>
 				{/if}
 
-				{#if tagCounts.length > 0}
+				{#if rankedTags.length > 0}
 					<section class="aside-block">
 						<h2 class="aside-title" id="activities-tags-head">Tags</h2>
 						<div class="chip-row aside-tags" role="group" aria-labelledby="activities-tags-head">
@@ -278,7 +279,7 @@
 									onclick={() => filters.toggle('tags', tag)}
 								>
 									{typesetQuotes(tag)}
-									<span class="chip-count">{filters.counts.tags[tag] ?? 0}</span>
+									<span class="chip-count">{tagCount(tag)}</span>
 								</button>
 							{/each}
 						</div>
