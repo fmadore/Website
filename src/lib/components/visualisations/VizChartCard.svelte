@@ -192,12 +192,15 @@
 		.chart-wrapper {
 			padding: var(--space-sm);
 		}
+	}
 
+	@media (--lg-down) {
 		/*
-		 * Below --sm the toolbar floats over the top right of a 350px plate and
-		 * covers the data it acts on — on the horizontal bar charts, the longest
-		 * bar's own label. So the plate becomes a column and the toolbar leaves
-		 * the drawing area for a right-aligned control row above it.
+		 * Below --lg a plate fills its card, so a toolbar floating over its top
+		 * right covers the data it acts on: the total over the tallest bar, the
+		 * last column heads of a matrix, the counts of an author network. So the
+		 * plate becomes a column and the toolbar leaves the drawing area for a
+		 * right-aligned control row above it.
 		 *
 		 * Matched with `:has()` rather than each chart's own container class: every
 		 * one of them wraps the toolbar the same way, and none of them should have

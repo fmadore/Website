@@ -35,12 +35,16 @@ import {
 	type SimulationNodeDatum
 } from 'd3-force';
 import {
+	abbreviateUniversity,
 	truncateLabel,
 	type NetworkEdge,
 	type NetworkEdgeKind,
 	type NetworkNode,
 	type SelectedGraph
 } from '#lib/utils/networkAggregation.ts';
+
+/** The plate's own margin around the fitted map, in screen pixels. */
+const FIT_PADDING = 12;
 
 /** A node kept by `selectGraph`, with the radius the layout will draw it at. */
 export interface LaidOutNode extends NetworkNode {
@@ -63,8 +67,10 @@ export interface PlacedLabel {
 export interface NetworkLayout {
 	nodes: LaidOutNode[];
 	edges: NetworkEdge[];
-	/** Bounding box of everything drawn, in layout units. */
+	/** What the plate shows once fitted, in layout units: the discs in its middle, every label inside. */
 	bounds: Bounds;
+	/** The size to set a label at, in layout units: `fontSize` once fitted. */
+	labelSize: number;
 }
 
 export interface Bounds {
@@ -112,16 +118,19 @@ export function approximateTextWidth(text: string, fontSize: number): number {
 export interface LayoutOptions {
 	width: number;
 	height: number;
+	/** A strip on the left kept for the zoom column, as in `fitTransform`. */
+	insetLeft?: number;
+	/** The top right-hand corner the plate's buttons cover, in screen pixels. */
+	corner?: { width: number; height: number };
 	isMobile?: boolean;
-	/** Label font size in layout units. */
+	/** The size a label is read at, in screen pixels, however far the map shrinks to fit. */
 	fontSize?: number;
 	/** Longest label rendered before truncation is attempted. */
 	maxLabelChars?: number;
 	/**
-	 * Cap on how many nodes are labelled at all. On a narrow viewport, trying to
-	 * label everything widens the bounding box until the fit transform shrinks
-	 * the whole plate to unreadable — fewer, larger labels beat more, tinier
-	 * ones. Unlabelled nodes keep their tooltip and their aria-label.
+	 * Cap on how many nodes are labelled at all: on a narrow viewport, fewer
+	 * labels leave the map room to be read. Unlabelled nodes keep their tooltip
+	 * and their aria-label.
 	 */
 	maxLabels?: number;
 	/** Injected so the component can measure with a real font. */
@@ -156,9 +165,11 @@ export function computeNetworkLayout(
 	const {
 		width,
 		height,
+		insetLeft = 0,
+		corner = { width: 0, height: 0 },
 		isMobile = false,
 		fontSize = isMobile ? 10 : 12,
-		maxLabelChars = isMobile ? 18 : 28,
+		maxLabelChars = isMobile ? SHORT_LABEL_CHARS : 32,
 		maxLabels = isMobile ? 12 : Infinity,
 		measureText = approximateTextWidth,
 		ticks = 400,
@@ -167,7 +178,12 @@ export function computeNetworkLayout(
 
 	const { nodes, edges, maxWeight } = selected;
 	if (nodes.length === 0) {
-		return { nodes: [], edges: [], bounds: { minX: 0, minY: 0, maxX: width, maxY: height } };
+		return {
+			nodes: [],
+			edges: [],
+			bounds: { minX: 0, minY: 0, maxX: width, maxY: height },
+			labelSize: fontSize
+		};
 	}
 
 	const simNodes: SimNode[] = nodes.map((node) => ({
@@ -206,12 +222,13 @@ export function computeNetworkLayout(
 				.strength((l) => (l.kind === 'direct' ? 0.35 : 0.12) * Math.min(1, l.tie))
 		)
 		.force('charge', forceManyBody<SimNode>().strength(isMobile ? -260 : -420))
-		// Centring is split into two axes with the horizontal pull weakened by
-		// the container's aspect ratio, so the cloud takes the shape of the box
+		// Centring is split into two axes, the pull along the longer one weakened
+		// by the container's aspect ratio, so the cloud takes the shape of the box
 		// it lives in. A plain forceCenter pulls equally and leaves a wide plate
-		// with big empty margins either side.
+		// with big empty margins either side, and a phone's with them above and
+		// below.
 		.force('x', forceX<SimNode>(width / 2).strength(0.07 / Math.max(1, width / height)))
-		.force('y', forceY<SimNode>(height / 2).strength(0.07))
+		.force('y', forceY<SimNode>(height / 2).strength(0.07 / Math.max(1, height / width)))
 		// The +6 keeps a hairline of ground between adjacent discs.
 		.force('collide', forceCollide<SimNode>((d) => d.r + 6).iterations(4))
 		.stop();
@@ -225,7 +242,23 @@ export function computeNetworkLayout(
 		r: sim.r
 	}));
 
-	const labels = placeLabels(positioned, { fontSize, maxLabelChars, maxLabels, measureText });
+	// The discs settle the scale, and the labels are set to it: a map shrunk to
+	// fit would shrink its names with it, to 5px on a phone. So a label is placed
+	// at the size that reads as `fontSize` once fitted, inside the box the discs
+	// leave, and one with no clear room there gives way.
+	const discs = discBounds(positioned);
+	const { k } = fitTransform(discs, width, height, FIT_PADDING, insetLeft);
+	const labelSize = fontSize / k;
+	const bounds = fittedBox(discs, k, width - insetLeft, height);
+	const labels = placeLabels(positioned, {
+		fontSize: labelSize,
+		unit: 1 / k,
+		bounds,
+		corner,
+		maxLabelChars,
+		maxLabels,
+		measureText
+	});
 
 	const laidOut: LaidOutNode[] = positioned.map((p, i) => ({
 		...p.node,
@@ -235,7 +268,26 @@ export function computeNetworkLayout(
 		label: labels[i]!
 	}));
 
-	return { nodes: laidOut, edges, bounds: boundsOf(laidOut, fontSize, measureText) };
+	return { nodes: laidOut, edges, bounds, labelSize };
+}
+
+/** Bounding box over the discs alone. */
+function discBounds(nodes: { x: number; y: number; r: number }[]): Bounds {
+	return {
+		minX: Math.min(...nodes.map((n) => n.x - n.r)),
+		minY: Math.min(...nodes.map((n) => n.y - n.r)),
+		maxX: Math.max(...nodes.map((n) => n.x + n.r)),
+		maxY: Math.max(...nodes.map((n) => n.y + n.r))
+	};
+}
+
+/** What the plate shows at scale `k` with the discs in its middle, in layout units. */
+function fittedBox(discs: Bounds, k: number, width: number, height: number): Bounds {
+	const halfWidth = (width - FIT_PADDING * 2) / k / 2;
+	const halfHeight = (height - FIT_PADDING * 2) / k / 2;
+	const x = (discs.minX + discs.maxX) / 2;
+	const y = (discs.minY + discs.maxY) / 2;
+	return { minX: x - halfWidth, minY: y - halfHeight, maxX: x + halfWidth, maxY: y + halfHeight };
 }
 
 interface Rect {
@@ -249,14 +301,39 @@ function rectsOverlap(a: Rect, b: Rect): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
-/** True when a circle intersects an axis-aligned rectangle. */
-function circleHitsRect(cx: number, cy: number, r: number, rect: Rect): boolean {
-	const nearestX = Math.max(rect.x0, Math.min(cx, rect.x1));
-	const nearestY = Math.max(rect.y0, Math.min(cy, rect.y1));
-	const dx = cx - nearestX;
-	const dy = cy - nearestY;
-	return dx * dx + dy * dy < r * r;
+function rectInside(rect: Rect, bounds: Bounds): boolean {
+	return (
+		rect.x0 >= bounds.minX &&
+		rect.y0 >= bounds.minY &&
+		rect.x1 <= bounds.maxX &&
+		rect.y1 <= bounds.maxY
+	);
 }
+
+/** From a disc's edge to the nearest point of a rectangle; negative where they overlap. */
+function discToRect(disc: { x: number; y: number; r: number }, rect: Rect): number {
+	const dx = Math.max(rect.x0 - disc.x, 0, disc.x - rect.x1);
+	const dy = Math.max(rect.y0 - disc.y, 0, disc.y - rect.y1);
+	return Math.hypot(dx, dy) - disc.r;
+}
+
+/** The length a name is cut to on a phone, and wherever the whole of it finds no room. */
+const SHORT_LABEL_CHARS = 18;
+
+/**
+ * Where a name may stand around its disc, best first: beside it, above or below,
+ * then the four corners (a point on a printed map is offered the same eight).
+ */
+const SLOTS = [
+	[1, 0],
+	[-1, 0],
+	[0, -1],
+	[0, 1],
+	[Math.SQRT1_2, -Math.SQRT1_2],
+	[Math.SQRT1_2, Math.SQRT1_2],
+	[-Math.SQRT1_2, -Math.SQRT1_2],
+	[-Math.SQRT1_2, Math.SQRT1_2]
+] as const;
 
 /**
  * Greedy label placement: important nodes claim a slot first, and anything
@@ -264,86 +341,84 @@ function circleHitsRect(cx: number, cy: number, r: number, rect: Rect): boolean 
  * top of a neighbour. This is the single biggest legibility win over the
  * ECharts `graph` series, which has no label-collision handling at all.
  *
- * Each node is offered four slots (right, left, above, below) at full length,
- * then the same four truncated. The centre node is always labelled — it is the
- * subject of the diagram — and claims its slot before anyone else.
+ * Each node is offered the eight slots of `SLOTS`, then the same eight further
+ * out. A slot has to lie inside the plate, and no other disc may be nearer to
+ * the name than its own. The centre node is always labelled — it is the subject
+ * of the diagram — and claims its slot before anyone else.
  */
 function placeLabels(
 	positioned: { node: NetworkNode; x: number; y: number; r: number }[],
 	options: {
+		/** In layout units, like everything here. */
 		fontSize: number;
+		/** One screen pixel, in layout units. */
+		unit: number;
+		/** The part of the plane the plate shows. */
+		bounds: Bounds;
+		/** The part of that its buttons cover, in screen pixels from the plate's corner. */
+		corner: { width: number; height: number };
 		maxLabelChars: number;
 		maxLabels: number;
 		measureText: (text: string, fontSize: number) => number;
 	}
 ): PlacedLabel[] {
-	const { fontSize, maxLabelChars, maxLabels, measureText } = options;
-	const gap = 6;
-	// Half the *visual* line box, not the cap height: ascender + descender plus
-	// a little leading. Measuring tighter than this is what makes stacked
-	// labels read as touching even though the rectangles technically clear.
-	const half = fontSize * 0.58;
+	const { fontSize, unit, bounds, corner, maxLabelChars, maxLabels, measureText } = options;
+	const gap = 6 * unit;
 	// Horizontal breathing room, so two labels side by side stay distinct.
-	const padX = 4;
+	const padX = 4 * unit;
 
 	const labels: PlacedLabel[] = new Array(positioned.length);
-	const claimed: Rect[] = [];
+	// The buttons' corner is taken before any label is placed.
+	const claimed: Rect[] = [
+		{
+			x0: bounds.maxX + (FIT_PADDING - corner.width) * unit,
+			y0: bounds.minY - FIT_PADDING * unit,
+			x1: bounds.maxX + FIT_PADDING * unit,
+			y1: bounds.minY + (corner.height - FIT_PADDING) * unit
+		}
+	];
 
 	/**
-	 * Candidate slot `slot` (right, left, above, below) pushed `offset` beyond
-	 * the node's edge. Trying successively larger offsets is what lets a hub in
-	 * a crowded middle reach past its neighbours to clear space — with only the
-	 * near ring, the heaviest nodes systematically lose their labels to the
-	 * discs packed around them, which is precisely backwards.
+	 * Candidate slot `slot` (see `SLOTS`) pushed `offset` beyond the node's edge.
+	 * Trying successively larger offsets is what lets a hub in a crowded middle
+	 * reach past its neighbours to clear space — with only the near ring, the
+	 * heaviest nodes systematically lose their labels to the discs packed around
+	 * them, which is precisely backwards.
 	 */
 	const candidateRect = (
 		p: { x: number; y: number; r: number },
 		text: string,
-		slot: number,
+		[dx, dy]: readonly [number, number],
 		offset: number
-	): { rect: Rect; label: Omit<PlacedLabel, 'show'> } => {
-		// The drawn text is `w` wide; the rect it reserves is padded so
-		// neighbouring labels keep a visible gap rather than merely not touching.
+	): { rect: Rect; ink: Rect; label: Omit<PlacedLabel, 'show'> } => {
 		const w = measureText(text, fontSize);
-		const rw = w + padX * 2;
-		// Baseline sits slightly below the node's centre line, so the text looks
-		// vertically centred against the disc rather than hanging off it.
-		const baseline = fontSize * 0.34;
-		switch (slot) {
-			case 0: {
-				const x = p.x + p.r + offset;
-				return {
-					rect: { x0: x - padX, y0: p.y - half, x1: x + rw - padX, y1: p.y + half },
-					label: { text, x, y: p.y + baseline, anchor: 'start' }
-				};
-			}
-			case 1: {
-				const x = p.x - p.r - offset;
-				return {
-					rect: { x0: x - rw + padX, y0: p.y - half, x1: x + padX, y1: p.y + half },
-					label: { text, x, y: p.y + baseline, anchor: 'end' }
-				};
-			}
-			case 2: {
-				const y = p.y - p.r - offset;
-				return {
-					rect: { x0: p.x - rw / 2, y0: y - half * 2, x1: p.x + rw / 2, y1: y },
-					label: { text, x: p.x, y, anchor: 'middle' }
-				};
-			}
-			default: {
-				const y = p.y + p.r + offset + fontSize * 0.8;
-				return {
-					rect: { x0: p.x - rw / 2, y0: y - half * 2, x1: p.x + rw / 2, y1: y },
-					label: { text, x: p.x, y, anchor: 'middle' }
-				};
-			}
-		}
+		const x = p.x + dx * (p.r + offset);
+		// Beside its disc, the baseline sits slightly below the centre line, so the
+		// text looks vertically centred against it rather than hanging off it.
+		const y =
+			dy === 0 ? p.y + fontSize * 0.34 : p.y + dy * (p.r + offset) + (dy > 0 ? fontSize * 0.8 : 0);
+		const left = dx > 0 ? x : dx < 0 ? x - w : x - w / 2;
+		return {
+			// What it reserves: the whole line, ascender to descender, padded at the
+			// sides. Two names packed tighter than this read as touching.
+			rect: {
+				x0: left - padX,
+				y0: y - fontSize * 0.92,
+				x1: left + w + padX,
+				y1: y + fontSize * 0.24
+			},
+			// What is seen of it, cap height to descender, for its distance to a disc.
+			ink: { x0: left, y0: y - fontSize * 0.74, x1: left + w, y1: y + fontSize * 0.2 },
+			label: { text, x, y, anchor: dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle' }
+		};
 	};
 
-	// Near ring first — a label touching its node is unambiguous. The further
-	// rings stay radially aligned, so the association survives the distance.
 	const offsets = [gap, gap + fontSize * 1.4, gap + fontSize * 2.8];
+
+	// `lead` is how much further than its own every other disc has to be: on each
+	// ring first a gap the eye sees, then none (a pixel's difference is not seen),
+	// before the next ring out is tried.
+	const passes = offsets.flatMap((offset) => [gap, -unit].map((lead) => ({ offset, lead })));
 
 	// Centre first, then heaviest first: the nodes a reader looks for get the
 	// clean slots, and the tail is what goes unlabelled.
@@ -356,32 +431,44 @@ function placeLabels(
 				a.p.node.id.localeCompare(b.p.node.id)
 		);
 
+	// `maxLabelChars` is a hard cap on what is drawn, not a fallback: a long name
+	// is shortened even when it happens to have room, so one entry cannot crowd
+	// out its neighbours. And one map has one spelling: where a name has to give
+	// up "University" for "Univ.", they all do.
+	const spelled = positioned.map((p) => truncateLabel(p.node.id, maxLabelChars));
+	const texts = spelled.some((text) => text.includes('Univ.'))
+		? positioned.map((p) => truncateLabel(abbreviateUniversity(p.node.id), maxLabelChars))
+		: spelled;
+
 	let shown = 0;
 
 	for (const { p, index } of order) {
-		// `maxLabelChars` is a hard cap on what is drawn, not a fallback: a long
-		// name is shortened even when it happens to have room, so label width
-		// stays bounded and the fit transform can't be dragged out by one entry.
-		const text = truncateLabel(p.node.id, maxLabelChars);
+		const text = texts[index]!;
 		const isCenter = p.node.kind === 'center';
 
 		let placed: PlacedLabel | null = null;
 		// The near-right slot, used when a label must be drawn regardless.
-		const fallback: PlacedLabel = { ...candidateRect(p, text, 0, gap).label, show: true };
+		const fallback: PlacedLabel = { ...candidateRect(p, text, SLOTS[0], gap).label, show: true };
 
 		// Past the cap, only the centre still gets a label. `order` is
 		// weight-descending, so the budget is spent on the heaviest nodes.
 		const overBudget = shown >= maxLabels && !isCenter;
 
-		search: for (const offset of overBudget ? [] : offsets) {
-			for (let slot = 0; slot < 4; slot++) {
-				const { rect, label } = candidateRect(p, text, slot, offset);
+		// Where the whole name finds no room it is offered cut short, so that a heavy
+		// node in a crowded middle is named rather than its lighter neighbours only.
+		const short = truncateLabel(text, SHORT_LABEL_CHARS);
+		const sameSpelling = short.includes('Univ.') === text.includes('Univ.');
+		const tries = sameSpelling && short !== text ? [text, short] : [text];
 
-				const hitsLabel = claimed.some((c) => rectsOverlap(c, rect));
-				const hitsNode = positioned.some(
-					(other) => other !== p && circleHitsRect(other.x, other.y, other.r, rect)
-				);
-				if (!hitsLabel && !hitsNode) {
+		search: for (const { offset, lead } of overBudget ? [] : passes) {
+			for (const attempt of tries) {
+				for (const slot of SLOTS) {
+					const { rect, ink, label } = candidateRect(p, attempt, slot, offset);
+					if (!rectInside(rect, bounds) || claimed.some((c) => rectsOverlap(c, rect))) continue;
+
+					const reach = discToRect(p, ink) + lead;
+					if (positioned.some((other) => other !== p && discToRect(other, ink) < reach)) continue;
+
 					claimed.push(rect);
 					placed = { ...label, show: true };
 					break search;
@@ -396,7 +483,7 @@ function placeLabels(
 			shown++;
 		} else if (isCenter) {
 			labels[index] = fallback;
-			claimed.push(candidateRect(p, text, 0, gap).rect);
+			claimed.push(candidateRect(p, text, SLOTS[0], gap).rect);
 			shown++;
 		} else {
 			labels[index] = { ...fallback, show: false };
@@ -404,47 +491,6 @@ function placeLabels(
 	}
 
 	return labels;
-}
-
-/**
- * Bounding box over the discs and whichever labels were actually placed.
- *
- * Takes the same measurer the placement used — measuring with the module's
- * estimate while placing with the browser's real metrics would understate the
- * box and let the fit transform clip the widest labels.
- */
-function boundsOf(
-	nodes: LaidOutNode[],
-	fontSize: number,
-	measureText: (text: string, fontSize: number) => number
-): Bounds {
-	let minX = Infinity;
-	let minY = Infinity;
-	let maxX = -Infinity;
-	let maxY = -Infinity;
-
-	const grow = (x0: number, y0: number, x1: number, y1: number) => {
-		minX = Math.min(minX, x0);
-		minY = Math.min(minY, y0);
-		maxX = Math.max(maxX, x1);
-		maxY = Math.max(maxY, y1);
-	};
-
-	for (const node of nodes) {
-		grow(node.x - node.r, node.y - node.r, node.x + node.r, node.y + node.r);
-		if (!node.label.show) continue;
-		const w = measureText(node.label.text, fontSize);
-		const x =
-			node.label.anchor === 'start'
-				? node.label.x
-				: node.label.anchor === 'end'
-					? node.label.x - w
-					: node.label.x - w / 2;
-		grow(x, node.label.y - fontSize, x + w, node.label.y + fontSize * 0.3);
-	}
-
-	if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 1, maxY: 1 };
-	return { minX, minY, maxX, maxY };
 }
 
 export interface FitTransform {
@@ -456,7 +502,7 @@ export interface FitTransform {
 /**
  * The transform that sits `bounds` inside a `width`×`height` box with `padding`
  * to spare. Capped at k = 1 so a sparse graph is never blown up past its
- * nominal type size — it only ever shrinks to fit.
+ * nominal size — it only ever shrinks to fit.
  *
  * `insetLeft` reserves a strip on the left for chrome drawn over the plate
  * (the zoom column), so the fitted view never puts a label under a button.
@@ -465,7 +511,7 @@ export function fitTransform(
 	bounds: Bounds,
 	width: number,
 	height: number,
-	padding: number = 12,
+	padding: number = FIT_PADDING,
 	insetLeft: number = 0
 ): FitTransform {
 	const inset = Math.max(0, Math.min(insetLeft, width / 2));

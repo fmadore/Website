@@ -4,6 +4,7 @@
 	import Icon from '@iconify/svelte';
 	import { type TimelineItem, getCategoryColor, getCategoryLabel } from '#lib/types/timeline.ts';
 	import { getContrastLabelStyle, resolveColor } from '#lib/utils/chartColorUtils.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import { getTheme } from '#lib/stores/themeStore.svelte.ts';
 
 	interface Props {
@@ -106,7 +107,7 @@
 		</div>
 
 		<div class="card-main-info">
-			<h3 class="detail-title">{item.title}</h3>
+			<h3 class="detail-title">{typesetQuotes(item.title)}</h3>
 
 			<div class="detail-meta-row">
 				<!-- The badge text stays in ink; the category colour rides a swatch
@@ -119,11 +120,13 @@
 					></span>{formatRange(item)}
 				</span>
 				<span class="meta-dot" aria-hidden="true">•</span>
-				<span class="detail-subtitle">{item.subtitle || getCategoryLabel(item.category)}</span>
+				<span class="detail-subtitle">
+					{typesetQuotes(item.subtitle || getCategoryLabel(item.category))}
+				</span>
 			</div>
 
 			{#if item.description}
-				<p class="detail-description">{item.description}</p>
+				<p class="detail-description">{typesetQuotes(item.description)}</p>
 			{/if}
 		</div>
 	</div>

@@ -12,6 +12,7 @@ Callers provide the mark position; the shared action contains the measured box.
 <script lang="ts">
 	import '#styles/components/network-viz.css';
 	import { viewportTooltip } from '#lib/attachments/viewportTooltip.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	export interface TooltipContent {
 		title: string;
@@ -34,15 +35,15 @@ Callers provide the mark position; the shared action contains the measured box.
 </script>
 
 <div class="viz-tooltip" role="tooltip" {@attach viewportTooltip(() => ({ x, y, maxWidth: 280 }))}>
-	<strong>{content.title}</strong>
+	<strong>{typesetQuotes(content.title)}</strong>
 	{#if content.meta}
-		<em>{content.meta}</em>
+		<em>{typesetQuotes(content.meta)}</em>
 	{/if}
 	{#if content.lines && content.lines.length > 0}
 		<ul>
 			<!-- By position: two records can share a title. -->
 			{#each content.lines as line, index (index)}
-				<li>{line}</li>
+				<li>{typesetQuotes(line)}</li>
 			{/each}
 		</ul>
 	{/if}

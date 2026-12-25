@@ -69,6 +69,13 @@
 	left: 0;
 	z-index: 1;
 	background: var(--color-background);
+	padding-inline-start: 0;
+}
+
+/* The outer columns stand on the rail, under the heading and between the ends of
+ * the hairlines: cell padding only parts one tile from the next. */
+.count-table tr > :last-child {
+	padding-inline-end: 0;
 }
 
 /* A row's key is a title (a project, a work, a tag): the document voice. */

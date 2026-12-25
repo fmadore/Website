@@ -479,7 +479,7 @@
 
 	<VizSection
 		{...sections.keywordMatrix}
-		description="Each cell is a pair of keywords that appear together on the same publication; the darker the cell, the more publications carry both. Rows are ordered so related keywords sit next to each other, which gathers the thematic blocks along the diagonal. Singletons and one-off pairings are omitted."
+		description="Each cell is a pair of keywords that appear together on the same publication; the stronger its tint, the more publications carry both. Rows are ordered so related keywords sit next to each other, which gathers the thematic blocks along the diagonal. Singletons and one-off pairings are omitted."
 		variant="matrix"
 		placeholderHeight="400px"
 		hasData={keywordNetwork.nodes.length > 0}
@@ -524,7 +524,7 @@
 			<CrossTabTable
 				table={tagPeriods}
 				fit
-				caption="Publications by tag and period of the record, with each tag's total and all publications in each period."
+				caption="Publications by tag and period of the record, with each tag’s total and all publications in each period."
 				rowHeading="Tag"
 				totalLabel="All publications"
 				rowHref={links.tag}
@@ -642,12 +642,12 @@
 
 	<VizSection
 		{...sections.projects}
-		description="A row per research project, a column per year. The ink rule runs under the years of the period its project record gives, open-ended projects running to {buildYear}; each figure is the project's publications that year, inside the period or not. Select a project or a figure to open the publications it counts."
+		description="A row per research project, a column per year. The ink rule runs under the years of the period its project record gives, open-ended projects running to {buildYear}; each figure is the project’s publications that year, inside the period or not. Select a project or a figure to open the publications it counts."
 	>
 		{#if projectTimelineData.length > 0}
 			<ProjectYearMatrix
 				data={projectTimelineData}
-				caption="Publications by research project and year, with each project's recorded period, total, and the publications that appeared outside it."
+				caption="Publications by research project and year, with each project’s recorded period, total, and the publications that appeared outside it."
 				{buildYear}
 				rowHref={links.project}
 				cellHref={links.projectYear}

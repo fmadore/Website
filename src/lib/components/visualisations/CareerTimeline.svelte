@@ -41,6 +41,7 @@
 	import TimelineTooltip from './timeline/TimelineTooltip.svelte';
 	import TimelineDetailCard from './timeline/TimelineDetailCard.svelte';
 	import { onMount, tick } from 'svelte';
+	import { openOnLatest } from '#lib/attachments/openOnLatest.ts';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
 	import { prefersReducedMotion } from '#lib/utils/motion.ts';
 	import {
@@ -88,14 +89,6 @@
 	let scrollerEl = $state<HTMLDivElement | null>(null);
 	onMount(() => {
 		now = new Date();
-		// Where the plate overflows, it opens on the recent years rather than on
-		// the empty stretch before the first record: the reader came for the
-		// present. Instant, not smooth (the register is print), and once, so a
-		// reader who scrolls back is never pulled forward again. The lane key is
-		// pinned, so the lanes stay named.
-		if (scrollerEl && scrollerEl.scrollWidth > scrollerEl.clientWidth) {
-			scrollerEl.scrollLeft = scrollerEl.scrollWidth;
-		}
 	});
 
 	// Calculate the year domain
@@ -417,7 +410,7 @@
 		     opens on the recent years (or is pushed sideways) on a narrow screen.
 		     The plot SVG underlaps it by the key's width, so the geometry is
 		     unchanged. -->
-		<div class="plate-scroller" bind:this={scrollerEl}>
+		<div class="plate-scroller" bind:this={scrollerEl} {@attach openOnLatest()}>
 			{#if tooltipOpen && tooltipItem}
 				<TimelineTooltip item={tooltipItem} x={tooltipX} y={tooltipY} />
 			{/if}

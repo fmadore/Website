@@ -240,6 +240,8 @@ no two channels carry the same value.
 			layout = mod.computeNetworkLayout(selected, {
 				width,
 				height,
+				insetLeft: zoomInset(),
+				corner: toolbarCorner(),
 				isMobile: mobile,
 				measureText
 			});
@@ -257,7 +259,6 @@ no two channels carry the same value.
 	});
 
 	const nodeById = $derived(new Map((layout?.nodes ?? []).map((n) => [n.id, n])));
-	const fontSize = $derived(isMobile ? 10 : 12);
 
 	// --- Zoom / pan ---------------------------------------------------------
 	// The fit transform is installed *as* the zoom transform, so there is a
@@ -324,18 +325,30 @@ no two channels carry the same value.
 		return -event.deltaY * unit * (isPinch ? 10 : 1);
 	}
 
+	/** From --lg the zoom column floats over the plate's left edge, and no label is fitted under it. */
+	function zoomInset(): number {
+		const zoom = zoomControlsEl?.getBoundingClientRect();
+		const plot = plotContainer?.getBoundingClientRect();
+		return zoom && plot && zoom.bottom > plot.top ? zoom.right - plot.left : 0;
+	}
+
+	/** Its toolbar floats over the top right-hand corner from there too; below it both have a row. */
+	function toolbarCorner(): { width: number; height: number } {
+		const toolbar = outerContainer?.querySelector('[role="toolbar"]')?.getBoundingClientRect();
+		const plot = plotContainer?.getBoundingClientRect();
+		if (!toolbar || !plot || toolbar.bottom <= plot.top) return { width: 0, height: 0 };
+		return { width: plot.right - toolbar.left, height: toolbar.bottom - plot.top };
+	}
+
 	/** Push the layout's fit transform into d3-zoom as the new baseline. */
 	function applyFit() {
 		if (!layout || !layoutModule) return;
-		// The zoom column floats over the plate's left edge; reserve its width so
-		// no label is fitted underneath it.
-		const zoomInset = zoomControlsEl ? zoomControlsEl.offsetLeft + zoomControlsEl.offsetWidth : 0;
 		const fit = layoutModule.fitTransform(
 			layout.bounds,
 			containerWidth,
 			containerHeight,
-			12,
-			zoomInset
+			undefined,
+			zoomInset()
 		);
 		transform = fit;
 		if (zoomSelection && zoomBehavior && zoomIdentity) {
@@ -565,7 +578,7 @@ no two channels carry the same value.
 			title="Zoom in on the network"
 			aria-label="Zoom in on the network"
 		>
-			<Icon icon="lucide:zoom-in" width="20" height="20" />
+			<Icon icon="lucide:zoom-in" width="16" height="16" />
 		</button>
 		<button
 			class="viz-zoom-btn"
@@ -573,7 +586,7 @@ no two channels carry the same value.
 			title="Reset the network view"
 			aria-label="Reset the network view"
 		>
-			<Icon icon="lucide:maximize-2" width="20" height="20" />
+			<Icon icon="lucide:maximize-2" width="16" height="16" />
 		</button>
 		<button
 			class="viz-zoom-btn"
@@ -581,7 +594,7 @@ no two channels carry the same value.
 			title="Zoom out of the network"
 			aria-label="Zoom out of the network"
 		>
-			<Icon icon="lucide:zoom-out" width="20" height="20" />
+			<Icon icon="lucide:zoom-out" width="16" height="16" />
 		</button>
 	</div>
 
@@ -699,8 +712,12 @@ no two channels carry the same value.
 									text-anchor={node.label.anchor}
 									fill={resolvedColors.text}
 									font-family={resolvedColors.fontFamily}
-									font-size={node.kind === 'center' ? fontSize + 2 : fontSize}
+									font-size={(layout?.labelSize ?? 12) * (node.kind === 'center' ? 7 / 6 : 1)}
 									font-weight={node.kind === 'center' ? 700 : 400}
+									stroke={resolvedColors.surface}
+									stroke-width={(layout?.labelSize ?? 12) / 3}
+									stroke-linejoin="round"
+									paint-order="stroke"
 								>
 									{typesetQuotes(node.label.text)}
 								</text>
@@ -778,6 +795,19 @@ no two channels carry the same value.
 		}
 	}
 
+	/*
+	 * A name knocks out the lines behind it, as on a printed map. The stroke
+	 * attribute carries the ground of the PNG and of the full-screen plate; on the
+	 * page the plate stands on the paper.
+	 */
+	.node :is(circle, rect, text) {
+		stroke: var(--color-background);
+	}
+
+	.viz-plate:fullscreen .node :is(circle, rect, text) {
+		stroke: var(--color-surface);
+	}
+
 	.edge-hit {
 		cursor: pointer;
 	}
@@ -795,8 +825,7 @@ no two channels carry the same value.
 		outline: none;
 	}
 
-	.node:focus-visible circle,
-	.node:focus-visible rect {
+	.viz-plate .node:focus-visible :is(circle, rect) {
 		stroke: var(--color-accent);
 		stroke-width: 3;
 	}

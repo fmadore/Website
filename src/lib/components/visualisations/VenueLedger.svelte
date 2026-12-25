@@ -18,6 +18,7 @@ as the list it is, and needs no separate data table.
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { VenueLedger, VenueWork } from '#lib/utils/venueLedger.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	let { ledger }: { ledger: VenueLedger } = $props();
 
@@ -47,7 +48,7 @@ as the list it is, and needs no separate data table.
 				{#each group.ranked as venue (venue.name)}
 					<li class="venue-row">
 						<div class="venue-body">
-							<span class="venue-name">{venue.name}</span>
+							<span class="venue-name">{typesetQuotes(venue.name)}</span>
 							<p class="apparatus-line venue-works">
 								{#each venue.works as work, i (work.id)}
 									{#if i > 0}
@@ -56,7 +57,7 @@ as the list it is, and needs no separate data table.
 									<a
 										class="no-underline"
 										href={workHref(work)}
-										title={work.title}
+										title={typesetQuotes(work.title)}
 										aria-label="{work.year}: {work.title}"
 									>
 										{work.year}
@@ -88,10 +89,10 @@ as the list it is, and needs no separate data table.
 									<a
 										class="no-underline venue-tail-link"
 										href={workHref(work)}
-										title="{work.title} ({work.year})"
+										title="{typesetQuotes(work.title)} ({work.year})"
 										aria-label="{venue.name}: {work.title} ({work.year})"
 									>
-										{venue.name}
+										{typesetQuotes(venue.name)}
 									</a>
 								{/each}
 							</p>

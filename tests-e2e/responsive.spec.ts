@@ -52,6 +52,34 @@ test('mobile navigation is usable without horizontal overflow', async ({ page, i
 	}
 });
 
+test('the masthead fits the narrowest phone, and a desktop zoomed to 400%', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Covered by the mobile Chromium project');
+	// 320px is both the narrowest phone in use and WCAG 1.4.10's reflow width.
+	for (const width of [320, 360, 375]) {
+		await page.setViewportSize({ width, height: 640 });
+		await page.goto('/teaching');
+		await ready(page);
+		const right = await page
+			.locator('main .section')
+			.first()
+			.evaluate((el) => {
+				return el.getBoundingClientRect().right;
+			});
+		const menuLine = page.locator('.hamburger-line').first();
+		const lineRight = await menuLine.evaluate((el) => el.getBoundingClientRect().right);
+		expect(Math.abs(lineRight - right), `menu glyph on the page edge at ${width}px`).toBeLessThan(
+			1
+		);
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+			`no sideways scroll at ${width}px`
+		).toBeLessThanOrEqual(width);
+	}
+});
+
 test('the timeline keeps its key and its record card on a phone screen', async ({
 	page,
 	isMobile
@@ -83,6 +111,23 @@ test('the timeline keeps its key and its record card on a phone screen', async (
 	expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test('the year tables open on the recent years on a phone screen', async ({ page, isMobile }) => {
+	test.skip(!isMobile, 'Covered by the mobile Chromium project');
+	await page.goto('/publications/visualisations');
+	await ready(page);
+	const width = page.viewportSize()!.width;
+	for (const [table, years] of [
+		['.project-matrix', '.matrix-year'],
+		['.crosstab--compact', '.crosstab-col']
+	]) {
+		const last = (await page.locator(`${table} ${years}`).last().boundingBox())!;
+		expect(last.x + last.width, `${table}: the last year ends on screen`).toBeLessThanOrEqual(
+			width
+		);
+		expect(last.x, `${table}: and starts there`).toBeGreaterThan(width / 2);
+	}
+});
+
 /**
  * The second tier. Every sweep of the touch floor used to reach the index and
  * record templates and stop at the plate chrome one click away: toolbars at
@@ -94,10 +139,10 @@ const TOUCH_FLOOR = 43.5;
 const vizChrome: Record<string, { selector: string; square?: boolean }[]> = {
 	'/publications/visualisations': [
 		{ selector: '.toolbar-btn', square: true },
-		{ selector: '.toggle-btn' },
+		{ selector: '.chip-row--joined .chip' },
 		{ selector: '.chart-table > summary' },
 		{ selector: '.breadcrumb-link' },
-		{ selector: '.map-mode-toggle button' },
+		{ selector: '.map-mode-toggle .chip' },
 		{ selector: '.maplibregl-ctrl-group button', square: true }
 	],
 	'/conference-activity/visualisations': [

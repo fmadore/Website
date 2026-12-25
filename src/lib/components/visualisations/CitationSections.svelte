@@ -71,7 +71,7 @@
 			<CrossTabTable
 				table={workYears}
 				compact
-				caption="Recorded citations by publication and citation year, with each work's total and the yearly total across all works."
+				caption="Recorded citations by publication and citation year, with each work’s total and the yearly total across all works."
 				rowHeading="Work"
 				totalLabel="All cited works"
 				rowLabel={workLabel}

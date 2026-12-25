@@ -15,7 +15,7 @@
 	import { resolve } from '$app/paths';
 	import { assetHref } from '#lib/utils/paths.ts';
 	import { escapeMapText } from '#lib/utils/locationMapContent.ts';
-	import { markersAtSamePoint } from '#lib/utils/mapPoints.ts';
+	import { mapFitPadding, markersAtSamePoint, minZoomFor } from '#lib/utils/mapPoints.ts';
 	import { getTheme } from '#lib/stores/themeStore.svelte.ts';
 	import {
 		getCSSVariableValueWithFallback,
@@ -366,7 +366,7 @@
 
 		const reducedMotion = prefersReducedMotion();
 		map.fitBounds(bounds, {
-			padding: 60,
+			padding: mapFitPadding(bounds),
 			maxZoom: validPoints.length === 1 ? 6 : 10,
 			duration: reducedMotion ? 0 : 1200,
 			// `curve: 1.4` gives a gentle ease that reads well in globe projection.
@@ -383,7 +383,7 @@
 			center: [0, 20],
 			zoom: 2,
 			maxZoom: 19,
-			minZoom: 1,
+			minZoom: minZoomFor(mapContainer.clientWidth),
 			// The credits stay open as a line of text rather than folding into
 			// an "i" on narrow plates: they are a licence requirement.
 			attributionControl: { compact: false }

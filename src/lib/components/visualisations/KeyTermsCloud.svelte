@@ -6,6 +6,7 @@ rather than the link ink.
 -->
 <script lang="ts">
 	import type { ScaledKeyTerm } from '#lib/utils/keyTerms.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import { countOf } from '#lib/utils/vizPage.ts';
 
 	interface Props {
@@ -28,11 +29,13 @@ rather than the link ink.
 				style="font-size: {size}px;"
 				title={countOf(count, itemSingular)}
 			>
-				{word}
+				{typesetQuotes(word)}
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{:else}
-			<span style="font-size: {size}px;" title={countOf(count, itemSingular)}>{word}</span>
+			<span style="font-size: {size}px;" title={countOf(count, itemSingular)}>
+				{typesetQuotes(word)}
+			</span>
 		{/if}
 	{/each}
 </div>

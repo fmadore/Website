@@ -12,6 +12,7 @@ in the accessibility tree, and a closed `<details>` is not.
 -->
 <script lang="ts">
 	import type { LabelledValue } from '#lib/utils/chartDescriptions.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	let {
 		rows,
@@ -52,7 +53,7 @@ in the accessibility tree, and a closed `<details>` is not.
 		<tbody>
 			{#each rows as row (row.label)}
 				<tr>
-					<th scope="row" class="chart-table-key">{row.label}</th>
+					<th scope="row" class="chart-table-key">{typesetQuotes(row.label)}</th>
 					{#each columns as column, i (column)}
 						<td class="chart-table-figure">{row.cells?.[i] ?? 0}</td>
 					{/each}

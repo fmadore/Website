@@ -11,6 +11,9 @@
  * ============================================================================ */
 
 .viz-plate {
+	/* The margin between the plate's edge and what it holds: none in a card,
+	 * which has its own. */
+	--plate-inset: 0px;
 	width: 100%;
 	height: 100%;
 	min-height: 350px;
@@ -25,8 +28,10 @@
 }
 
 .viz-plate:fullscreen {
+	--plate-inset: var(--space-4);
 	height: 100vh;
 	width: 100vw;
+	padding: var(--plate-inset);
 	background-color: var(--color-surface);
 }
 
@@ -41,9 +46,15 @@
 }
 
 /* For views that scale themselves to the box (the matrix), so a rounding
- * fraction can never produce a stray scrollbar. */
+ * fraction can never produce a stray scrollbar. In full screen the box has a
+ * height as well, for them to measure themselves against. */
 .viz-plate-area--fixed {
 	overflow: hidden;
+}
+
+.viz-plate:fullscreen .viz-plate-area--fixed {
+	container-type: size;
+	overflow: auto;
 }
 
 /* ===========================================================================
@@ -74,6 +85,8 @@
 	display: block;
 	margin-top: var(--space-3xs);
 	color: var(--color-text-light);
+	/* A count, not running text: it keeps the data voice of the rest. */
+	font-family: inherit;
 	font-style: normal;
 }
 
@@ -157,39 +170,40 @@
 
 /* ===========================================================================
  * ZOOM CONTROLS — square, flat, top-left of the plate
+ *
+ * One set with the toolbar across from them (ChartToolbar): its size, its
+ * inset, its ink and its hover.
  * =========================================================================== */
 
 .viz-zoom-controls {
 	position: absolute;
-	top: var(--space-4);
-	left: var(--space-4);
+	top: max(var(--space-2), var(--plate-inset));
+	left: max(var(--space-2), var(--plate-inset));
 	z-index: 10;
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-2);
+	gap: var(--space-1);
 }
 
 .viz-zoom-btn {
-	width: var(--space-9);
-	height: var(--space-9);
+	width: var(--space-8);
+	height: var(--space-8);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	background-color: var(--color-surface-elevated);
 	border: var(--border-width-thin) solid var(--color-border);
 	border-radius: 0;
-	color: var(--color-text-light);
+	color: var(--color-text-soft);
 	cursor: pointer;
 	transition:
-		background-color var(--duration-fast) var(--ease-out),
 		color var(--duration-fast) var(--ease-out),
 		border-color var(--duration-fast) var(--ease-out);
 }
 
 .viz-zoom-btn:hover {
-	background-color: var(--color-accent);
-	color: var(--color-text-inverted);
-	border-color: var(--color-accent);
+	color: var(--color-text-emphasis);
+	border-color: var(--color-border-dark);
 }
 
 .viz-zoom-btn:focus-visible {
@@ -210,11 +224,14 @@
 	}
 }
 
-@media (--md-down) {
+/* Below --lg the toolbar has a row of its own above the drawing area (see
+ * VizChartCard). These stand at the left end of it, so the map has the whole
+ * width: as a column they kept a sixth of a phone's plate. */
+@media (--lg-down) {
 	.viz-zoom-controls {
-		top: var(--space-2);
-		left: var(--space-2);
-		gap: var(--space-1);
+		top: var(--plate-inset);
+		left: var(--plate-inset);
+		flex-direction: row;
 	}
 }
 
@@ -222,16 +239,9 @@
 	.viz-plate {
 		min-height: 300px;
 	}
-
-	.viz-zoom-btn {
-		width: var(--space-8);
-		height: var(--space-8);
-	}
 }
 
-/* The site's 44px touch floor, as on the chart toolbar beside it. Last in the
- * file: the --xs-down step above sets 32px at the same specificity, and on a
- * phone the coarse pointer is the stronger fact. */
+/* The site's 44px touch floor, as on the toolbar. */
 @media (--touch) {
 	.viz-zoom-btn {
 		width: var(--space-11);

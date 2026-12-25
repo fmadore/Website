@@ -28,6 +28,8 @@ filters on a phrase of the full text), so theirs are plain.
 </script>
 
 <script lang="ts">
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
+
 	let {
 		rows,
 		label,
@@ -59,9 +61,11 @@ filters on a phrase of the full text), so theirs are plain.
 		<li>
 			<div class="proportion-row">
 				{#if row.href}
-					<a class="proportion-key ranked-key" rel="nofollow" href={row.href}>{row.label}</a>
+					<a class="proportion-key ranked-key" rel="nofollow" href={row.href}>
+						{typesetQuotes(row.label)}
+					</a>
 				{:else}
-					<span class="proportion-key">{row.label}</span>
+					<span class="proportion-key">{typesetQuotes(row.label)}</span>
 				{/if}
 				<span class="hbar" style="--pct: {pct(row.value)}%" aria-hidden="true"></span>
 				<span class="proportion-meta">

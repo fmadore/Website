@@ -7,9 +7,9 @@
 import { stackedTableRows, tallyBy, type YearPeriod } from '#lib/utils/vizAggregation.ts';
 import type { NetworkData, NetworkEdgeKind } from '#lib/utils/networkAggregation.ts';
 
-/** `12 works`, or an empty string when there is nothing to count. */
+/** `12 works`, `2,112 pages`, or an empty string when there is nothing to count. */
 export function countOf(n: number, singular: string, plural = `${singular}s`): string {
-	return n > 0 ? `${n} ${n === 1 ? singular : plural}` : '';
+	return n > 0 ? `${n.toLocaleString('en-GB')} ${n === 1 ? singular : plural}` : '';
 }
 
 /** A type key as the charts print it, from the entity's own labels. */

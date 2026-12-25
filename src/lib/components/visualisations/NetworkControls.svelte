@@ -115,7 +115,7 @@
 						onclick={() => toggleKind(option.kind)}
 					>
 						{option.label}
-						<span class="chip-count">{option.count}</span>
+						<span class="chip-count">{option.count.toLocaleString('en-GB')}</span>
 					</button>
 				{/each}
 			</div>
@@ -160,10 +160,12 @@
 </div>
 
 <style>
+	/* From the top, so the three labels share a line, and the note a search can
+	 * print under its field moves neither the slider nor the chips. */
 	.network-controls {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
+		align-items: flex-start;
 		gap: var(--space-md) var(--space-xl);
 		margin-bottom: var(--space-lg);
 	}
@@ -211,7 +213,7 @@
 	/* Square, mono, hairline — the data voice, not a rounded app input. */
 	.search-input {
 		width: 100%;
-		min-width: 12rem;
+		min-width: 14rem;
 		padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
 		border: var(--border-width-thin) solid var(--color-border);
 		border-radius: 0;

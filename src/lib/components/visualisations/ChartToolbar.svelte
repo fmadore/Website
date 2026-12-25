@@ -95,8 +95,8 @@ fullscreen. Each plate exports itself, through `downloadSvgAsImage`, from the
 	 */
 	.chart-toolbar {
 		position: absolute;
-		top: var(--space-2);
-		right: var(--space-2);
+		top: max(var(--space-2), var(--plate-inset, 0px));
+		right: max(var(--space-2), var(--plate-inset, 0px));
 		z-index: 10;
 		display: flex;
 		gap: var(--space-1);
@@ -152,10 +152,10 @@ fullscreen. Each plate exports itself, through `downloadSvgAsImage`, from the
 		color: var(--color-text-inverted);
 	}
 
-	/* Below --sm the toolbar leaves the drawing area for a right-aligned control
+	/* Below --lg the toolbar leaves the drawing area for a right-aligned control
 	 * row above it; the plate turns itself into a column to receive it (see
 	 * VizChartCard). Nothing here knows how tall the plate is. */
-	@media (--sm-down) {
+	@media (--lg-down) {
 		.chart-toolbar {
 			position: static;
 			align-self: flex-end;

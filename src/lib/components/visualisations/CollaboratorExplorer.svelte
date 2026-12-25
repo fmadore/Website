@@ -42,10 +42,10 @@
 </script>
 
 <div class="collaborator-controls">
-	<div class="dataset-toggle" role="group" aria-label="Map dataset">
+	<div class="chip-row chip-row--joined" role="group" aria-label="Map dataset">
 		<button
 			type="button"
-			class={{ active: dataset === 'locations' }}
+			class={['chip', { 'chip--selected': dataset === 'locations' }]}
 			aria-pressed={dataset === 'locations'}
 			onclick={() => (dataset = 'locations')}
 		>
@@ -53,7 +53,7 @@
 		</button>
 		<button
 			type="button"
-			class={{ active: dataset === 'collaborators' }}
+			class={['chip', { 'chip--selected': dataset === 'collaborators' }]}
 			aria-pressed={dataset === 'collaborators'}
 			onclick={() => (dataset = 'collaborators')}
 		>
@@ -209,30 +209,6 @@
 		font-size: var(--font-size-xs);
 	}
 
-	.dataset-toggle {
-		display: inline-flex;
-		border: var(--border-width-thin) solid var(--color-border);
-	}
-
-	.dataset-toggle button {
-		padding: var(--space-xs) var(--space-sm);
-		border: 0;
-		background: var(--color-surface-elevated);
-		color: var(--color-text);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.dataset-toggle button + button {
-		border-inline-start: var(--rule-hairline) solid var(--color-hairline);
-	}
-
-	.dataset-toggle button.active {
-		background: var(--color-primary);
-		color: var(--color-surface);
-	}
-
-	.dataset-toggle button:focus-visible,
 	.retry-affiliations:focus-visible,
 	select:focus-visible,
 	input:focus-visible {
@@ -318,7 +294,6 @@
 	}
 
 	@media (--touch) {
-		.dataset-toggle button,
 		.retry-affiliations,
 		select,
 		.uncertainty-filter {
