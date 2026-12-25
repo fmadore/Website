@@ -453,6 +453,10 @@ Always import author info from `#lib/data/siteConfig` (`author`, `address`, `web
 
 Every string a reader sees follows the glossary in `DESIGN.md` § Voice & Copy: British English, sentence case outside nav and breadcrumbs, one noun per concept (`entries` in counts, `talk` never `communication`, `Open …` external / `View …` internal, `Clear all` / `Clear years` / `Clear search`, `More filters`), glyphs inside `aria-hidden` spans, one visually hidden ` (opens in new tab)` on every `target="_blank"` link, `…` and closed-up en dashes, no em dashes. The e2e suite locates elements by accessible name, so a renamed control needs its spec updated in the same commit.
 
+### Typesetting
+
+Strings from the data are set when they render and never edited in the data for the sake of a line break. `typesetQuotes()` (`quoteTitle()` inside quotation marks, `typesetQuotesInHtml()` for markup) curls quotes and binds the spaces and dashes a line must not break at; `numberRange()` sets page and issue ranges; `dayMonthKey()` pads a hanging date. An arrow or an interpunct carries its own no-break space (`<span aria-hidden="true">&nbsp;→</span>`), so a flex box holding a text action declares no `gap`. See The Bound Line Rule in `DESIGN.md`.
+
 ### Formatting
 
 Run `npm run format` before committing. CI enforces Prettier + ESLint via `npm run lint`.

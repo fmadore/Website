@@ -16,7 +16,9 @@
 	/* Typography — the data voice */
 	font-family: var(--font-family-mono);
 	font-weight: var(--font-weight-semibold);
-	font-size: var(--font-size-sm);
+	/* A label, not a headline: capitals at the body size outweighed the record
+	 * title beside them. One step above the chips and the text actions. */
+	font-size: var(--font-size-xs);
 	line-height: var(--line-height-tight);
 	letter-spacing: var(--tracking-caps);
 	text-transform: uppercase;
@@ -27,7 +29,6 @@
 
 	/* Spacing */
 	padding: var(--space-3) var(--space-5);
-	gap: var(--space-2);
 
 	/* Appearance — square, flat */
 	border: var(--border-width-thin) solid transparent;
@@ -49,6 +50,13 @@
 		background var(--duration-fast) var(--ease-out),
 		border-color var(--duration-fast) var(--ease-out),
 		color var(--duration-fast) var(--ease-out);
+}
+
+/* A leading mark keeps its shape beside a label too long for the button, and
+ * brings its own space: a flex gap would part the label from its arrow too. */
+.btn > svg {
+	flex-shrink: 0;
+	margin-inline-end: var(--space-2);
 }
 
 .btn:focus {
@@ -215,12 +223,12 @@
 
 .btn-sm {
 	padding: var(--space-2) var(--space-4);
-	font-size: var(--font-size-xs);
+	font-size: var(--font-size-2xs);
 }
 
 .btn-lg {
 	padding: var(--space-4) var(--space-7);
-	font-size: var(--font-size-base);
+	font-size: var(--font-size-sm);
 }
 
 /* ===== BUTTON STATES ===== */
@@ -266,8 +274,8 @@
 }
 
 /* ===== TOUCH TARGETS =====
- * `.btn` carries padding and a tight line-height, which lands it at ~41.5px —
- * a hair under the 44px every other control on the site takes under `--touch`
+ * `.btn` carries padding and a tight line-height, which lands it at ~40px —
+ * under the 44px every other control on the site takes under `--touch`
  * (`.chip`, `.mono-action`, `.page-btn`, `.facet-combobox-input`). Keyed to
  * the input method, not the viewport, like the rest of the touch pass. */
 @media (--touch) {

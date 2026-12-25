@@ -38,6 +38,12 @@
 	display: block;
 }
 
+/* The facts after an eyebrow's lead word (INDEX · 51 ENTRIES · 2012–2026), in
+ * quiet ink: pine marks the word that names the page and is spent once. */
+.eyebrow-facts {
+	color: var(--color-text-light);
+}
+
 /* Ink eyebrow — same label, quiet ink (a section kicker that isn't "current"). */
 .eyebrow--ink {
 	color: var(--color-text-emphasis);
@@ -151,10 +157,15 @@
 	margin-top: 0;
 }
 
+/* The title, then whatever stands after it: a count, a dateline, a legend. When
+ * the two do not fit on one line the note drops under the title whole. It used
+ * to be squeezed beside it instead, which broke a count over three lines on a
+ * phone. */
 .section-head {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: baseline;
-	gap: var(--space-sm);
+	gap: var(--space-1) var(--space-sm);
 	margin-bottom: var(--space-md);
 }
 
@@ -189,6 +200,13 @@
 	line-height: 1.05;
 	color: var(--color-text-emphasis);
 	margin: 0;
+}
+
+/* The marker is the title's hanging key, so a long title wraps beside its `§ n`
+ * and never drops below it. */
+.section-no + .section-title {
+	flex: 1 1 0;
+	min-width: 0;
 }
 
 /* Section note — the one line of prose a two-word section head cannot carry.
@@ -298,6 +316,16 @@
 	letter-spacing: var(--tracking-title);
 	color: var(--color-text-emphasis);
 	margin: 0;
+	/* As a heading wraps, whichever element carries the title. */
+	text-wrap: balance;
+}
+
+/* A list of works, or of the people in one: titles that run to three and four
+ * lines, set one step down, as the publications, talks and activity indexes set
+ * theirs. The full step is for a catalogue of short names (projects, courses,
+ * hosts). Without specificity of its own, so a component can still step again. */
+:where(.ledger--works) .ledger-title {
+	font-size: var(--font-size-lg);
 }
 
 .ledger-desc {
@@ -343,12 +371,16 @@
  * on nothing; the underlined-link idiom is likewise wrong here, because the
  * label is already a mono stamp rather than running text.
  *
- * `.bib-action` in `bibliography.css` is the older, page-scoped copy of this
- * idiom (same voice, same 24/44px floors) and should converge on it. */
+ * The arrow carries its own no-break space (`<span aria-hidden="true">&nbsp;→`),
+ * so the box declares no gap: with one, half of the actions stood their arrow a
+ * space and a gap away and the other half, whose plain space a flex container
+ * drops, a gap only.
+ *
+ * `.bib-action` in `bibliography.css` is the same stamp in the finding-aid row
+ * (same voice, same 24/44px floors), with the states a copy control needs. */
 .ledger-action {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--space-1);
 	font-family: var(--font-family-mono);
 	font-size: var(--font-size-2xs);
 	font-weight: var(--font-weight-semibold);
@@ -425,6 +457,12 @@
  * page, not the page itself — so the row padding drops and the title sits at
  * the base step rather than the ledger's xl.
  *
+ * It must not stand between the reader and the page. Sixteen rows in one column
+ * put the first chart a screen and a half down on a desktop and three screens
+ * down on a phone, where the row also stacked its key, title and count on three
+ * lines. So it sets in two columns from --lg, as `PublicationToc` does, and
+ * keeps its key and count beside the title at every width.
+ *
  * Links are quiet ink at rest and take the pine underline only under the
  * pointer, following `.ledger-action` rather than the prose-link idiom: a
  * static accent underline on fourteen stacked rows would stripe the block in
@@ -446,16 +484,48 @@
 	padding: 0;
 }
 
+/* The count takes its own width and the title the rest: "§ 13 · Publisher and
+ * collaborator locations · 10 countries, 44 publications" has to fit half the
+ * rail. */
 .contents-ledger .ledger-row {
+	grid-template-columns: var(--ledger-key-w) minmax(0, 1fr) auto;
+	column-gap: var(--space-sm);
 	padding: var(--space-2) 0;
+	/* One boundary, one mark — the same pairing the rail's meta-ledger takes
+	 * below. `.rail-label` closes itself with a hairline and is the block's top
+	 * boundary, so here each row is closed rather than opened by its own: the
+	 * first row then draws nothing against the label, at the head of either
+	 * column. */
+	border-top: 0;
+	border-bottom: var(--rule-hairline) solid var(--color-hairline);
 }
 
-/* One boundary, one mark — the same pairing the rail's meta-ledger takes below.
- * `.rail-label` closes itself with a hairline and every `.ledger-row` opens with
- * one, so the block began with two 1px rules a row's leading apart. The label's
- * rule is the boundary; the first row gives it up. */
-.contents-ledger .rail-label + .ledger > .ledger-row:first-child {
-	border-top: 0;
+@media (--lg) {
+	.contents-ledger .ledger {
+		columns: 2;
+		column-gap: var(--space-2xl);
+	}
+
+	.contents-ledger .ledger-row {
+		break-inside: avoid;
+	}
+}
+
+/* On a phone the count drops under the title it counts, in the title's own
+ * column, so an entry is two lines rather than three. */
+@media (--sm-down) {
+	.contents-ledger {
+		--ledger-key-w: 2.75rem;
+	}
+
+	.contents-ledger .ledger-row {
+		grid-template-columns: var(--ledger-key-w) minmax(0, 1fr);
+		row-gap: 0;
+	}
+
+	.contents-ledger .ledger-meta {
+		grid-column: 2;
+	}
 }
 
 .contents-ledger .ledger-title {
@@ -887,6 +957,26 @@
 	align-items: center;
 }
 
+/* A choice between views is one control with one option on, so its chips share
+ * an edge instead of standing apart like the chips of a facet. The row's own
+ * padding takes back what the first chip is pulled by. */
+.chip-row--joined {
+	gap: 0;
+	padding-left: var(--border-width-thin);
+}
+
+.chip-row--joined .chip {
+	margin-left: calc(-1 * var(--border-width-thin));
+}
+
+.chip-row--joined .chip:hover {
+	z-index: 1;
+}
+
+.chip-row--joined .chip--selected {
+	z-index: 2;
+}
+
 /* ===========================================================================
  * APPARATUS LINE — a record's own keywords, set as a typeset run
  *
@@ -898,7 +988,7 @@
  *
  * So it is set as running type in the data voice: interpunct-separated terms
  * that wrap like the text they are. Each term stays whole (`nowrap`), and the
- * break opportunities are the spaces flanking the separators.
+ * break opportunity is the space after each separator.
  *
  * Mark up the terms as <a class="no-underline">. The run is a <p>, so without
  * that opt-out the global prose-link rule in typography.css wins on specificity
@@ -908,7 +998,10 @@
  * The links keep the WCAG 2.5.8 inline-target exemption (their size is
  * constrained by the leading of the run), but they are still tapped, so the
  * hit area is grown with vertical padding rather than left at the bare ~13px
- * line box. Padding, not a border: the target grows, nothing is drawn.
+ * line box. Padding, not a border: the target grows, nothing is drawn. The
+ * terms are inline, not inline blocks: a line may break on either side of an
+ * inline block, which set separators at the start of a line. Inline padding
+ * adds nothing to the leading, so a linked run is led for it below.
  * =========================================================================== */
 
 .apparatus-line {
@@ -922,8 +1015,11 @@
 	color: var(--color-text-light);
 }
 
+.apparatus-line:has(a) {
+	line-height: calc(1.3em + 2 * var(--space-1));
+}
+
 .apparatus-line a {
-	display: inline-block;
 	white-space: nowrap;
 	padding-block: var(--space-1);
 	color: inherit;
@@ -1275,6 +1371,15 @@
 	object-fit: cover;
 }
 
+/* A logo saved without a ground of its own was drawn for paper, so it keeps
+ * paper behind it in both themes, and a margin of a twentieth of the plate at
+ * any size, because such a mark is lettered to its edges. The image manifest
+ * names these images (`isTransparent` in imageVariants.ts). */
+.plate--on-paper {
+	padding: 5%;
+	background: var(--color-plate-paper);
+}
+
 .plate-caption {
 	margin-top: var(--space-2);
 	font-family: var(--font-family-serif);
@@ -1343,6 +1448,10 @@
 	/* The apparatus line has no box to enlarge, so its terms take the room in
 	 * leading instead: 6px of block padding on the ~13px line box (10px type at
 	 * 1.3) measures 25px, clearing the 24px WCAG floor without drawing anything. */
+	.apparatus-line:has(a) {
+		line-height: calc(1.3em + 2 * var(--space-1-5));
+	}
+
 	.apparatus-line a {
 		padding-block: var(--space-1-5);
 	}

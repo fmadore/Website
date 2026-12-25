@@ -178,6 +178,12 @@
 	--color-print-ground: var(--color-white);
 	--color-print-ink: var(--sys-color-ink);
 
+	/* ===== PLATE PAPER =====
+	 * Behind a logo saved without a ground of its own (`.plate--on-paper`).
+	 * Theme-stable like the print pair: the mark was drawn for paper, and its
+	 * black lettering disappears on film. */
+	--color-plate-paper: var(--sys-color-paper-200);
+
 	/* ===== COMPONENT COLOR LAYERS ===== */
 	/* Footer — the colophon "back page". In daylight it inverts: the ink ground
 	 * with cream type, a printed endpaper. (Midnight cannot invert an inverted
@@ -299,7 +305,6 @@
 
 	/* Contextual font sizes */
 	--font-size-body: var(--font-size-base);
-	--font-size-lead: clamp(1.125rem, 1.05rem + 0.375vw, 1.375rem);
 	/* The reading tier — running prose and the lead paragraph that opens it, in
 	 * every long-form column (home, research and digital-humanities projects,
 	 * record apparatus). The Body and Standfirst steps above a phone; one step
@@ -309,6 +314,8 @@
 	--font-size-prose-lead: var(--font-size-lg);
 	/* Nameplate — the home masthead. Compressed-broadsheet scale. */
 	--font-size-nameplate: clamp(2.5rem, 1.6rem + 4.2vw, 5rem);
+	/* Wordmark — the name in the masthead, and in the menu opened from it. */
+	--font-size-wordmark: clamp(1.15rem, 0.95rem + 0.9vw, 1.6rem);
 	/* Display — index-page hero titles (Research / Publications / Activities). */
 	--font-size-display: clamp(2.5rem, 1.9rem + 3vw, 4.5rem);
 	--font-size-heading-1: var(--font-size-4xl);
@@ -620,10 +627,15 @@
  * the 288px column: "FRÉDÉRICK" broke mid-word (rédéri|ck), which is the one
  * thing a nameplate must never do. One step down, measured so the name breaks
  * only at its space or its comma.
+ *
+ * The wordmark shares its line with two 44px controls, so it takes the width
+ * they leave it. At its own minimum it pushed the menu button off a 320px
+ * screen and made every page 51px wider than the phone.
  */
 @media (--2xs-down) {
 	:root {
 		--font-size-nameplate: 2rem;
+		--font-size-wordmark: 4.5vw;
 	}
 }
 
