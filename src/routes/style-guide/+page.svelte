@@ -3330,6 +3330,18 @@
 		color: var(--color-text-light);
 	}
 
+	/* The key goes above its bar on a narrow phone, as in every ledger. */
+	@media (--xs-down) {
+		.space-spec {
+			grid-template-columns: auto 1fr;
+			gap: var(--space-1) var(--space-md);
+		}
+
+		.space-token {
+			grid-column: 1 / -1;
+		}
+	}
+
 	.space-bar {
 		height: var(--space-2-5);
 		background: var(--color-primary);
