@@ -75,9 +75,9 @@ const KIT_CLIENT_ENTRIES =
  * enforces and keeps the datasets in their own per-route chunks.
  */
 const APP_SHARED =
-	/[\\/]src[\\/]lib[\\/](utils|actions|components[\\/](atoms|molecules|common|menu|entity-index)|SEO\.svelte|data[\\/]siteConfig)/;
+	/[\\/]src[\\/]lib[\\/](utils|attachments|components[\\/](atoms|molecules|common|menu|entity-index)|SEO\.svelte|data[\\/]siteConfig)/;
 const APP_SHARED_DENY =
-	/(choropleth|mapPopups|maplibre|networkLayout|pdfRichText|pdfCvGenerator|pdfCvLayout|pdfDesignTokens|useMapLibre|collaboratorLocations|researchProjectJsonLd|imageVariants|jsonLdSchemas|slidePoster|timelineData|vizAggregation|Header\.svelte)/;
+	/(choropleth|mapPopups|maplibre|networkLayout|pdfRichText|pdfCvGenerator|pdfCvLayout|pdfDesignTokens|useMapLibre|collaboratorLocations|researchProjectJsonLd|imageVariants|jsonLdSchemas|slidePoster|timelineData|vizAggregation|menu[\\/]Header\.svelte)/;
 
 /**
  * Hashes of the inline scripts in src/app.html (the theme bootstrap). Kit
@@ -322,7 +322,7 @@ export default defineConfig({
 			}
 		}
 	},
-	css: {
-		devSourcemap: true
+	dev: {
+		sourcemap: { js: true, css: true }
 	}
 });

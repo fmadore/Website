@@ -8,17 +8,10 @@ bun.lockb
 # Python virtual environments
 scripts/venv
 
-# Generated artifacts
-src/lib/data/referenceIndex.generated.ts
-src/lib/data/researchProse.generated.ts
-src/lib/data/publications/summaries.generated.ts
-src/lib/data/analysis/keyTerms.generated.ts
-src/lib/data/analysis/corpusSummary.generated.ts
-src/lib/data/communications/summaries.generated.ts
-src/lib/data/activities/summaries.generated.ts
-src/lib/data/digital-humanities/summaries.generated.ts
-src/lib/data/communications/cv.generated.ts
-src/lib/data/publications/cv.generated.ts
+# Generated artifacts, every one: `check:generated` compares each with what its
+# generator writes, so a file Prettier would wrap could pass one check or the
+# other but not both.
+src/lib/data/**/*.generated.ts
 
 # Vendored public-domain geographic data
 static/data/world-countries-110m.geojson
