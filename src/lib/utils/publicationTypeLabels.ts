@@ -28,7 +28,7 @@ export const PUBLICATION_TYPE_BADGE_LABELS: Record<string, string> = {
 	report: 'Report',
 	encyclopedia: 'Encyclopedia Entry',
 	blogpost: 'Blog Post',
-	'masters-thesis': "Master's Thesis",
+	'masters-thesis': 'Master’s Thesis',
 	'phd-dissertation': 'PhD Dissertation',
 	'conference-proceedings': 'Conference Proceedings',
 	'working-paper': 'Working Paper'
@@ -45,7 +45,7 @@ export const PUBLICATION_TYPE_CITATION_LABELS: Record<string, string> = {
 	encyclopedia: 'Encyclopedia Entry',
 	blogpost: 'Blog Post',
 	'phd-dissertation': 'PhD Dissertation',
-	'masters-thesis': "Master's Thesis",
+	'masters-thesis': 'Master’s Thesis',
 	'conference-proceedings': 'Conference Proceedings',
 	'working-paper': 'Working Paper'
 };
@@ -63,7 +63,7 @@ export const PUBLICATION_TYPE_SEO_LABELS: Record<string, string> = {
 	report: 'Research report',
 	encyclopedia: 'Encyclopedia entry',
 	blogpost: 'Blog post',
-	'masters-thesis': "Master's thesis",
+	'masters-thesis': 'Master’s thesis',
 	'phd-dissertation': 'PhD dissertation',
 	'conference-proceedings': 'Conference proceedings',
 	'working-paper': 'Working paper'
@@ -89,7 +89,7 @@ export const PUBLICATION_TYPE_CV_HEADING_LABELS: Record<string, string> = {
 	'bulletin-article': 'Bulletin Articles',
 	blogpost: 'Blog Posts',
 	'conference-proceedings': 'Conference Proceedings',
-	'masters-thesis': "Master's Theses",
+	'masters-thesis': 'Master’s Theses',
 	'phd-dissertation': 'PhD Dissertations'
 };
 
@@ -102,7 +102,7 @@ export const PUBLICATION_TYPE_FILTER_LABELS: Record<string, string> = {
 	'conference-proceedings': 'Conference proceedings',
 	encyclopedia: 'Encyclopedia entry',
 	article: 'Journal article',
-	'masters-thesis': "Master's thesis",
+	'masters-thesis': 'Master’s thesis',
 	'phd-dissertation': 'PhD dissertation',
 	report: 'Report',
 	'special-issue': 'Special issue',
@@ -118,7 +118,7 @@ export const PUBLICATION_TYPE_CHIP_LABELS: Record<string, string> = {
 	'conference-proceedings': 'Proceedings',
 	encyclopedia: 'Encyclopedia entries',
 	article: 'Articles',
-	'masters-thesis': "Master's theses",
+	'masters-thesis': 'Master’s theses',
 	'phd-dissertation': 'PhD dissertations',
 	report: 'Reports',
 	'special-issue': 'Special issues',
@@ -136,7 +136,7 @@ export const PUBLICATION_TYPE_CHART_LABELS: Record<string, string> = {
 	report: 'Research report',
 	encyclopedia: 'Encyclopedia entry',
 	blogpost: 'Blog post',
-	'masters-thesis': "Master's thesis",
+	'masters-thesis': 'Master’s thesis',
 	'phd-dissertation': 'PhD dissertation',
 	'working-paper': 'Working paper'
 };
@@ -151,7 +151,7 @@ export const PUBLICATION_TYPE_PANEL_LABELS: Record<string, string> = {
 	report: 'Report',
 	encyclopedia: 'Encyclopedia Entry',
 	blogpost: 'Blog Post',
-	'masters-thesis': "Master's Thesis",
+	'masters-thesis': 'Master’s Thesis',
 	'phd-dissertation': 'PhD Dissertation',
 	'conference-proceedings': 'Conference Proceedings',
 	'working-paper': 'Working Paper'

@@ -176,8 +176,22 @@
 
 /* Popups: a flat archival card, square and hairline. Each map sets the padding
  * its own content needs. The library paints the tip white on whichever side the
- * popup opens from, so the tip takes the card's ground on all four. */
+ * popup opens from, so the tip takes the card's ground on all four.
+ *
+ * An open card lies over the map's buttons (2, in the library's sheet) and its
+ * key: it is what the reader asked for, and on a phone they covered its text and
+ * its cross. */
+.map-chrome .maplibregl-popup {
+	z-index: 3;
+}
+
+/* On a plate too low for the whole card its height is capped
+ * (`utils/mapPopups.ts`). The head and the cross stay put, and the list each map
+ * puts under them scrolls. */
 .map-chrome .maplibregl-popup .maplibregl-popup-content {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
 	background-color: var(--color-surface-elevated);
 	color: var(--color-text);
 	border: var(--border-width-thin) solid var(--color-border);
@@ -205,9 +219,41 @@
 	border-left-color: var(--color-surface-elevated);
 }
 
+/* The cross: one size on every map, square in the card's corner. A card's head
+ * reads `--popup-cross` to keep clear of it. */
+.map-chrome {
+	--popup-cross: var(--space-8);
+}
+
+.map-chrome .maplibregl-popup .maplibregl-popup-close-button {
+	width: var(--popup-cross);
+	height: var(--popup-cross);
+	padding: 0;
+	border-radius: 0;
+	color: var(--color-text-soft);
+	font-family: var(--font-family-mono);
+	font-size: var(--font-size-lg);
+	line-height: 1;
+	transition: color var(--duration-fast) var(--ease-out);
+}
+
+.map-chrome .maplibregl-popup .maplibregl-popup-close-button:hover {
+	color: var(--color-text-emphasis);
+	background-color: transparent;
+}
+
+.map-chrome .maplibregl-popup .maplibregl-popup-close-button:focus-visible {
+	outline: var(--focus-outline);
+	outline-offset: var(--focus-outline-inset);
+}
+
 /* The Touch Floor Rule: the map's own controls take 44px under a coarse
  * pointer (DESIGN.md). Keyed to the input method, never the viewport. */
 @media (--touch) {
+	.map-chrome {
+		--popup-cross: var(--space-11);
+	}
+
 	.map-chrome .maplibregl-ctrl.maplibregl-ctrl-group button {
 		width: var(--space-11);
 		height: var(--space-11);
@@ -215,7 +261,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.map-chrome .maplibregl-ctrl.maplibregl-ctrl-group button {
+	.map-chrome .maplibregl-ctrl.maplibregl-ctrl-group button,
+	.map-chrome .maplibregl-popup .maplibregl-popup-close-button {
 		transition: none;
 	}
 }

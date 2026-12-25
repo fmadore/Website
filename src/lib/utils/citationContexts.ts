@@ -5,6 +5,7 @@ import type {
 	CitingWork,
 	Publication
 } from '#lib/types/index.ts';
+import { numberRange } from '#lib/utils/numberRange.ts';
 import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 /**
@@ -134,7 +135,7 @@ export function buildCitationContextSection(
 			authors: work.authors.map((name) => typesetQuotes(name)),
 			year: work.year,
 			title: typesetQuotes(work.title),
-			source: work.source ? typesetQuotes(work.source) : undefined,
+			source: work.source ? numberRange(typesetQuotes(work.source)) : undefined,
 			url: work.url,
 			language: context?.language,
 			status: context?.status ?? 'pending',

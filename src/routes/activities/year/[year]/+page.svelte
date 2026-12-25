@@ -117,8 +117,11 @@ its share — so the step is a convenience, not the only route.
 		     tally, Archivo masthead, serif standfirst. -->
 		<header class="activities-hero index-masthead">
 			<p class="eyebrow activities-hero-eyebrow">
-				Log · {filteredActivities.length}
-				{filteredActivities.length === 1 ? 'entry' : 'entries'} · {year}
+				Log
+				<span class="eyebrow-facts">
+					· {filteredActivities.length}
+					{filteredActivities.length === 1 ? 'entry' : 'entries'} · {year}
+				</span>
 			</p>
 			<h1 class="index-title">Activities in {year}</h1>
 			<p class="standfirst">Every entry filed under {year}, most recent first.</p>

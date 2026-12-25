@@ -4,6 +4,8 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, follow" />
+		<meta name="theme-color" content="#faf7ef" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#081713" media="(prefers-color-scheme: dark)" />
 		<title>Offline | Frédérick Madore</title>
 
 		<!--
@@ -12,8 +14,9 @@
 			SvelteKit app may not boot, so styles are inlined and all hrefs are
 			absolute — and, like 404.html, the theme is resolved by the same
 			bootstrap app.html uses (stored choice first, OS preference second) and
-			the page opens on the wordmark, so the three standalone pages read as
-			one family. Fonts are the site's self-hosted files served from the
+			the page opens on the wordmark, on the same rail and at the same sizes,
+			so the three standalone pages read as one family. Edit the masthead,
+			headline and lede here and in 404.html together. Fonts are the site's self-hosted files served from the
 			browser's HTTP cache — the service worker deliberately does not handle
 			them — so a reader who has been here before gets Archivo, Newsreader
 			and Spline Sans Mono, and a first-time offline reader gets the fallback
@@ -38,6 +41,12 @@
 							? 'dark'
 							: 'light';
 				document.documentElement.classList.add(initial);
+				// Both theme-color metas take the resolved ground, as in 404.html.
+				var grounds = { light: '#faf7ef', dark: '#081713' };
+				var metas = document.querySelectorAll('meta[name="theme-color"]');
+				for (var i = 0; i < metas.length; i++) {
+					metas[i].setAttribute('content', grounds[initial]);
+				}
 			})();
 		</script>
 
@@ -67,12 +76,14 @@
 
 			:root {
 				color-scheme: light;
-				/* Daylight: warm paper + ink + pine (mirrors the design tokens) */
-				--bg: #faf7ef;
-				--ink: #191509;
-				--muted: #5c5442;
-				--accent: #1e6a56;
-				--rule: #dcd4be;
+				/* Daylight: warm paper + ink + pine. Each literal is the value the
+				   app resolves for the token named beside it. */
+				--bg: #faf7ef; /* --color-background */
+				--ink: #191509; /* --color-primary / --color-text-emphasis */
+				--muted: #443c2b; /* --color-text-soft */
+				--faint: #5c5442; /* --color-text-light */
+				--accent: #1e6a56; /* --color-accent */
+				--rule: #dcd4be; /* --color-hairline */
 				--font-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 				--font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
 				--font-mono: 'Spline Sans Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
@@ -85,7 +96,8 @@
 				color-scheme: dark;
 				--bg: #081713;
 				--ink: #efe7d6;
-				--muted: #b3a88d;
+				--muted: #cbc0a6;
+				--faint: #b3a88d;
 				--accent: #4fbb99;
 				--rule: #203631;
 			}
@@ -95,7 +107,8 @@
 					color-scheme: dark;
 					--bg: #081713;
 					--ink: #efe7d6;
-					--muted: #b3a88d;
+					--muted: #cbc0a6;
+					--faint: #b3a88d;
 					--accent: #4fbb99;
 					--rule: #203631;
 				}
@@ -122,11 +135,36 @@
 				-webkit-font-smoothing: antialiased;
 			}
 
+			/* The page rail: `.container`, gutter and steps, so the wordmark and its
+			   rule stand where they do on every other page. */
 			main {
 				width: 100%;
-				max-width: 40rem;
 				margin: 0 auto;
-				padding: 2rem 1.5rem 4rem;
+				padding: 2rem 1rem 4rem;
+			}
+
+			@media (min-width: 640px) {
+				main {
+					max-width: 640px;
+				}
+			}
+
+			@media (min-width: 768px) {
+				main {
+					max-width: 768px;
+				}
+			}
+
+			@media (min-width: 1024px) {
+				main {
+					max-width: 1024px;
+				}
+			}
+
+			@media (min-width: 1280px) {
+				main {
+					max-width: 1280px;
+				}
 			}
 
 			/* The masthead: whose archive this is, before what went wrong. */
@@ -142,20 +180,22 @@
 				margin-bottom: 0.75rem;
 			}
 
-			/* Masthead rule: hierarchy is drawn in rules, not colour */
+			/* Masthead rule: hierarchy is drawn in rules, not colour.
+			   4px = --rule-masthead; 0.75rem = --rule-gap. */
 			.sheet {
-				border-top: 5px solid var(--ink);
+				border-top: 4px solid var(--ink);
+				padding-top: 0.75rem;
 			}
 
+			/* The .eyebrow idiom, as in 404.html. */
 			.eyebrow {
 				font-family: var(--font-mono);
-				font-size: 0.8125rem;
-				font-weight: 500;
-				letter-spacing: 0.12em;
+				font-size: clamp(0.625rem, 0.595rem + 0.15vw, 0.6944rem);
+				font-weight: 700;
+				letter-spacing: 0.16em;
 				text-transform: uppercase;
 				color: var(--accent);
-				margin-top: 1.25rem;
-				margin-bottom: 1rem;
+				margin: 0 0 0.75rem;
 			}
 
 			h1 {
@@ -165,14 +205,16 @@
 				font-size: clamp(2.93rem, 2.784rem + 0.732vw, 3.296rem);
 				line-height: 1;
 				letter-spacing: -0.015em;
-				margin-bottom: 1.25rem;
+				margin-bottom: 1rem; /* --space-md */
 			}
 
-			p {
-				font-size: 1.125rem;
+			/* --font-size-lg on --measure-prose, --space-lg below. */
+			.lede {
+				font-size: clamp(1.225rem, 1.164rem + 0.305vw, 1.35rem);
 				color: var(--muted);
-				max-width: 34rem;
-				margin-bottom: 2rem;
+				max-width: 50ch;
+				text-wrap: pretty;
+				margin-bottom: 1.5rem;
 			}
 
 			/* The ledger: hanging mono key, serif value, hairline between rows.
@@ -180,7 +222,7 @@
 			   full ink — see the Hairline Pairing Rule in DESIGN.md. */
 			.notes {
 				list-style: none;
-				margin-bottom: 2.25rem;
+				margin-bottom: 1.5rem;
 				max-width: 34rem;
 				border-top: 1px solid var(--rule);
 			}
@@ -191,41 +233,44 @@
 				gap: 0.125rem 1rem;
 				padding: 0.625rem 0;
 				border-bottom: 1px solid var(--rule);
-				font-size: 1rem;
+				font-size: clamp(0.875rem, 0.83rem + 0.226vw, 1rem); /* --font-size-sm */
 			}
 
 			@media (min-width: 30rem) {
 				.notes li {
-					grid-template-columns: 13rem 1fr;
+					grid-template-columns: 14.5rem 1fr;
 					align-items: baseline;
 				}
 			}
 
+			/* --font-size-xs / --tracking-caps. */
 			.notes .key {
 				font-family: var(--font-mono);
-				font-size: 0.8125rem;
+				font-size: clamp(0.75rem, 0.714rem + 0.178vw, 0.8333rem);
 				font-weight: 500;
 				letter-spacing: 0.06em;
 				text-transform: uppercase;
-				color: var(--ink);
+				color: var(--faint);
 			}
 
 			.notes .value {
-				color: var(--muted);
+				color: var(--ink);
 			}
 
-			/* Flat chip: 1px ink border, square corners, mono caps */
+			/* The .btn-outline-primary idiom: 1px ink border, square corners, mono
+			   caps at --font-size-xs. */
 			.retry-btn {
-				display: inline-block;
+				display: inline-flex;
+				align-items: center;
 				font-family: var(--font-mono);
-				font-size: 0.8125rem;
-				font-weight: 500;
+				font-size: clamp(0.75rem, 0.714rem + 0.178vw, 0.8333rem);
+				font-weight: 600;
+				line-height: 1.1;
 				letter-spacing: 0.06em;
 				text-transform: uppercase;
 				color: var(--ink);
 				text-decoration: none;
-				cursor: pointer;
-				padding: 0.6rem 1.1rem;
+				padding: 0.75rem 1.25rem;
 				border: 1px solid var(--ink);
 				background-color: transparent;
 			}
@@ -238,7 +283,14 @@
 
 			.retry-btn:focus-visible {
 				outline: 2px solid var(--accent);
-				outline-offset: 2px;
+				outline-offset: 4px;
+			}
+
+			/* --touch in media.css; this page is served without PostCSS. */
+			@media (hover: none), (pointer: coarse) {
+				.retry-btn {
+					min-height: 2.75rem;
+				}
 			}
 		</style>
 	</head>
@@ -248,7 +300,7 @@
 			<div class="sheet">
 				<p class="eyebrow">Offline</p>
 				<h1>You&rsquo;re currently offline.</h1>
-				<p>
+				<p class="lede">
 					There&rsquo;s no network connection right now. This site works offline, so pages
 					you&rsquo;ve already visited remain available from your device&rsquo;s cache.
 				</p>

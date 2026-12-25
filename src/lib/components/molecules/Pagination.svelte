@@ -72,21 +72,23 @@
 			>
 				<span aria-hidden="true">←</span> Previous
 			</button>
-			{#each pages as p, i (p === null ? `gap-${i}` : p)}
-				{#if p === null}
-					<span class="page-gap" aria-hidden="true">…</span>
-				{:else}
-					<button
-						type="button"
-						class={['page-btn', { 'page-btn--current': p === page }]}
-						aria-current={p === page ? 'page' : undefined}
-						aria-label="Page {p}"
-						onclick={() => go(p)}
-					>
-						{p}
-					</button>
-				{/if}
-			{/each}
+			<div class="page-numbers">
+				{#each pages as p, i (p === null ? `gap-${i}` : p)}
+					{#if p === null}
+						<span class="page-gap" aria-hidden="true">…</span>
+					{:else}
+						<button
+							type="button"
+							class={['page-btn', { 'page-btn--current': p === page }]}
+							aria-current={p === page ? 'page' : undefined}
+							aria-label="Page {p}"
+							onclick={() => go(p)}
+						>
+							{p}
+						</button>
+					{/if}
+				{/each}
+			</div>
 			<button
 				type="button"
 				class="page-btn page-btn--step page-btn--next"
@@ -122,7 +124,8 @@
 		color: var(--color-text-light);
 	}
 
-	.pagination-controls {
+	.pagination-controls,
+	.page-numbers {
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -132,6 +135,8 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		/* A flex container drops the space typed between the word and its arrow. */
+		gap: var(--space-1-5);
 		min-width: 2.25rem;
 		padding: var(--space-2) var(--space-2-5);
 		font-family: var(--font-family-mono);
@@ -206,14 +211,24 @@
 		padding: 0 var(--space-1);
 	}
 
+	/* On a phone the run does not fit one line, and left to wrap it dropped
+	 * "Next" alone under "Previous". The numbers take a line of their own and
+	 * the two steps stand at either end of the line below. */
 	@media (--sm-down) {
 		.pagination {
 			flex-direction: column;
-			align-items: flex-start;
+			align-items: stretch;
 			gap: var(--space-sm);
 		}
 
 		.pagination-controls {
+			flex-wrap: wrap;
+			justify-content: space-between;
+		}
+
+		.page-numbers {
+			order: -1;
+			flex: 1 0 100%;
 			flex-wrap: wrap;
 		}
 	}

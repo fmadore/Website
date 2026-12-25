@@ -215,7 +215,10 @@
 	<header class="index-hero index-masthead">
 		<div class="index-hero-lede">
 			<p class="eyebrow index-eyebrow">
-				Experimental · {totalEntries} entries · {plural(totalPassages, 'passage', 'passages')}
+				Experimental
+				<span class="eyebrow-facts">
+					· {totalEntries} entries · {plural(totalPassages, 'passage', 'passages')}
+				</span>
 			</p>
 			<h1 class="index-title">Citations in context</h1>
 			<p class="standfirst">
@@ -417,10 +420,6 @@
 		--ledger-meta-w: 9rem;
 	}
 
-	.citation-entry {
-		align-items: start;
-	}
-
 	/* The citing work: byline then title, in the document voice, one size under
 	 * the quotations it introduces. */
 	.citation-work {
@@ -502,6 +501,7 @@
 
 	.citations-coverage {
 		margin-top: var(--space-3xl);
+		padding-bottom: 0;
 	}
 
 	.coverage-ledger {

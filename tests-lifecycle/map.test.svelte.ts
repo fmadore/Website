@@ -17,7 +17,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-function setup() {
+function setup(options: { compact?: boolean } = {}) {
 	// Test event registry is deliberately nonreactive.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const handlers = new Map<string, (event?: { error: Error }) => void>();
@@ -34,8 +34,18 @@ function setup() {
 		remove: vi.fn(),
 		addControl: vi.fn(),
 		getStyle: vi.fn((): object | undefined => ({ version: 8 })),
-		isStyleLoaded: () => style.loaded
+		isStyleLoaded: () => style.loaded,
+		dragRotate: { disable: vi.fn() },
+		touchZoomRotate: { disableRotation: vi.fn() },
+		keyboard: { disableRotation: vi.fn() }
 	};
+	const controls: Array<{ name: string; options?: object }> = [];
+	const control = (name: string) =>
+		class {
+			constructor(options?: object) {
+				controls.push({ name, options });
+			}
+		};
 	mocks.layout.mockResolvedValue(true);
 	mocks.load.mockResolvedValue({
 		Map: class {
@@ -43,9 +53,9 @@ function setup() {
 				return map;
 			}
 		},
-		NavigationControl: class {},
-		GlobeControl: class {},
-		FullscreenControl: class {}
+		NavigationControl: control('navigation'),
+		GlobeControl: control('globe'),
+		FullscreenControl: control('fullscreen')
 	});
 	const state = $state({ dark: false, data: 1 });
 	const styleReady = vi.fn();
@@ -58,12 +68,30 @@ function setup() {
 			isDark: () => state.dark,
 			onStyleReady: styleReady,
 			watchData: () => state.data,
-			onDataChange: dataChanged
+			onDataChange: dataChanged,
+			...options
 		});
 	});
 	flushSync();
-	return { hook, state, map, style, handlers, styleReady, dataChanged };
+	return { hook, state, map, style, handlers, styleReady, dataChanged, controls };
 }
+
+it('gives a compact map zoom and full screen only, and keeps its north up', async () => {
+	const full = setup();
+	await vi.waitFor(() => expect(full.hook.map).not.toBeNull());
+	expect(full.controls.map(({ name }) => name)).toEqual(['navigation', 'globe', 'fullscreen']);
+	expect(full.controls[0]!.options).toEqual({ showCompass: true });
+	expect(full.map.dragRotate.disable).not.toHaveBeenCalled();
+	stop?.();
+
+	const compact = setup({ compact: true });
+	await vi.waitFor(() => expect(compact.hook.map).not.toBeNull());
+	expect(compact.controls.map(({ name }) => name)).toEqual(['navigation', 'fullscreen']);
+	expect(compact.controls[0]!.options).toEqual({ showCompass: false });
+	expect(compact.map.dragRotate.disable).toHaveBeenCalledOnce();
+	expect(compact.map.touchZoomRotate.disableRotation).toHaveBeenCalledOnce();
+	expect(compact.map.keyboard.disableRotation).toHaveBeenCalledOnce();
+});
 
 it('updates data and theme without rebuilding, and removes pending style listeners on disposal', async () => {
 	const s = setup();

@@ -427,7 +427,7 @@
 
 	<VizSection
 		{...sections.tagMatrix}
-		description="Each cell is a pair of tags that appear together on the same talk; the darker the cell, the more talks carry both. Rows are ordered so related tags sit next to each other, gathering the thematic blocks along the diagonal. Singletons and one-off pairings are omitted."
+		description="Each cell is a pair of tags that appear together on the same talk; the stronger its tint, the more talks carry both. Rows are ordered so related tags sit next to each other, gathering the thematic blocks along the diagonal. Singletons and one-off pairings are omitted."
 		variant="matrix"
 		placeholderHeight="400px"
 		hasData={tagNetwork.nodes.length > 0}
@@ -472,7 +472,7 @@
 			<CrossTabTable
 				table={tagPeriods}
 				fit
-				caption="Talks by tag and period of the record, with each tag's total and all talks in each period."
+				caption="Talks by tag and period of the record, with each tag’s total and all talks in each period."
 				rowHeading="Tag"
 				totalLabel="All talks"
 				rowHref={links.tag}
@@ -531,12 +531,12 @@
 
 	<VizSection
 		{...sections.projects}
-		description="Each row is a research project and each column a kind of talk; the darker the cell, the more talks it holds. Select a project or a figure to open the talks it counts."
+		description="Each row is a research project and each column a kind of talk; the stronger a cell’s tint, the more talks it holds. Select a project or a figure to open the talks it counts."
 	>
 		{#if projectTypeTable.rows.length > 0}
 			<CrossTabTable
 				table={projectTypeTable}
-				caption="Talks by research project and kind of talk, with each project's total."
+				caption="Talks by research project and kind of talk, with each project’s total."
 				rowHeading="Project"
 				totalLabel="All projects"
 				columnLabel={formatTypeLabel}
@@ -570,12 +570,12 @@
 
 	<VizSection
 		{...sections.timeline}
-		description="A row per research project, a column per year. The ink rule runs under the years of the period its project record gives, open-ended projects running to {buildYear}; each figure is the project's talks that year, inside the period or not. Select a project or a figure to open the talks it counts."
+		description="A row per research project, a column per year. The ink rule runs under the years of the period its project record gives, open-ended projects running to {buildYear}; each figure is the project’s talks that year, inside the period or not. Select a project or a figure to open the talks it counts."
 	>
 		{#if projectTimelineData.length > 0}
 			<ProjectYearMatrix
 				data={projectTimelineData}
-				caption="Talks by research project and year, with each project's recorded period, total, and the talks given outside it."
+				caption="Talks by research project and year, with each project’s recorded period, total, and the talks given outside it."
 				{buildYear}
 				rowHref={links.project}
 				cellHref={links.projectYear}

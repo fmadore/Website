@@ -70,7 +70,7 @@
 />
 
 <JsonLd id="breadcrumb-json-ld-conf-activity-slides" json={breadcrumbJsonLd} />
-<div class="page-container">
+<div class="py-8">
 	<Breadcrumb items={breadcrumbItems} />
 
 	<PageHeader
@@ -83,44 +83,42 @@
 	<PageIntro>Decks from my talks and conference papers.</PageIntro>
 
 	{#if decks.length > 0}
-		<div class="ledger ledger--ruled deck-ledger">
+		<div class="ledger ledger--ruled ledger--works deck-ledger">
 			{#each decks as deck (deck.id)}
-				<article class="ledger-row ledger-row--meta deck-entry">
-					<span class="ledger-key">
+				<article class="ledger-row deck-entry">
+					<span class="ledger-key deck-entry-key">
 						<span>{deck.dayMonth}</span>
 						{#if deck.year}<span class="ledger-status">{deck.year}</span>{/if}
 					</span>
 
-					<div class="deck-entry-body">
-						{#if deck.posterSrc}
-							<figure class="deck-entry-figure">
-								<!-- Decorative: the title beside it names the deck. -->
-								<img
-									class="plate deck-entry-plate"
-									src={deck.posterSrc}
-									srcset={deck.posterSrcset}
-									sizes={deck.posterSrcset ? PLATE_SIZES : undefined}
-									alt=""
-									width="176"
-									height="99"
-									loading="lazy"
-									decoding="async"
-									{@attach plateFallback}
-								/>
-							</figure>
-						{/if}
+					{#if deck.posterSrc}
+						<figure class="deck-entry-figure">
+							<!-- Decorative: the title beside it names the deck. -->
+							<img
+								class="plate deck-entry-plate"
+								src={deck.posterSrc}
+								srcset={deck.posterSrcset}
+								sizes={deck.posterSrcset ? PLATE_SIZES : undefined}
+								alt=""
+								width="176"
+								height="99"
+								loading="lazy"
+								decoding="async"
+								{@attach plateFallback}
+							/>
+						</figure>
+					{/if}
 
-						<div class="ledger-content">
-							<h2 class="ledger-title deck-entry-title" lang={deck.titleLang}>
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
-								<a class="link-animated" href={deck.href} data-sveltekit-preload-code="tap">
-									{deck.title}
-								</a>
-							</h2>
-							{#if deck.venue}
-								<p class="ledger-desc deck-entry-venue">{deck.venue}</p>
-							{/if}
-						</div>
+					<div class="ledger-content deck-entry-record">
+						<h2 class="ledger-title deck-entry-title" lang={deck.titleLang}>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
+							<a class="link-animated" href={deck.href} data-sveltekit-preload-code="tap">
+								{deck.title}
+							</a>
+						</h2>
+						{#if deck.venue}
+							<p class="ledger-desc deck-entry-venue">{deck.venue}</p>
+						{/if}
 					</div>
 
 					<span class="ledger-meta deck-entry-meta">
@@ -156,40 +154,52 @@
 </div>
 
 <style>
-	/* No inline padding: the global `.container` around it is the gutter (the One
-	 * Rail Rule), and a second one set this page 16px in from its siblings. */
-	.page-container {
-		padding: var(--space-xl) 0;
-	}
-
 	/* ===== THE DECK LEDGER =====
-	 * The row, its hairline, its padding, its key column and its narrow-measure
-	 * collapse all come from the `.ledger-row` idiom. What is local is the plate
-	 * sharing the content column with the record — the same shape the research
-	 * and digital-humanities catalogues use for the same kind of thing — and the
-	 * two stamps that stack in the meta column. */
+	 * The row, its hairline, its padding and its voices all come from the
+	 * `.ledger-row` idiom. What is local is the plate beside the record — the
+	 * shape the research and digital-humanities catalogues use for the same kind
+	 * of thing — and where the two stamps stand: at the foot of the record until
+	 * --lg, then in the meta column. As a third column on a tablet they left the
+	 * titles four words to a line; stacked under the row on a phone they fell
+	 * out of the record's column altogether. */
 	.deck-ledger {
-		--ledger-key-w: 7rem;
-		--ledger-meta-w: 11rem;
-		margin-top: var(--space-xl);
+		margin-block: var(--space-xl);
 	}
 
 	.deck-entry {
-		/* The plate makes the row tall, so top-align the date key rather than
-		 * baseline-aligning it against a replaced element. */
-		align-items: start;
+		--deck-plate-w: 96px;
+		grid-template-columns: var(--deck-plate-w) minmax(0, 1fr);
+		grid-template-areas:
+			'key key'
+			'plate record'
+			'plate meta';
+		/* The last row takes what a plate taller than its record leaves over. */
+		grid-template-rows: auto auto 1fr;
+		gap: var(--space-2) var(--space-md);
 	}
 
-	.deck-entry-body {
-		display: flex;
-		gap: var(--space-md);
-		align-items: flex-start;
-		min-width: 0;
+	.deck-entry-key {
+		grid-area: key;
 	}
 
+	/* Above the plate the date is one line; the year goes under the day once the
+	 * key hangs beside it. */
+	@media (--sm-down) {
+		.deck-entry-key {
+			flex-direction: row;
+			align-items: baseline;
+			gap: var(--space-2);
+		}
+	}
+
+	.deck-entry-record {
+		grid-area: record;
+	}
+
+	/* The date and the actions keep the title's baseline; a plate has none. */
 	.deck-entry-figure {
-		flex: none;
-		width: 96px;
+		grid-area: plate;
+		align-self: start;
 		margin: 0;
 	}
 
@@ -210,17 +220,22 @@
 	}
 
 	/* The venue is apparatus rather than a description, so it takes the serif
-	 * italic the record's own head uses for the same line. */
+	 * italic the record's own head uses for the same line, and the width of its
+	 * column rather than a reading measure, as in the talks index. */
 	.deck-entry-venue {
+		max-width: none;
 		font-style: italic;
 		font-size: var(--font-size-sm);
 		color: var(--color-text-light);
 	}
 
 	.deck-entry-meta {
+		grid-area: meta;
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--space-md);
+		text-align: left;
 	}
 
 	.deck-entry-type {
@@ -228,17 +243,35 @@
 		color: var(--color-text-muted);
 	}
 
-	/* Above the ledger's stacking point the meta column hangs off the right
-	 * edge; below it, the row is one column and everything reads left. */
 	@media (--sm) {
-		.deck-entry-meta {
-			align-items: flex-end;
+		.deck-entry {
+			grid-template-columns: var(--ledger-key-w, 7rem) var(--deck-plate-w) minmax(0, 1fr);
+			grid-template-areas:
+				'key plate record'
+				'key plate meta';
+			grid-template-rows: auto 1fr;
 		}
 	}
 
 	@media (--md) {
-		.deck-entry-figure {
-			width: 176px;
+		.deck-entry {
+			--deck-plate-w: 176px;
+		}
+	}
+
+	@media (--lg) {
+		.deck-entry {
+			grid-template-columns:
+				var(--ledger-key-w, 7rem) var(--deck-plate-w) minmax(0, 1fr)
+				var(--ledger-meta-w, 9rem);
+			grid-template-areas: 'key plate record meta';
+			grid-template-rows: auto;
+		}
+
+		.deck-entry-meta {
+			flex-direction: column;
+			align-items: flex-end;
+			gap: var(--space-2);
 		}
 	}
 
@@ -265,11 +298,5 @@
 		line-height: var(--line-height-relaxed);
 		color: var(--color-text-soft);
 		margin: 0;
-	}
-
-	@media (--md-down) {
-		.page-container {
-			padding: var(--space-md) 0;
-		}
 	}
 </style>

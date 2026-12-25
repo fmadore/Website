@@ -45,15 +45,15 @@
  * LAYOUT — main log + browse aside, opened by a 3px rule
  * =========================================================================== */
 
-/* Source order is disclosure → aside → log → footer, which is the reading order
- * in one column: state what narrows the log before printing it, then close the
- * column on the log's own stamp. From --lg the grid puts the log back in column
- * one, and column two carries the aside over the footer. */
+/* Source order is search → aside → log → footer, which is the reading order in
+ * one column: state what narrows the log before printing it, then close the
+ * column on the log's own stamp. From --lg the grid puts the search and the log
+ * in column one and the aside in column two. */
 .activities-layout {
 	display: grid;
 	grid-template-columns: 1fr;
 	gap: var(--space-8);
-	padding-top: var(--rule-gap);
+	padding: var(--rule-gap) 0 var(--space-8);
 	border-top: var(--rule-section) solid var(--color-primary);
 }
 
@@ -103,6 +103,25 @@
 		grid-column: 1;
 		grid-row: 2;
 		align-self: start;
+	}
+
+	/* The year archive has no search; where there is one it takes a row of its
+	   own over the log, and the aside spans the two. */
+	.log-search {
+		grid-column: 1;
+		grid-row: 1;
+	}
+
+	.log-search ~ .activities-log {
+		grid-row: 2;
+	}
+
+	.log-search ~ .activities-aside {
+		grid-row: 1 / span 2;
+	}
+
+	.log-search ~ .activities-footer {
+		grid-row: 3;
 	}
 }
 
@@ -174,6 +193,15 @@
 	list-style: none;
 	margin: 0;
 	padding: 0;
+}
+
+/* An entry has one action at most, and its label can be a long one ("Listen on
+ * H-Soz-Kult"). It stands at the end of the kind line rather than in a column of
+ * its own, so the title and the summary under it keep the full width. */
+@media (--sm) {
+	.log-list .bib-body {
+		grid-column: 3 / -1;
+	}
 }
 
 .log-item {

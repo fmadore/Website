@@ -91,15 +91,6 @@
 		color: var(--color-accent);
 	}
 
-	@media (--touch) {
-		.breadcrumb-link {
-			display: inline-flex;
-			align-items: center;
-			min-height: var(--space-11);
-			min-width: var(--space-11);
-		}
-	}
-
 	.breadcrumb-link:focus-visible {
 		outline: var(--focus-outline);
 		outline-offset: var(--focus-outline-offset);
@@ -126,6 +117,19 @@
 		.breadcrumb-text {
 			padding: var(--space-2xs) 0;
 			font-size: var(--font-size-xs);
+		}
+	}
+
+	/* "Home" is 29px of type. The room to 44px comes from padding that reaches
+	 * under the separators' margins and gives nothing back to the layout, so the
+	 * path keeps its spacing: a `min-width` opened a hole after the short crumb. */
+	@media (--touch) {
+		.breadcrumb-link {
+			display: inline-flex;
+			align-items: center;
+			min-height: var(--space-11);
+			padding-inline: var(--space-2);
+			margin-inline: calc(-1 * var(--space-2));
 		}
 	}
 

@@ -120,8 +120,8 @@ background texture is now the whole subject of the chart.
 	 * the plate scrolls rather than compressing them past readability.
 	 */
 	const rowHeight = $derived(isMobile ? 22 : 24);
-	/** Clears the chart toolbar, which floats over the top-right of the plate. */
-	const padTop = 36;
+	/** Clears the chart toolbar, which floats over the plate from --lg and has a row of its own below. */
+	const padTop = $derived((innerWidth.current ?? 1024) < 1024 ? 8 : 36);
 	const padBottom = 12;
 	const svgHeight = $derived(rows.length * rowHeight + padTop + padBottom);
 	/** The arc gutter; arcs bulge left out of the axis. */

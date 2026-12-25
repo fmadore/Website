@@ -38,7 +38,9 @@
 	const af = $derived(filters.activeFilters);
 	const gridDimensions = $derived(filters.dimensions.filter(inGrid));
 	const lists = $derived(gridDimensions.filter((d) => d.placement === 'grid-list'));
-	const chips = $derived(gridDimensions.filter((d) => d.placement === 'grid-chips'));
+	const chips = $derived(
+		gridDimensions.filter((d) => d.placement === 'grid-chips' && d.options.length > 0)
+	);
 	const showYears = $derived(filters.filterOptions.years.length > 1);
 	/** The years share a list's column (the countries), or take their own after the lists. */
 	const yearsOwnColumn = $derived(!lists.some((d) => d.yearsBeside));
@@ -79,7 +81,7 @@
 </script>
 
 {#snippet years()}
-	<h2 class="facet-label facet-label--years">Years</h2>
+	<h2 class="facet-label">Years</h2>
 	<p class="dateline facet-years-readout">{yearReadout}</p>
 	<div class="facet-years">
 		<span class="facet-years-bound">{minYear}</span>
@@ -162,11 +164,12 @@
 		</div>
 	{/if}
 
-	<!-- CHIPS: tags, and the one- or two-value facets -->
-	{#each chips as dimension (dimension.key)}
-		{const key = $derived(dimension.key)}
-		{#if dimension.options.length > 0}
-			<div class="facet-col">
+	<!-- CHIPS: tags, then the one- or two-value facets under them, in one column.
+	     A column of its own put `Status` alone on a second row of the grid. -->
+	{#if chips.length > 0}
+		<div class="facet-col">
+			{#each chips as dimension (dimension.key)}
+				{const key = $derived(dimension.key)}
 				<h2 class="facet-label">{dimension.label}</h2>
 				<div class="chip-row facet-tags">
 					{#each visible(dimension) as value (value)}
@@ -191,9 +194,9 @@
 						ontoggle={(value) => filters.toggle(key, value)}
 					/>
 				{/if}
-			</div>
-		{/if}
-	{/each}
+			{/each}
+		</div>
+	{/if}
 </section>
 
 <style>

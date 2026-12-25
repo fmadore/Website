@@ -24,7 +24,8 @@ Two differences from its siblings, both of them the record's own:
 		type BibliographyAction
 	} from '#lib/components/molecules/BibliographyRow.svelte';
 	import { ACTIVITY_TYPE_BADGE_LABELS } from '#lib/utils/typeUtils.ts';
-	import { formatShortDateMono } from '#lib/utils/date-formatter.ts';
+	import { dayMonthKey } from '#lib/utils/date-formatter.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	// `headingLevel` follows the page, not the component: the index heads each
 	// year group with a real <h2>, so an entry there is an <h3>; the year archive
@@ -46,15 +47,10 @@ Two differences from its siblings, both of them the record's own:
 		activity.type ? (ACTIVITY_TYPE_BADGE_LABELS[activity.type] ?? activity.type) : 'Activity'
 	);
 
-	// Day + month stamp for the hanging key (e.g. "29 JUN"). The mono key wants
-	// the compact machine form, not the long display date, and the year is
-	// already carried by the year-group head above the row — so the shared
-	// dateline formatter is trimmed of it rather than a second month table being
-	// written here. `formatShortDateMono` returns '' on a missing or malformed
-	// ISO date, in which case the record's own display date stands in.
-	const dayMonth = $derived(
-		formatShortDateMono(activity.dateISO).replace(/\s\d{4}$/, '') || activity.date
-	);
+	// Day + month stamp for the hanging key (e.g. "29 JUN"): the year is already
+	// carried by the year-group head above the row. A record with no full ISO date
+	// prints its own display date.
+	const dayMonth = $derived(dayMonthKey(activity.dateISO) || activity.date);
 
 	// The plate: prefer the hero image, fall back to the small image.
 	const plateSrc = $derived(activity.heroImage?.src || activity.image || null);
@@ -75,13 +71,15 @@ Two differences from its siblings, both of them the record's own:
 	});
 
 	// Tag run — uppercase mono, interpunct-separated, capped with "+N" overflow.
+	// The space before each interpunct does not break, so a line ends on the
+	// separator, as in `.apparatus-line`, and the count stays with the last tag.
 	const MAX_TAGS = 4;
 	const tagRun = $derived.by(() => {
 		const tags = activity.tags ?? [];
 		if (tags.length === 0) return '';
-		const shown = tags.slice(0, MAX_TAGS).join(' · ');
+		const shown = tags.slice(0, MAX_TAGS).join('\u00a0· ');
 		const extra = tags.length - MAX_TAGS;
-		return extra > 0 ? `${shown} · +${extra}` : shown;
+		return typesetQuotes(extra > 0 ? `${shown}\u00a0·\u00a0+${extra}` : shown);
 	});
 </script>
 

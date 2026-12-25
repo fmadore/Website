@@ -1,9 +1,9 @@
 import type { Publication } from '#lib/types/index.ts';
 import type { Contributor } from '#lib/types/contributor.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
-import type { AffiliationPeriod } from '#lib/types/affiliation.ts';
 import { author as siteAuthor } from '#lib/data/siteConfig.ts';
 import { formatAuthorsWithEtAl, joinNames, splitNames } from '#lib/utils/nameUtils.ts';
+import { numberRange } from '#lib/utils/numberRange.ts';
 import { escapeHtml } from '#lib/utils/citationFormatter.ts';
 
 /**
@@ -82,7 +82,7 @@ export function formatVolumeIssueDisplay(
 		display += ` ${volume}`;
 	}
 	if (issue) {
-		display += ` (${issue})`;
+		display += ` (${numberRange(issue)})`;
 	}
 	return display;
 }
@@ -141,9 +141,8 @@ export function formatBlogDate(dateISO?: string): string {
 export function formatCVYearRange(startYear: number, endYear?: number | null): string;
 export function formatCVYearRange(yearString: string): string;
 export function formatCVYearRange(startOrString: number | string, endYear?: number | null): string {
-	// Ranges print with an en dash — the typographic range mark, and the one
-	// `formatAffiliationPeriod` already uses, so the CV's key column runs a
-	// single dash. Source strings still arrive hyphenated ("2018-2023").
+	// Ranges print with an en dash. Source strings still arrive hyphenated
+	// ("2018-2023").
 	if (typeof startOrString === 'string') {
 		if (!startOrString.includes('-')) return startOrString;
 		const [start = '', end] = startOrString.split('-');
@@ -188,19 +187,6 @@ export function trimTerminalPeriod(citation: string): string {
  */
 export function terminalPeriod(formattedAuthors: string): string {
 	return formattedAuthors.endsWith('.') ? '' : '.';
-}
-
-/**
- * Formats an affiliation period ({ start, end } where null = ongoing)
- */
-export function formatAffiliationPeriod(period: AffiliationPeriod): string {
-	if (period.end === null) {
-		return `${period.start}–Present`;
-	}
-	if (period.start === period.end) {
-		return period.start.toString();
-	}
-	return `${period.start}–${period.end}`;
 }
 
 /**

@@ -69,6 +69,49 @@ export function imageDimensions(
 }
 
 /**
+ * The share of an image left after `object-fit: cover` cuts it to `aspect`, a
+ * CSS `aspect-ratio` value ("1 / 1", "104 / 148"): 1 when nothing is lost.
+ */
+export function cropKeeps({ width, height }: ImageDimensions, aspect: string): number {
+	const [across = 1, down = 1] = aspect.split('/').map(Number);
+	const plate = across / down;
+	const image = width / height;
+	return Math.min(plate / image, image / plate);
+}
+
+/**
+ * Whether an image is saved without a ground of its own, as logos often are. It
+ * was drawn for paper, so its plate keeps paper behind it in midnight too
+ * (`.plate--on-paper`).
+ */
+export function isTransparent(
+	src: string | null | undefined,
+	manifest: Readonly<Record<string, ImageVariantManifestEntry>> = imageVariantManifest
+): boolean {
+	return manifestEntryFor(src, manifest)?.entry[2] === 'transparent';
+}
+
+/** What a cut must leave of an image for a thumbnail to be cut at all. */
+const PLATE_MUST_KEEP = 0.85;
+
+/**
+ * Whether a thumbnail is set whole on its plate instead of being cut to the
+ * plate's shape. A photograph stands the cut; a wordmark, a poster or a title
+ * card comes out of it reading "OINT SU". How much is lost tells them apart: in
+ * a 3:2 plate a 4:3 photograph loses a ninth, a 16:9 title card a sixth. An
+ * image without a ground is a mark, lettered to its edges, whatever its shape.
+ */
+export function plateSetWhole(
+	src: string | null | undefined,
+	aspect: string,
+	manifest: Readonly<Record<string, ImageVariantManifestEntry>> = imageVariantManifest
+): boolean {
+	if (isTransparent(src, manifest)) return true;
+	const size = imageDimensions(src, manifest);
+	return size !== undefined && cropKeeps(size, aspect) < PLATE_MUST_KEEP;
+}
+
+/**
  * Build a srcset whose descriptors match the intrinsic width of every file.
  * Small images without a useful downscaled derivative simply use `src`.
  */

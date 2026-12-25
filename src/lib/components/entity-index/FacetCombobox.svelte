@@ -248,6 +248,11 @@
 
 	.facet-combobox {
 		position: relative;
+	}
+
+	/* Under the printed head of its facet it stands one step off; on its own
+	 * beside a chip row (/digital-humanities) it sits level with the chips. */
+	.facet-combobox:not(:first-child) {
 		margin-top: var(--space-2);
 	}
 
@@ -255,7 +260,8 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		padding: var(--space-1) var(--space-2);
+		/* A chip's height, like `.pub-search`. */
+		padding: calc(var(--space-1) - var(--border-width-thin)) var(--space-2);
 		border: var(--border-width-thin) solid var(--color-border);
 		background: var(--color-surface);
 		transition: border-color var(--duration-fast) var(--ease-out);
@@ -407,6 +413,10 @@
 	}
 
 	@media (--touch) {
+		.facet-combobox-field {
+			padding-block: 0;
+		}
+
 		.facet-combobox-input {
 			min-height: 44px;
 		}

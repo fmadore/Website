@@ -3,7 +3,7 @@ import { researchProjectPath } from '#lib/data/research/index.ts';
 import { allGrants } from '#lib/data/grants/index.ts';
 import { allPeople } from '#lib/data/people/index.ts';
 import { keyTermsByPublication } from '#lib/data/analysis/keyTerms.generated.ts';
-import { allPublications } from '#lib/data/publications/index.ts';
+import { allPublications, publicationsByDate } from '#lib/data/publications/index.ts';
 import { buildPublicationJsonLd, resolvePublicationJsonLdType } from '#lib/utils/entityJsonLd.ts';
 import { publicationGrants } from '#lib/utils/grants.ts';
 import { loadEntityDetail } from '#lib/utils/entityPageLoader.ts';
@@ -51,7 +51,7 @@ export const load: PageServerLoad = ({ params }) => {
 		// The JSON-LD @type, which the FAIR Signposting `type` link repeats.
 		schemaType: resolvePublicationJsonLdType(publication),
 		// Each card sets `lang` on a non-English title (WCAG 3.1.2).
-		relatedInProject: relatedItems(allPublications, publication).map((item) => ({
+		relatedInProject: relatedItems(publicationsByDate, publication).map((item) => ({
 			...item,
 			titleLang: titleLangAttr(allPublications.find((p) => p.id === item.id)?.language)
 		})),

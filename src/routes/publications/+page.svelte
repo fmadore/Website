@@ -129,7 +129,8 @@
 	<header class="index-hero index-masthead">
 		<div class="index-hero-lede">
 			<p class="eyebrow index-eyebrow">
-				Index · {totalEntries} entries · {minYear}–{maxYear}
+				Index
+				<span class="eyebrow-facts">· {totalEntries} entries · {minYear}–{maxYear}</span>
 			</p>
 			<h1 class="index-title">Publications</h1>
 			<p class="standfirst">

@@ -25,13 +25,14 @@
 		/**
 		 * Which masthead tier this page opens on.
 		 *
-		 * `record` (the default) is the detail-page head every existing consumer
-		 * gets: the 4xl title on the wide display axis, closed by a hairline box
-		 * edge. `index` is the section-index masthead — the shared
-		 * `.index-masthead` rule and `.index-title` of `ink-signal.css`, the same
-		 * one /publications, /activities and /digital-humanities set directly. A
-		 * section index and its own sub-pages are meant to fork here: the rule
-		 * above says which of the two a reader is on before they read a word.
+		 * `index` is for a page that lists records: the shared `.index-masthead`
+		 * rule and `.index-title` of `ink-signal.css`, the same ones /publications,
+		 * /activities and /digital-humanities set directly. `record` (the default)
+		 * is for a page read as one document, a record or a plotted view: the 4xl
+		 * title on the wide display axis, closed by a hairline box edge. What the
+		 * page holds decides, not its depth, so the deck gallery and the guest
+		 * lectures open like the indexes they belong to and the career timeline
+		 * does not.
 		 */
 		tier?: 'record' | 'index';
 		additionalClasses?: string;
@@ -51,16 +52,20 @@
 	{#if backLinkHref}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pageHref() resolves the path -->
 		<a href={pageHref(backLinkHref)} class="back-link">
-			<span aria-hidden="true">← </span>{backLinkLabel.replace(/^←\s*/, '')}
+			<span aria-hidden="true">←&nbsp;</span>{backLinkLabel.replace(/^←\s*/, '')}
 		</a>
 	{/if}
 
 	<div class="header-content">
 		{#if typeBadgeText || date}
-			<p class="header-eyebrow">
-				{#if typeBadgeText}<span class="eyebrow-type">{typeBadgeText}</span>{/if}
-				{#if typeBadgeText && date}<span class="eyebrow-separator" aria-hidden="true">·</span>{/if}
-				{#if date}<span class="eyebrow-date">{date}</span>{/if}
+			<p class="eyebrow">
+				{typeBadgeText}
+				{#if date}
+					<span class="eyebrow-facts">
+						{#if typeBadgeText}<span aria-hidden="true">·</span>{/if}
+						{date}
+					</span>
+				{/if}
 			</p>
 		{/if}
 
@@ -121,34 +126,6 @@
 
 	.header-content {
 		position: relative;
-	}
-
-	/* Eyebrow — type + date as one quiet letterspaced line above the title.
-	 * Replaces the solid primary pill + bordered date chip: the rare brand
-	 * accent now lives in type colour, not in button-like chrome. */
-	.header-eyebrow {
-		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: var(--space-xs);
-		margin: 0 0 var(--space-sm);
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-2xs);
-		font-weight: var(--font-weight-bold);
-		text-transform: uppercase;
-		letter-spacing: var(--tracking-eyebrow);
-	}
-
-	.eyebrow-type {
-		color: var(--color-accent);
-	}
-
-	.eyebrow-separator {
-		color: var(--color-text-muted);
-	}
-
-	.eyebrow-date {
-		color: var(--color-text-light);
 	}
 
 	.back-link {

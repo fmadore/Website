@@ -17,6 +17,7 @@
  */
 import type { CvPublication } from '#lib/types/publication.ts';
 import { formatBlogDate, formatEditorList, formatVolumeIssueDisplay } from './cvFormatters.ts';
+import { numberRange } from './numberRange.ts';
 import { quoteTitle, typesetQuotes } from './typesetQuotes.ts';
 
 export type CvSegment =
@@ -49,7 +50,7 @@ export function cvPublicationParts(pub: CvPublication): CvSegment[] {
 		parts.push({ kind: 'record', text: value, italic: isItalic });
 
 	const volumeIssue = formatVolumeIssueDisplay(pub.volume, pub.issue);
-	const pages = (separator: string) => (pub.pages ? `${separator}${pub.pages}` : '');
+	const pages = (separator: string) => (pub.pages ? `${separator}${numberRange(pub.pages)}` : '');
 
 	// Every type but a book and a blog post opens on its title in roman.
 	if (pub.type !== 'book' && pub.type !== 'blogpost') {

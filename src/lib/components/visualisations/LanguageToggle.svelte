@@ -51,11 +51,11 @@
 
 <div class="language-toggle">
 	<span class="toggle-label">{label}</span>
-	<div class="chip-row toggle-buttons">
+	<div class="chip-row chip-row--joined">
 		{#each options as option (option.value)}
 			<button
 				type="button"
-				class={['chip toggle-btn', { 'chip--selected': current === option.value }]}
+				class={['chip', { 'chip--selected': current === option.value }]}
 				aria-pressed={current === option.value}
 				onclick={() => (current = option.value)}
 			>
@@ -84,48 +84,11 @@
 		font-weight: var(--font-weight-medium);
 	}
 
-	/*
-	 * Segmented rather than spaced: the three options are one control, so they
-	 * share a hairline instead of standing apart like independent facets.
-	 */
-	.toggle-buttons {
-		gap: 0;
-		margin-left: calc(-1 * var(--border-width-thin));
-	}
-
-	.toggle-btn {
-		margin-left: calc(-1 * var(--border-width-thin));
-		/* WCAG 2.5.8: the chip's own padding clears 24px, this holds the floor
-		   when the label wraps to a shorter cell. */
-		min-height: var(--space-6);
-		padding-inline: var(--space-sm);
-	}
-
-	.toggle-btn:hover {
-		z-index: 1;
-	}
-
-	.toggle-btn.chip--selected {
-		z-index: 2;
-	}
-
-	/* The scoped floor above out-ranks the global `.chip` touch step, so the
-	 * 44px step is restated here rather than inherited. */
-	@media (--touch) {
-		.toggle-btn {
-			min-height: var(--space-11);
-		}
-	}
-
 	@media (--sm-down) {
 		.language-toggle {
 			flex-direction: column;
 			align-items: flex-start;
 			gap: var(--space-sm);
-		}
-
-		.toggle-btn {
-			padding-inline: var(--space-2);
 		}
 	}
 </style>

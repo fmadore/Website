@@ -329,26 +329,30 @@ describe('the pre-hydration copies in src/app.html match variables.css', () => {
 	});
 });
 
-describe('the static 404 page mirrors both themes', () => {
+describe.each([
+	['404.html', 8],
+	['offline.html', 6]
+])('the static %s mirrors both themes', (file, tokensNamed) => {
 	/**
-	 * `static/404.html` is served by GitHub Pages with no stylesheet and no
-	 * bootstrap, so it carries its own copy of the palette: a daylight `:root`
+	 * `static/404.html` is served by GitHub Pages, and `static/offline.html` by
+	 * the service worker, with no stylesheet and no
+	 * bootstrap, so each carries its own copy of the palette: a daylight `:root`
 	 * block, a `html.dark` block for the stored choice and a
 	 * `prefers-color-scheme: dark` block for the reader with no choice stored,
-	 * plus the two media-scoped `theme-color` metas. DESIGN.md promises the file
-	 * "mirrors all of it"; this is what keeps the promise executable. Each
+	 * plus the two media-scoped `theme-color` metas. DESIGN.md promises the files
+	 * "mirror all of it"; this is what keeps the promise executable. Each
 	 * daylight declaration names its token in a trailing comment, and that
 	 * comment is the mapping the guard reads.
 	 */
 	const html = readFileSync(
-		fileURLToPath(new URL('../../../static/404.html', import.meta.url)),
+		fileURLToPath(new URL(`../../../static/${file}`, import.meta.url)),
 		'utf8'
 	);
 
 	/** `--name: #hex; /* --color-token … *\/` pairs inside the first `:root` block. */
 	const daylight = (() => {
 		const block = html.match(/:root\s*\{([^}]*)\}/)?.[1];
-		if (!block) throw new Error('no `:root` block in 404.html');
+		if (!block) throw new Error(`no \`:root\` block in ${file}`);
 		return [...block.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6});\s*\/\*\s*(--color-[\w-]+)/g)].map(
 			(m) => ({ local: m[1]!, hex: m[2]!, token: m[3]! })
 		);
@@ -357,14 +361,14 @@ describe('the static 404 page mirrors both themes', () => {
 	/** The `--name: #hex;` pairs inside the first block opened by `selector`. */
 	const blockValues = (selector: RegExp) => {
 		const block = html.match(new RegExp(selector.source + '\\s*\\{([^}]*)\\}'))?.[1];
-		if (!block) throw new Error(`no \`${selector.source}\` block in 404.html`);
+		if (!block) throw new Error(`no \`${selector.source}\` block in ${file}`);
 		return Object.fromEntries(
 			[...block.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [m[1]!, m[2]!])
 		);
 	};
 
 	it('names a token beside every daylight value', () => {
-		expect(daylight.length).toBeGreaterThanOrEqual(8);
+		expect(daylight.length).toBeGreaterThanOrEqual(tokensNamed);
 	});
 
 	it('paints daylight from variables.css', () => {

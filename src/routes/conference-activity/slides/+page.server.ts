@@ -1,5 +1,5 @@
 import { communicationSummariesWithSlides } from '#lib/data/communications/summaries.ts';
-import { formatShortDateMono } from '#lib/utils/date-formatter.ts';
+import { dayMonthKey } from '#lib/utils/date-formatter.ts';
 import { titleLangAttr } from '#lib/utils/languageUtils.ts';
 import { resolveSlidePoster } from '#lib/utils/slidePoster.ts';
 import { COMMUNICATION_TYPE_LIST_LABELS } from '#lib/utils/typeUtils.ts';
@@ -11,9 +11,8 @@ import type { PageServerLoad } from './$types';
  * record words it, with no year under it.
  */
 function dateKey(isoDate: string, fallback: string) {
-	const mono = formatShortDateMono(isoDate);
-	if (!mono) return { dayMonth: fallback, year: '' };
-	return { dayMonth: mono.slice(0, -5).padStart(6, '0'), year: mono.slice(-4) };
+	const dayMonth = dayMonthKey(isoDate);
+	return dayMonth ? { dayMonth, year: isoDate.slice(0, 4) } : { dayMonth: fallback, year: '' };
 }
 
 /**

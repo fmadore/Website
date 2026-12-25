@@ -92,7 +92,7 @@ There are no `--shadow-*` tokens. Depth comes from ink density and rule weight, 
 - **Font families**: `--font-family-display` (Archivo — nameplate, h1–h3, section heads, big data numbers), `--font-family-serif` (Newsreader — all prose, h4–h5, captions, italics; the reading default), `--font-family-mono` (Spline Sans Mono — the data voice: eyebrows, datelines, counts, nav, chips, DOIs, pagination; **never body copy**). There is no fourth family: `--font-family-sans` was removed once nothing used it — form controls take `font: inherit` from the reset, so its stated purpose never existed, while chart containers and the network plate were quietly inheriting it.
 - **Archivo width axis**: `--font-variation-nameplate/-wordmark/-display/-headline` presets for the wide, heavy display cut, one per tier
 - **Type scale**: Fluid `clamp()` steps with forked ratios — Minor Third (1.2) for body/UI, Major Third (1.25) for display; plus `--font-size-nameplate` and `--font-size-display` for mastheads and index heroes
-- **Semantic sizes**: `--font-size-2xs` through `--font-size-4xl`, `--font-size-heading-1..6`
+- **Semantic sizes**: `--font-size-2xs` through `--font-size-4xl`, `--font-size-heading-1..6`, and `--font-size-wordmark` (the masthead and the open menu)
 - **Line heights / weights**: `--line-height-*` (plus the contextual `--line-height-heading/-body/-caption`), `--font-weight-*`
 - **Tracking**: eight `--tracking-*` roles keyed to voice and size — no component writes a raw `em` value. Display (Archivo) tightens as it grows: `--tracking-display-lg` (nameplate, `--font-size-display`), `--tracking-display` (h1–h2), `--tracking-display-sm` (h3 and below). Serif (Newsreader) titles take `--tracking-title`; prose sets none. The data voice (mono caps) loosens as it shrinks: `--tracking-eyebrow` (the 2xs bold kicker, one per module), `--tracking-label` (the 2xs caps default — stamps, nav, facet controls, datelines), `--tracking-caps` (the compact tier: caps at xs–sm, and dense 2xs caps in runs — chips, badges, chart chrome), `--tracking-figures` (mixed-case mono: DOIs, counts, years, meta values)
 
@@ -160,17 +160,17 @@ Provides consistent styling across browsers: border-box sizing, margin/padding n
 
 The vocabulary of the design system, in one place. Every class belongs to exactly one voice — document (Archivo/Newsreader) or data (Spline Sans Mono):
 
-- **Data voice**: `.data-voice`, `.eyebrow` (accent mono label with an `--ink` variant), `.dateline`
+- **Data voice**: `.data-voice`, `.eyebrow` (accent mono label with an `--ink` variant; the figures after its lead word take `.eyebrow-facts`, quiet ink), `.dateline`
 - **Rules**: `.rule-nameplate` (5px), `.rule-masthead` (4px), `.rule-section` (3px), `.rule-hairline` (1px) — ink-coloured border-tops
 - **Nameplate**: `.nameplate` (the masthead wordmark, wide heavy Archivo caps)
 - **Section**: `.section` (3px ink rule + spacing — the standard content module), `.section-head`, `.section-no`, `.section-title`
-- **Ledger** — the universal record idiom: `.ledger`, `.ledger-row` (hanging mono key column left, serif content right, hairline per row; `--meta` three-column variant), `.ledger-key` / `--current`, `.ledger-status`, `.ledger-content`, `.ledger-title`, `.ledger-desc`, `.ledger-meta`. Column widths tune via `--ledger-key-w` / `--ledger-meta-w`
+- **Ledger** — the universal record idiom: `.ledger`, `.ledger-row` (hanging mono key column left, serif content right, hairline per row; `--meta` three-column variant), `.ledger-key` / `--current`, `.ledger-status`, `.ledger-content`, `.ledger-title`, `.ledger-desc`, `.ledger-meta`. Column widths tune via `--ledger-key-w` / `--ledger-meta-w`. `.ledger--works` on the list sets the titles one step down, for lists of works, whose titles run to several lines
 - **Ledger meta, as machine text**: `.ledger-meta--figures` — a `.ledger-meta` cell holding a token name, a DOI or a count with a unit rather than a stamp. The column uppercases by default because a meta cell is normally a stamp; a CSS custom-property name is case-sensitive and a DOI is not a stamp, so this prints the string as written on `--tracking-figures`. Face, size and colour stay the column's own
-- **Contents ledger** — the table of contents a long document opens with: `.contents-ledger` (the `<nav>`, keyed at `--ledger-key-w: 4rem` for "§ 14") wrapping a `.ledger.ledger--ruled` of `.ledger-row--meta` rows, with `.contents-link` on the title (quiet ink at rest, pine underline on hover, 24px touch floor). One density step under a record ledger — it is apparatus pointing at the page, not the page itself. Rendered by `ContentsLedger.svelte`; used by both visualisation pages and `/style-guide`
-- **Chips**: `.chip` (flat, square, 1px border, mono caps, `.chip-count` appended; `.chip--selected` = solid ink fill), `.chip-row`
-- **Text actions**: `.mono-action` — the one control that is a line of type rather than a box (`Clear all ✕`, `Clear years ✕`, `All N tags ↓`): reset native button, accent mono caps, 24px target (44px on a coarse pointer), focus ring. Pine at rest because its job is always the current narrowing and the way out of it. `.facet-toggle` is its sibling for the `More filters` disclosure — ink at rest (a permanent control of the narrow layout, not a current state), and `display: none` above `--lg`, where the apparatus it opens is already laid out
+- **Contents ledger** — the table of contents a long document opens with: `.contents-ledger` (the `<nav>`, keyed at `--ledger-key-w: 4rem` for "§ 14") wrapping a `.ledger.ledger--ruled` of `.ledger-row--meta` rows, with `.contents-link` on the title (quiet ink at rest, pine underline on hover, 24px touch floor). One density step under a record ledger — it is apparatus pointing at the page, not the page itself — and two columns from `--lg`. Rendered by `ContentsLedger.svelte`; used by both visualisation pages and `/style-guide`
+- **Chips**: `.chip` (flat, square, 1px border, mono caps, `.chip-count` appended; `.chip--selected` = solid ink fill), `.chip-row`; `.chip-row--joined` shares the chips' edges, for a choice between views where one option is always on
+- **Text actions**: `.mono-action` — the one control that is a line of type rather than a box (`Clear all ✕`, `Clear years ✕`, `All N tags ↓`): reset native button, accent mono caps, 24px target (44px on a coarse pointer), focus ring. Pine at rest because its job is always the current narrowing and the way out of it. `.facet-toggle` is its sibling for the `More filters` disclosure — ink at rest (a permanent control of the narrow layout, not a current state), and `display: none` above `--lg`, where the apparatus it opens is already laid out. `.ledger-action` is the link of the family (`View project →`, `Open deck ↗`): soft ink at rest, pine under the pointer
 - **Data as ornament**: `.year-bars` / `.year-bar` / `.year-bar--current` (output distribution as ink bars, accent on the running year; the indexes draw it through `YearStrip.svelte`), `.hbar` / `.hbar--current` (horizontal proportion meter — a hard-stop `linear-gradient` fill via `--pct`), `.key-terms` (frequency-scaled term cloud). The visualisation pages' `.stat-ledger` / `.stat-row` / `.stat-value` and `.proportion-ledger` live route-scoped in `components/viz-page.css`, not here
-- **Editorial**: `.drop-cap` (three-line Newsreader initial in ink), `.plate` / `.plate-caption` (images as plates: 1px border, square, serif-italic caption), `.standfirst` (serif-italic deck)
+- **Editorial**: `.drop-cap` (three-line Newsreader initial in ink), `.plate` / `.plate-caption` (images as plates: 1px border, square, serif-italic caption; `.plate--on-paper` keeps paper behind a logo saved without a ground, in both themes), `.standfirst` (serif-italic deck)
 - **Specimen frame**: `.specimen` — a `<figure>` framing a live demo of an idiom that is itself page chrome, so a documentation page can show a masthead or a ruled section head without the reader mistaking the exhibit for the room. Drawn as a plate (1px box edge, `--color-surface` ground, square, no shadow), never a card. `.specimen-label` is the first child, in the data voice, closed by a hairline; `.specimen--flush` drops the inner padding for demos whose own full-width rules must reach the frame's edge. Consumer: `/style-guide`, which imports it from `components/specimen.css`
 
 > **Single-consumer idioms are route-scoped.** `ink-signal.css` is inlined
@@ -210,7 +210,7 @@ There is no cards sheet and no generic card component. The bounded-tile `Card.sv
 
 ### Bibliography (`components/bibliography.css`) — route-scoped
 
-`.bib-row` — the finding-aid ledger entry shared by `/publications` and `/conference-activity`: a fixed `[year] [cover] [body] [actions]` grid with hairlines drawn by the parent list. Tunables: `--bib-year-w`, `--bib-cover-w`, `--bib-plate-aspect`.
+`.bib-row` — the finding-aid ledger entry shared by `/publications`, `/conference-activity` and `/activities`: a fixed `[year] [cover] [body] [actions]` grid with hairlines drawn by the parent list. Tunables: `--bib-year-w`, `--bib-cover-w`, `--bib-plate-aspect`.
 
 ### Count tables (`components/count-table.css`) — route-scoped
 
@@ -279,6 +279,7 @@ Defined in `src/styles/base/media.css`: `--sm` 640px, `--md` 768px, `--lg` 1024p
 @media (min-width: var(--some-token)) { ... }
 ```
 
+- **Order**: write a responsive rule after the rule it changes. A media query adds no specificity, so a base rule further down the file cancels it, and nothing warns: `mediaOrder.test.ts` fails on one
 - **Base styles**: Designed for mobile first (no media query)
 - **Progressive enhancement**: `@media (--breakpoint)` for larger screens
 

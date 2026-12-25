@@ -118,7 +118,10 @@
      rail crops them all to one ratio rather than letting its height jump. -->
 <RecordPlate src={plateSrc} alt={displayPlateAlt} caption={plateFigCaption} crop />
 
-<RecordLedger rows={metadataRows} label="Project" />
+<!-- "Co-directors" is the longest key a rail prints, and broke at its hyphen. -->
+<div style="--meta-key-w: 6rem">
+	<RecordLedger rows={metadataRows} label="Project" />
+</div>
 
 {#if sourceLanguages && sourceLanguages.length > 0}
 	<div>

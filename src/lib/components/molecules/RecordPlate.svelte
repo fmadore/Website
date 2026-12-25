@@ -10,17 +10,18 @@ research project aside.
 -->
 <script module lang="ts">
 	/**
-	 * The rail is 380px wide from --lg up; below that the plate spans the single
-	 * column. Exported because the activity route preloads its plate for LCP,
+	 * The rail is 380px wide from --lg up; below that the plate takes 36% of the
+	 * column, beside the record's ledger, and on a phone the whole of it
+	 * (`RecordLayout`). Exported because the activity route preloads its plate for LCP,
 	 * and the preload scanner only resolves the same candidate as the rendered
 	 * <img> if its `imagesizes` matches this string exactly — a mismatch
 	 * downloads a second, differently sized copy that nothing on the page uses.
 	 */
-	export const RAIL_PLATE_SIZES = '(max-width: 1024px) 100vw, 380px';
+	export const RAIL_PLATE_SIZES = '(max-width: 639px) 100vw, (max-width: 1023px) 36vw, 380px';
 </script>
 
 <script lang="ts">
-	import { buildSrcset, imageDimensions } from '#lib/utils/imageVariants.ts';
+	import { buildSrcset, imageDimensions, isTransparent } from '#lib/utils/imageVariants.ts';
 	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 
 	interface Props {
@@ -49,7 +50,7 @@ research project aside.
 {#if src}
 	<figure class="rail-plate">
 		<img
-			class={['plate', { 'record-plate--crop': crop }]}
+			class={['plate', { 'record-plate--crop': crop, 'plate--on-paper': isTransparent(src) }]}
 			{src}
 			{srcset}
 			sizes={srcset ? RAIL_PLATE_SIZES : undefined}

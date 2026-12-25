@@ -24,6 +24,16 @@ describe('tallyBy', () => {
 		]);
 	});
 
+	it('lists equal counts by name, accents folded into their letter', () => {
+		const items = ['Poland', 'Côte d’Ivoire', 'Mali', 'Cameroon', 'Mali'].map((c) => ({ c }));
+		expect(tallyBy(items, (i) => i.c).map(({ key }) => key)).toEqual([
+			'Mali',
+			'Cameroon',
+			'Côte d’Ivoire',
+			'Poland'
+		]);
+	});
+
 	it('flattens array-valued keys (e.g. tags)', () => {
 		const items = [{ tags: ['a', 'b'] }, { tags: ['a'] }, { tags: ['c', 'a'] }];
 		expect(tallyBy(items, (i) => i.tags)).toEqual([

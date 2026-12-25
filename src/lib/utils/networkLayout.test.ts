@@ -277,14 +277,16 @@ describe('label placement', () => {
 		const edges = nodes.slice(1).map((n) => edge(nodes[0]!.id, n.id, 2));
 		const selected = selectGraph(nodes, edges, { maxNodes: 12 });
 
-		const narrow = computeNetworkLayout(selected, { ...BOX, measureText: () => 4 });
-		const wide = computeNetworkLayout(selected, { ...BOX, measureText: () => 400 });
+		const shown = (width: number) =>
+			computeNetworkLayout(selected, { ...BOX, measureText: () => width }).nodes.filter(
+				(n) => n.label.show
+			).length;
 
-		// Same simulation, different label metrics: the wide run must claim more
-		// horizontal room and so end up with a wider bounding box.
-		expect(wide.bounds.maxX - wide.bounds.minX).toBeGreaterThan(
-			narrow.bounds.maxX - narrow.bounds.minX
-		);
+		// Same simulation, different label metrics: names measured wide claim more
+		// room, so fewer of them find any, and none wider than the plate does.
+		expect(shown(4)).toBe(12);
+		expect(shown(300)).toBeLessThan(12);
+		expect(shown(BOX.width)).toBe(0);
 	});
 
 	it('drops labels that cannot find clear space', () => {
@@ -311,8 +313,8 @@ describe('label placement', () => {
 		const nodes = Array.from({ length: 40 }, (_, i) => node(`Keyword ${i}`, 40 - i));
 		const edges = nodes.slice(1).map((n) => edge(nodes[0]!.id, n.id, 2));
 		const layout = computeNetworkLayout(selectGraph(nodes, edges, { maxNodes: 40 }), {
-			...BOX,
-			ticks: 0,
+			width: 400,
+			height: 400,
 			measureText: () => 120
 		});
 
@@ -369,6 +371,115 @@ describe('label placement', () => {
 			{ ...BOX, maxLabels: 2 }
 		);
 		expect(layout.nodes.find((n) => n.kind === 'center')!.label.show).toBe(true);
+	});
+
+	it('sets labels at their reading size however far the map shrinks to fit', () => {
+		const names = Array.from({ length: 20 }, (_, i) => `Institution number ${i}`);
+		const nodes = names.map((name, i) => node(name, 20 - i));
+		const edges = names.slice(1).map((name) => edge(names[0]!, name, 1));
+		const selected = selectGraph(nodes, edges, { maxNodes: 20 });
+		const plate = { width: 332, height: 400, insetLeft: 52, isMobile: true, fontSize: 10 };
+		const { bounds, labelSize, nodes: laidOut } = computeNetworkLayout(selected, plate);
+		const fit = fitTransform(bounds, plate.width, plate.height, undefined, plate.insetLeft);
+		expect(fit.k).toBeLessThan(0.8);
+		expect(labelSize * fit.k).toBeCloseTo(10, 5);
+
+		// And every one of them inside the plate, clear of the zoom column.
+		const shown = laidOut.filter((n) => n.label.show);
+		expect(shown.length).toBeGreaterThan(4);
+		for (const { label } of shown) {
+			const w = approximateTextWidth(label.text, labelSize) * fit.k;
+			const x = label.x * fit.k + fit.x;
+			const left = label.anchor === 'start' ? x : label.anchor === 'end' ? x - w : x - w / 2;
+			expect(left).toBeGreaterThanOrEqual(plate.insetLeft);
+			expect(left + w).toBeLessThanOrEqual(plate.width);
+		}
+	});
+
+	it('keeps labels out of the corner the buttons cover', () => {
+		const names = Array.from({ length: 20 }, (_, i) => `Institution number ${i}`);
+		const nodes = names.map((name, i) => node(name, 20 - i));
+		const edges = names.slice(1).map((name) => edge(names[0]!, name, 1));
+		const selected = selectGraph(nodes, edges, { maxNodes: 20 });
+		const inCorner = (corner?: { width: number; height: number }) => {
+			const layout = computeNetworkLayout(selected, { ...BOX, corner });
+			const fit = fitTransform(layout.bounds, BOX.width, BOX.height);
+			return layout.nodes.filter(({ label }) => {
+				const w = approximateTextWidth(label.text, layout.labelSize) * fit.k;
+				const x = label.x * fit.k + fit.x;
+				const right = label.anchor === 'start' ? x + w : label.anchor === 'end' ? x : x + w / 2;
+				return label.show && right > BOX.width - 400 && label.y * fit.k + fit.y - 12 < 150;
+			}).length;
+		};
+		expect(inCorner()).toBeGreaterThan(0);
+		expect(inCorner({ width: 400, height: 150 })).toBe(0);
+	});
+
+	it('cuts a name short where the whole of it finds no room', () => {
+		const names = Array.from({ length: 30 }, (_, i) => `Institute ${i} of Contemporary History`);
+		const nodes = names.map((name, i) => node(name, 30 - i));
+		const edges = names.slice(1).map((name) => edge(names[0]!, name, 1));
+		const layout = computeNetworkLayout(selectGraph(nodes, edges, { maxNodes: 30 }), {
+			width: 700,
+			height: 420,
+			maxLabelChars: 40
+		});
+		const shown = layout.nodes.filter((n) => n.label.show).map((n) => n.label.text);
+		expect(shown.some((text) => names.includes(text))).toBe(true);
+		const cut = shown.filter((text) => !names.includes(text));
+		expect(cut.length).toBeGreaterThan(0);
+		for (const text of cut) expect(text).toMatch(/^Institute \d+( of)?…$/);
+	});
+
+	it('never sets a label nearer another disc than its own', () => {
+		const names = Array.from({ length: 30 }, (_, i) => `Institution ${i}`);
+		const nodes = names.map((name, i) => node(name, 30 - i));
+		const edges = names.slice(1).map((name, i) => edge(names[i % 4]!, name, 1));
+		// The institution map's own plates: a phone, a tablet and a desktop.
+		for (const plate of [
+			{ width: 332, height: 348 },
+			{ width: 686, height: 364 },
+			{ width: 942, height: 415 }
+		]) {
+			const layout = computeNetworkLayout(selectGraph(nodes, edges, { maxNodes: 20 }), plate);
+			const { k } = fitTransform(layout.bounds, plate.width, plate.height);
+			const shown = layout.nodes.filter(({ label }) => label.show);
+			expect(shown.length).toBeGreaterThan(5);
+
+			const strays = shown.filter(({ id, label }) => {
+				const w = approximateTextWidth(label.text, layout.labelSize);
+				const x0 =
+					label.anchor === 'start'
+						? label.x
+						: label.anchor === 'end'
+							? label.x - w
+							: label.x - w / 2;
+				// The letters as they are seen, from the top of the capitals to the
+				// foot of a descender, not the whole of the line box.
+				const [top, foot] = [label.y - layout.labelSize * 0.74, label.y + layout.labelSize * 0.2];
+				const distance = (n: { x: number; y: number; r: number }) =>
+					(Math.hypot(Math.max(x0 - n.x, 0, n.x - (x0 + w)), Math.max(top - n.y, 0, n.y - foot)) -
+						n.r) *
+					k;
+				const own = distance(layout.nodes.find((n) => n.id === id)!);
+				const others = layout.nodes.filter((n) => n.id !== id).map(distance);
+				return Math.min(...others) < own - 1;
+			});
+			expect(strays.map((n) => n.id)).toEqual([]);
+		}
+	});
+
+	it('spells "University" one way across a map', () => {
+		const names = ['University of Oslo', 'University of Bayreuth', 'Leiden University'];
+		const selected = selectGraph(
+			names.map((name, i) => node(name, 5 - i)),
+			[edge(names[0]!, names[1]!, 1)],
+			{ maxNodes: 5 }
+		);
+		const labels = (maxLabelChars: number) =>
+			computeNetworkLayout(selected, { ...BOX, maxLabelChars }).nodes.map((n) => n.label.text);
+		expect(labels(28)).toEqual(names);
+		expect(labels(18)).toEqual(['Univ. of Oslo', 'Univ. of Bayreuth', 'Leiden Univ.']);
 	});
 
 	it('reports bounds that contain every node disc', () => {
@@ -434,6 +545,15 @@ describe('truncateLabel', () => {
 		);
 		// The mid-word cut this replaced printed "University of Ibadan, Niger…".
 		expect(truncateLabel('University of Ibadan, Nigeria', 28)).not.toMatch(/Niger…$/);
+	});
+
+	it('shortens the generic word before it cuts the name', () => {
+		expect(truncateLabel('University of Bayreuth', 18)).toBe('Univ. of Bayreuth');
+		expect(truncateLabel('Ahmadu Bello University', 18)).toBe('Ahmadu Bello Univ.');
+		expect(truncateLabel('Université Alassane Ouattara', 18)).toBe('Univ. Alassane…');
+		expect(truncateLabel('Universities', 8)).toBe('Univers…');
+		// Never the generic word alone.
+		expect(truncateLabel('University of Wisconsin–Madison', 18)).toBe('Univ. of Wisconsi…');
 	});
 
 	it('cuts at a word boundary, and mid-word only for one long word', () => {

@@ -15,6 +15,8 @@
 	import VizDataTable from '#lib/components/visualisations/VizDataTable.svelte';
 	import { scaleKeyTerms } from '#lib/utils/keyTerms.ts';
 	import { formatReferenceText } from '#lib/utils/citationFormatter.ts';
+	import { author } from '#lib/data/siteConfig.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import { PUBLICATION_TYPE_BADGE_LABELS } from '#lib/utils/publicationTypeLabels.ts';
 	import {
 		allPublicationSummaries as allPublications,
@@ -220,6 +222,12 @@
 			cast: 'nameplate',
 			specimen: 'Madore',
 			use: 'the home nameplate; 2rem below --2xs-down'
+		},
+		{
+			token: '--font-size-wordmark',
+			cast: 'wordmark',
+			specimen: author.name,
+			use: 'the name in the masthead and its menu; the width two controls leave it below --2xs-down'
 		}
 	];
 
@@ -251,7 +259,7 @@
 		{
 			name: '--2xs-down',
 			query: '(max-width: 374px)',
-			use: 'the nameplate and index title step down'
+			use: 'the nameplate, wordmark and index title step down'
 		},
 		{ name: '--xs-down', query: '(max-width: 479px)', use: 'the smallest phones' },
 		{ name: '--sm-down', query: '(max-width: 639px)', use: 'the reading tier steps up to 19px' },
@@ -481,7 +489,7 @@
 		{
 			token: '--measure-standfirst',
 			role: 'Standfirst',
-			size: '--font-size-lead',
+			size: '--font-size-lg',
 			use: 'The italic deck under a page title, set one step short of the prose measure.'
 		},
 		{
@@ -574,6 +582,7 @@
 		'Three-column row',
 		'The apparatus line',
 		'The row action',
+		'The list of works',
 		'The tight ledger',
 		'The meta-ledger',
 		'The cite block'
@@ -649,6 +658,8 @@
 	// and the current page are reachable rather than merely drawn. They narrow
 	// and paginate nothing: this page is the specimen, not the list.
 	let demoChip = $state(0);
+	const demoViews = ['Publishers', 'Collaborators'];
+	let demoView = $state('Publishers');
 	let demoPage = $state(1);
 	let demoSearch = $state('');
 	let demoField = $state('');
@@ -763,7 +774,16 @@
 		height: 908,
 		alt: 'Cover of Islamic Africa, the Muslim minorities in Africa special issue'
 	};
-	const plates = [pagePlate, railPlate];
+	const logoPlate = {
+		src: 'images/communications/ASA-Logo.svg',
+		width: 303,
+		height: 176,
+		alt: 'Logo of the African Studies Association'
+	};
+	const plates = [pagePlate, railPlate, logoPlate];
+
+	/* Two talks off the record, for the list-of-works specimen. */
+	const sampleWorks = allCommunications.filter((talk) => talk.slidesUrl).slice(0, 2);
 
 	/* The meta-ledger and cite-block demos read a real record out of the dataset
 	 * and render it through the components every record page uses, so the guide's
@@ -930,6 +950,7 @@
 		'rules-pairing': 'A rule is not a border',
 		'ledger-apparatus': 'The apparatus line: a record’s own keywords',
 		'ledger-action': 'The row action: where the record goes',
+		'ledger-works': 'The list of works: titles that run on',
 		'ledger-tight': 'The tight ledger: a page that is all ledger',
 		'ledger-meta': 'The meta-ledger: a catalogue entry',
 		'ledger-cite': 'The cite block: the citation itself',
@@ -951,6 +972,7 @@
 		'data-chart-table': 'The chart table',
 		'data-states': 'The empty plate and the honest state',
 		'plates-rail': 'The rail plate',
+		'plates-logo': 'The logo plate',
 		'plates-missing': 'The missing plate',
 		'colophon-files': 'Where the system lives',
 		'colophon-adding': 'Adding an idiom'
@@ -1057,7 +1079,7 @@
 
 	<PageIntro>
 		The design system, demonstrated on itself. Every swatch, rule and specimen on this page is
-		rendered from the site's live design tokens and data. The guide cannot drift from the
+		rendered from the site’s live design tokens and data. The guide cannot drift from the
 		implementation, because it <em>is</em> the implementation. Daylight and midnight are both first-class:
 		toggle the theme to read this page as a microfilm negative.
 	</PageIntro>
@@ -1076,9 +1098,9 @@
 		{@render sectionHead(sec('colour'))}
 		<p class="guide-note">
 			Daylight is warm paper struck by warm ink. Midnight is the same page as a microfilm negative:
-			a green-black verdigris film cut from the accent's own hue, under cream type. Warmth lives in
+			a green-black verdigris film cut from the accent’s own hue, under cream type. Warmth lives in
 			the type in both themes; pine marks <em>the current thing</em>. Applied by weight: ground ≫
-			ink ≫ accent. Every value printed here is read from the page's computed styles.
+			ink ≫ accent. Every value printed here is read from the page’s computed styles.
 		</p>
 
 		{@render subhead('colour-anchors')}
@@ -1157,7 +1179,7 @@
 		{@render sectionHead(sec('typography'))}
 		<p class="guide-note">
 			The document voice is what the scholar writes; the data voice is what the machine indexes.
-			Every string on the site belongs to exactly one. Blurring them is the system's only
+			Every string on the site belongs to exactly one. Blurring them is the system’s only
 			unforgivable error: no mono headlines, no serif metadata.
 		</p>
 
@@ -1187,14 +1209,17 @@
 
 			<div class="voice-specimen">
 				{@render subhead('typography-spline', true)}
-				<p class="eyebrow voice-eyebrow-demo">Dossiers · 5 projects · 2013–2027</p>
+				<p class="eyebrow voice-eyebrow-demo">
+					Dossiers <span class="eyebrow-facts">· 5 projects · 2013–2027</span>
+				</p>
 				<p class="eyebrow eyebrow--ink voice-eyebrow-demo">2013–2027 · Five dossiers</p>
 				<p class="dateline">17 Jun · Conference · Berlin</p>
 				<p class="guide-caption">
 					Metadata only, never body copy: eyebrows, datelines, counts, nav, filters, chips, DOIs,
 					pagination: anything that could be a database column. The eyebrow is pine when it marks
-					the current thing and takes <span class="data-voice">.eyebrow--ink</span> when it is only a
-					kicker.
+					the current thing and takes <span class="data-voice">.eyebrow--ink</span> when it is only
+					a kicker. The figures after its lead word take
+					<span class="data-voice">.eyebrow-facts</span>, so the accent is spent on one word.
 				</p>
 			</div>
 		</div>
@@ -1240,7 +1265,7 @@
 			<figcaption class="specimen-label">Specimen: the upright heading rule</figcaption>
 			<h3>Reading <em>Fraternité Matin</em> against the grain</h3>
 			<p class="guide-caption">
-				The emphasised title inherits the head's face, weight, width axis and tracking; only the
+				The emphasised title inherits the head’s face, weight, width axis and tracking; only the
 				markup distinguishes it.
 			</p>
 		</figure>
@@ -1340,7 +1365,7 @@
 			<span class="data-voice">--font-size-base</span>, which also sizes interface text. The display
 			and nameplate sizes are fluid clamps for the two loudest strings on the site.
 		</p>
-		<div class="ledger ledger--ruled" style="--ledger-meta-w: 17rem">
+		<div class="ledger ledger--ruled" style="--ledger-meta-w: clamp(12rem, 24vw, 17rem)">
 			{#each contextSizes as size (size.token)}
 				<div class="ledger-row ledger-row--meta">
 					<span class="ledger-key">{size.token.replace('--font-size-', '')}</span>
@@ -1352,6 +1377,8 @@
 							<span class="context-specimen nameplate">{size.specimen}</span>
 						{:else if size.cast === 'display'}
 							<span class="context-specimen index-title">{size.specimen}</span>
+						{:else if size.cast === 'wordmark'}
+							<span class="context-specimen context-specimen--wordmark">{size.specimen}</span>
 						{:else}
 							<span
 								class="context-specimen context-specimen--serif"
@@ -1384,7 +1411,7 @@
 
 		{@render subhead('typography-width')}
 		<p class="guide-note">
-			Archivo's width axis carries the display hierarchy alongside weight: the louder the tier, the
+			Archivo’s width axis carries the display hierarchy alongside weight: the louder the tier, the
 			wider the cut. Four presets, one per tier, so no component writes a raw
 			<span class="data-voice">wdth</span>.
 		</p>
@@ -1417,7 +1444,7 @@
 					<span class="ledger-key">{step.token.replace('--line-height-', '')}</span>
 					<span class="ledger-content">
 						<span class="leading-specimen" style="line-height: var({step.token})">
-							Cet article examine l'activisme religieux des étudiants musulmans sur les campus du
+							Cet article examine l’activisme religieux des étudiants musulmans sur les campus du
 							Togo et du Bénin.
 						</span>
 						<span class="ledger-desc">{step.use}</span>
@@ -1432,11 +1459,11 @@
 		{@render subhead('typography-measure')}
 		<p class="guide-note">
 			A <span class="data-voice">ch</span> is the advance width of the digit zero, not the width of
-			one character. Newsreader's average character measures about
+			one character. Newsreader’s average character measures about
 			<span class="data-voice">0.7ch</span>, so a cap written as
 			<span class="data-voice">65ch</span> sets nearer ninety characters a line, past the forty-five to
 			seventy-five that keeps a line scannable. Reason in characters and let the token carry the arithmetic.
-			The counts below are measured in your browser, in the live font, at each role's own size.
+			The counts below are measured in your browser, in the live font, at each role’s own size.
 		</p>
 		<div class="ledger ledger--ruled" style="--ledger-meta-w: 17rem">
 			{#each measureRoles as role (role.token)}
@@ -1493,7 +1520,7 @@
 			lighter, which returns the small mono to the weight it holds in daylight and leaves the serif
 			titles at parity rather than trading one mismatch for another. Body copy stays at
 			<span class="data-voice">400</span> because the served
-			<span class="data-voice">wght</span> axis floors there, and the display face's hand-set cuts need
+			<span class="data-voice">wght</span> axis floors there, and the display face’s hand-set cuts need
 			nothing: the values below are the ones painting in whichever theme is on. Toggle the theme and watch
 			them move.
 		</p>
@@ -1526,8 +1553,8 @@
 		{@render subhead('typography-record-prose')}
 		<p class="guide-note">
 			<span class="data-voice">.record-prose</span> is the reading column of a record whose body is
-			authored markup rather than fields: a research project's narrative, a digital-humanities
-			project's description. Paragraphs and list items take
+			authored markup rather than fields: a research project’s narrative, a digital-humanities
+			project’s description. Paragraphs and list items take
 			<span class="data-voice">--measure-prose</span>, the lead paragraph steps up one size and one
 			ink, <span class="data-voice">h2</span> is drawn as a ruled section head at the same weight
 			and the same <span class="data-voice">--rule-gap</span> as
@@ -1556,7 +1583,7 @@
 				<h2>A section head, opened by its rule</h2>
 				<p>
 					The head takes the same three-pixel rule and the same twelve-pixel interval as an
-					apparatus section further down the page, so a narrative and the record's Award or Reviews
+					apparatus section further down the page, so a narrative and the record’s Award or Reviews
 					blocks are drawn at one weight.
 				</p>
 				<h3>A subhead inside it</h3>
@@ -1578,9 +1605,9 @@
 
 		{@render subhead('spacing-scale')}
 		<p class="guide-note">
-			The semantic scale in size order, then the two reading intervals that open a detail page's
+			The semantic scale in size order, then the two reading intervals that open a detail page’s
 			sections and the one interval every ruled module puts between its rule and what it opens. Each
-			bar is drawn at its token's width.
+			bar is drawn at its token’s width.
 		</p>
 		<div class="space-specs">
 			{#each spaceTokens as token (token)}
@@ -1659,19 +1686,22 @@
 
 		{@render subhead('rules-masthead')}
 		<p class="guide-note">
-			One role, one idiom. Every section index (<span class="data-voice">/publications</span>,
+			One role, one idiom. Every page that lists records (<span class="data-voice">
+				/publications
+			</span>,
 			<span class="data-voice">/conference-activity</span>,
 			<span class="data-voice">/activities</span>, <span class="data-voice">/research</span>,
 			<span class="data-voice">/teaching</span>,
-			<span class="data-voice">/digital-humanities</span> and the deck gallery) opens on
+			<span class="data-voice">/digital-humanities</span>, the deck gallery, the guest lectures, the
+			citations, a year of activities) opens on
 			<span class="data-voice">.index-masthead</span> (the 4px rule and its
 			<span class="data-voice">--rule-gap</span>) over a mono eyebrow and
 			<span class="data-voice">.index-title</span>: Archivo at
 			<span class="data-voice">--font-size-display</span>, weight 830, on the narrow width axis. The
 			declaration was written four separate times and had drifted a size, a weight and a width axis
-			apart, so five sibling sections opened in four voices. A sub-page of a section stays on the
-			record tier. That fork is the system working, and the rule above the title is what says which
-			of the two a reader is on.
+			apart, so five sibling sections opened in four voices. A page read as one document (a record,
+			a chart page, the career timeline) stays on the record tier. That fork is the system working,
+			and the rule above the title is what says which of the two a reader is on.
 			<span class="data-voice">&lt;PageHeader tier="index"&gt;</span> is how a page that does not build
 			its own hero opts in.
 		</p>
@@ -1681,7 +1711,12 @@
 		<figure class="specimen">
 			<figcaption class="specimen-label">Specimen: index masthead</figcaption>
 			<div class="index-masthead">
-				<p class="eyebrow">Index · {allPublications.length} entries · {firstYear}–{lastYear}</p>
+				<p class="eyebrow">
+					Index
+					<span class="eyebrow-facts">
+						· {allPublications.length} entries · {firstYear}–{lastYear}
+					</span>
+				</p>
 				<p class="index-title">Publications</p>
 				<p class="standfirst">
 					Books, chapters, articles and reviews, filed as a finding aid rather than a list.
@@ -1693,7 +1728,7 @@
 		<p class="guide-note">
 			Every ruled module (masthead, section, hairline) puts the same
 			<span class="data-voice">--rule-gap</span> between the rule and what it opens, so only the
-			rule's <em>weight</em> carries hierarchy. Vary the weight, never the gap. The interval
+			rule’s <em>weight</em> carries hierarchy. Vary the weight, never the gap. The interval
 			<em>above</em> a section is the one thing a consumer may set:
 			<span class="data-voice">.section--flush</span> drops it to zero for the first ruled module under
 			a masthead or a contents ledger, which is why § 1 above carries it and none of the others do.
@@ -1817,17 +1852,17 @@
 
 		{@render subhead('ledger-apparatus')}
 		<p class="guide-note">
-			Chips are the <em>facet</em> idiom: a control the reader operates to narrow a list. A record's
+			Chips are the <em>facet</em> idiom: a control the reader operates to narrow a list. A record’s
 			own keyword list is something else: apparatus, metadata annotating the entry, which merely
 			happens to be linked. Setting apparatus as controls turned a thirteen-term catalogue row into
 			a 244px wall of boxes on a phone, taller than the title it annotated. So
 			<span class="data-voice">.apparatus-line</span> sets the terms as running mono type,
-			interpunct-separated, wrapping like the text they are; each term stays whole and the break
-			opportunities are the spaces flanking the separators. The terms carry
+			interpunct-separated, wrapping like the text they are; each term stays whole and a line breaks
+			after a separator, never before one. The terms carry
 			<span class="data-voice">.no-underline</span>, because without it the prose-link rule
 			pine-underlines every one of them. It is what
-			<span class="data-voice">BibliographyRow</span> prints under an entry's body, and what
-			<span class="data-voice">/digital-humanities</span> prints under a project's.
+			<span class="data-voice">BibliographyRow</span> prints under an entry’s body, and what
+			<span class="data-voice">/digital-humanities</span> prints under a project’s.
 		</p>
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- tag filter URLs -->
 		<p class="apparatus-line">
@@ -1840,7 +1875,7 @@
 					rel="nofollow"
 					href={resolve(`/publications?tag=${encodeURIComponent(term)}`)}
 				>
-					{term}
+					{typesetQuotes(term)}
 				</a>
 			{/each}
 		</p>
@@ -1877,6 +1912,26 @@
 			</div>
 		</div>
 		<span class="ledger-action ledger-action--standalone">All 9 guest lectures →</span>
+
+		{@render subhead('ledger-works')}
+		<p class="guide-note">
+			<span class="data-voice">.ledger--works</span> sets the record title one step down. Use it for a
+			list of works, or of the people in one, where a title runs to three or four lines: slides, guest
+			lectures, search results, citing and related works. The full step above is for a catalogue of short
+			names: projects, courses, hosts. A work’s title is then one size wherever it is listed, the publications
+			and talks indexes included.
+		</p>
+
+		<div class="ledger ledger--ruled ledger--works">
+			{#each sampleWorks as talk (talk.id)}
+				<div class="ledger-row">
+					<span class="ledger-key">{talk.dateISO.slice(0, 4)}</span>
+					<span class="ledger-content">
+						<span class="ledger-title">{typesetQuotes(talk.title)}</span>
+					</span>
+				</div>
+			{/each}
+		</div>
 
 		{@render subhead('ledger-tight')}
 		<p class="guide-note">
@@ -1958,7 +2013,7 @@
 					<p class="cite-reference">{demoReference}</p>
 					<div class="cite-actions">
 						<Button variant="outline-primary" label="Copy reference" block />
-						<Button variant="outline-secondary" label="Export BibTeX" block />
+						<Button variant="outline-primary" label="Download BibTeX" block />
 					</div>
 				</div>
 			</div>
@@ -1997,11 +2052,32 @@
 					aria-pressed={i === demoChip}
 					onclick={() => (demoChip = i)}
 				>
-					{tag}
+					{typesetQuotes(tag)}
 					<span class="chip-count">{count}</span>
 				</button>
 			{/each}
 			<button type="button" class="mono-action">All {allTags.length} tags ↓</button>
+		</div>
+		<p class="guide-note">
+			A choice between views is one control with one option on, so its chips are joined:
+			<span class="data-voice">.chip-row--joined</span>. The chart pages use it for the language of
+			a term cloud, the records on a map, and the way the map draws them.
+		</p>
+		<div
+			class="chip-row chip-row--joined guide-field"
+			role="group"
+			aria-label="Specimen: joined chips"
+		>
+			{#each demoViews as view (view)}
+				<button
+					type="button"
+					class={['chip', { 'chip--selected': view === demoView }]}
+					aria-pressed={view === demoView}
+					onclick={() => (demoView = view)}
+				>
+					{view}
+				</button>
+			{/each}
 		</div>
 
 		{@render subhead('controls-text-actions')}
@@ -2071,7 +2147,7 @@
 		{@render subhead('controls-fields')}
 		<p class="guide-note">
 			The site ships exactly one field idiom: the index search box, square, on a 1px warm edge and a
-			surface ground, with the accent taken by the field's own edge on
+			surface ground, with the accent taken by the field’s own edge on
 			<span class="data-voice">:focus-within</span> so the input inside it never draws a second ring
 			around the same box. It is machine-facing, so it is mono and uppercase. The first specimen is
 			the field as <span class="data-voice">EntityFilterBar</span> ships it, labelled by its
@@ -2192,9 +2268,9 @@
 				.btn-loading .btn-text
 			</span>
 			takes
-			<span class="data-voice">visibility: hidden</span>) and keeps the control's own text colour,
+			<span class="data-voice">visibility: hidden</span>) and keeps the control’s own text colour,
 			because the spinner strokes in <span class="data-voice">currentColor</span>: the box holds its
-			width and the spinner turns in the label's ink. An icon-only control padded square. The bare
+			width and the spinner turns in the label’s ink. An icon-only control padded square. The bare
 			primitive, which carries hit behaviour and a focus ring and nothing else. And the block
 			modifier, which takes the full width of its column.
 		</p>
@@ -2238,7 +2314,7 @@
 		{@render subhead('controls-filter-note')}
 		<p class="guide-note">
 			What is currently narrowing a list, stated in the data voice: a quiet mono label, then the
-			reader's own facet values in emphasis ink. It prints the values verbatim rather than a count
+			reader’s own facet values in emphasis ink. It prints the values verbatim rather than a count
 			of them, because it is the one line a reader can check against what they clicked. All four
 			indexes set it in the same sentence shape (what is narrowing, how much of the corpus survives
 			it, and the way out as a single
@@ -2301,7 +2377,7 @@
 					<span class="button-row"><Button variant="secondary" label="Disabled" disabled /></span>
 					<span class="ledger-desc">
 						Half opacity and a not-allowed cursor. Chips carry no disabled style of their own. The
-						pager's Previous and Next dim their ink and edge instead, so the label stays readable.
+						pager’s Previous and Next dim their ink and edge instead, so the label stays readable.
 					</span>
 				</span>
 			</div>
@@ -2370,7 +2446,7 @@
 		<p class="guide-note">
 			The only decoration permitted is real data made visible. These bars are the actual
 			publications-per-year distribution, {firstYear}–{lastYear}; the running year carries the
-			accent. If a flourish doesn't encode something true, it goes.
+			accent. If a flourish doesn’t encode something true, it goes.
 		</p>
 
 		<div class="ornament-grid">
@@ -2410,12 +2486,12 @@
 
 		{@render subhead('data-period')}
 		<p class="guide-note">
-			The bar strip's sibling, for a record set whose unit is a <em>span</em> rather than a year:
+			The bar strip’s sibling, for a record set whose unit is a <em>span</em> rather than a year:
 			one <span class="data-voice">.period-track</span> per record, each
 			<span class="data-voice">.period-bar</span> positioned and sized to its own period across one
 			axis read off the records, never a constant, which is how a bar ends up overshooting the axis
 			it is drawn on. Running work takes
-			<span class="data-voice">.period-bar--current</span>, because "current" is the accent's own
+			<span class="data-voice">.period-bar--current</span>, because “current” is the accent’s own
 			definition. <span class="data-voice">/research</span> draws its seven projects with it and
 			<span class="data-voice">/digital-humanities</span> its sixteen records, both in the hero
 			column beside the standfirst; the strip carries no margin of its own, and
@@ -2450,9 +2526,9 @@
 		<p class="guide-note">
 			The same distribution read as a ledger rather than a strip: a mono year, an
 			<span class="data-voice">.hbar</span> proportion bar, a tabular count. The bar is one of the
-			system's three sanctioned gradients: a hard stop whose position <em>is</em> the value, set
+			system’s three sanctioned gradients: a hard stop whose position <em>is</em> the value, set
 			with <code>style="--pct: 62%"</code>, so it encodes rather than decorates. The running year
-			takes pine on both key and bar, which is the accent's own definition. Use it wherever a list
+			takes pine on both key and bar, which is the accent’s own definition. Use it wherever a list
 			of years would otherwise be a row of buttons that says only which years exist.
 		</p>
 		<ul class="year-meter meter-demo">
@@ -2514,7 +2590,7 @@
 					style="font-size: {term.size}px;"
 					title="{term.count} publications"
 				>
-					{term.word}
+					{typesetQuotes(term.word)}
 				</a>
 			{/each}
 		</div>
@@ -2525,7 +2601,7 @@
 			Every canvas plate on the visualisation pages carries its own figures underneath, closed. A
 			chart hands a screen reader one computed sentence and a sighted reader one tooltip per mark,
 			and neither of those is the data; the table is built from the same array the chart is drawn
-			from, so the two can never disagree. Rows take the ledger's rhythm (category hanging left in
+			from, so the two can never disagree. Rows take the ledger’s rhythm (category hanging left in
 			the data voice, figure right-aligned on tabular numerals, a hairline between entries) on real
 			table rows rather than the <span class="data-voice">.ledger</span> classes, because a table
 			that gives up <code>display: table</code> gives up its semantics with it. The three SVG
@@ -2552,7 +2628,7 @@
 			the way. Every one of them sets a mono label naming the state, left-aligned at the top edge
 			rather than floated in the middle of the plate, and none of them is red:
 			<span class="data-voice">--color-danger</span> is reserved for form validation, and a fetch
-			that failed is not the reader's mistake. The renderer's own message goes to the console. There
+			that failed is not the reader’s mistake. The renderer’s own message goes to the console. There
 			is no spinner and no shimmer anywhere in the system: the charts and maps load 400px before
 			they scroll into view (the <span class="data-voice">inView</span> attachment), so on an ordinary
 			scroll the pending note is never read at all.
@@ -2580,8 +2656,8 @@
 		<p class="guide-note">
 			Photographs, covers and scans are plates: square corners, a one-pixel border, a muted ground
 			behind them, and a serif-italic caption below. Covers and scans from the corpus are
-			first-class imagery here and are preferred to stock photography of any kind, which is why both
-			specimens below are real covers from the publications record.
+			first-class imagery here and are preferred to stock photography of any kind, which is why the
+			first two specimens below are real covers from the publications record.
 		</p>
 
 		<figure class="plate-demo">
@@ -2604,7 +2680,7 @@
 		<p class="guide-note">
 			<span class="data-voice">.rail-plate</span> is the same plate set at the head of a metadata
 			rail: the cover, scan or venue photograph that opens the apparatus. It adds nothing to
-			<span class="data-voice">.plate</span> but the freedom to scale: the image takes the rail's
+			<span class="data-voice">.plate</span> but the freedom to scale: the image takes the rail’s
 			380px, or the full column once the rail dissolves under
 			<span class="data-voice">--lg</span>. Every record rail on the site opens with one.
 		</p>
@@ -2622,6 +2698,31 @@
 						decoding="async"
 					/>
 					<figcaption class="plate-caption">Fig. 2. Cover.</figcaption>
+				</figure>
+			</div>
+		</figure>
+
+		{@render subhead('plates-logo')}
+		<p class="guide-note">
+			A logo is often saved without a ground of its own, its black lettering meant for paper.
+			<span class="data-voice">.plate--on-paper</span> keeps paper behind it in both themes, and a margin
+			around it. The image manifest names these images, so no record has to say so, and an index row shows
+			one whole instead of cutting it to the shape of the list. A poster or a title card that would lose
+			more than a seventh of itself to that cut is shown whole too.
+		</p>
+		<figure class="specimen">
+			<figcaption class="specimen-label">Specimen: a logo saved without a ground</figcaption>
+			<div class="guide-rail">
+				<figure class="rail-plate">
+					<img
+						class="plate plate--on-paper"
+						src={assetHref(logoPlate.src)}
+						alt={logoPlate.alt}
+						width={logoPlate.width}
+						height={logoPlate.height}
+						loading="lazy"
+						decoding="async"
+					/>
 				</figure>
 			</div>
 		</figure>
@@ -2651,7 +2752,7 @@
 	<section id="voice" class="section" aria-labelledby="voice-title">
 		{@render sectionHead(sec('voice'))}
 		<p class="guide-note">
-			Interface copy is set in the archive's own register: British English, understated, and exact.
+			Interface copy is set in the archive’s own register: British English, understated, and exact.
 			Every string states a fact, names an action or names a state, and says it once. The rules
 			below are summarised from <span class="data-voice">DESIGN.md</span>, where each is argued; the
 			example beside each is one the site prints.
@@ -2727,6 +2828,11 @@
 		margin: 0 0 var(--space-lg);
 	}
 
+	/* The page ends on this one: the interval below it is the page's own. */
+	section:last-of-type > .guide-note:last-child {
+		margin-bottom: 0;
+	}
+
 	.guide-caption {
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-sm);
@@ -2734,6 +2840,19 @@
 		color: var(--color-text-light);
 		max-width: var(--measure-note);
 		margin: var(--space-sm) 0 0;
+	}
+
+	/* The next heading shown in a specimen, clear of the caption under the last. */
+	.guide-caption + :is(h5, .rail-label) {
+		margin-top: var(--space-lg);
+	}
+
+	/* A token or a class name quoted in a note stays whole: broken at a hyphen,
+	 * `--sm` read as a dash and a minus. */
+	:is(.guide-note, .guide-caption) .data-voice {
+		display: inline-block;
+		max-width: 100%;
+		line-height: var(--line-height-tight);
 	}
 
 	/* The subheads are `.rail-label`, which draws its own bottom hairline; a
@@ -2770,7 +2889,8 @@
 		max-width: 22rem;
 	}
 
-	.guide-field + .guide-field {
+	.guide-field + .guide-field,
+	.chip-row + .guide-note {
 		margin-top: var(--space-lg);
 	}
 
@@ -2912,6 +3032,10 @@
 		gap: var(--space-1) var(--space-lg);
 		align-items: baseline;
 		padding: var(--space-sm) 0;
+	}
+
+	/* The subhead over the ladder already closes itself with a hairline. */
+	.scale-row + .scale-row {
 		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
@@ -3301,6 +3425,18 @@
 		font-family: var(--font-family-serif);
 		line-height: var(--line-height-snug);
 		color: var(--color-text);
+	}
+
+	/* The masthead's own cast, declared in Header.svelte. */
+	.context-specimen--wordmark {
+		font-family: var(--font-family-display);
+		font-variation-settings: var(--font-variation-wordmark);
+		font-size: var(--font-size-wordmark);
+		font-weight: 830;
+		letter-spacing: var(--tracking-display-sm);
+		text-transform: uppercase;
+		line-height: 1;
+		color: var(--color-text-emphasis);
 	}
 
 	.title-measure-specimen {

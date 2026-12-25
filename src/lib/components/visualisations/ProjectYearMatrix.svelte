@@ -19,8 +19,10 @@ titles is gone with it: a figure's link opens those titles instead.
 <script lang="ts">
 	import '#styles/components/count-table.css';
 	import CountCell from './CountCell.svelte';
+	import { openOnLatest } from '#lib/attachments/openOnLatest.ts';
 	import { buildProjectYearMatrix, type ProjectTimelineEntry } from '#lib/utils/vizAggregation.ts';
 	import { periodLabel } from '#lib/utils/projectPeriod.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	let {
 		data,
@@ -54,7 +56,7 @@ titles is gone with it: a figure's link opens those titles instead.
 	}
 </script>
 
-<div class="count-scroll">
+<div class="count-scroll" {@attach openOnLatest('.matrix-year')}>
 	<table class="count-table project-matrix">
 		<caption class="sr-only">{caption}</caption>
 		<thead>
@@ -75,9 +77,11 @@ titles is gone with it: a figure's link opens those titles instead.
 				<tr>
 					<th scope="row" class="count-key count-row matrix-key-col">
 						{#if rowHref}
-							<a class="count-row-link" rel="nofollow" href={rowHref(entry.name)}>{entry.name}</a>
+							<a class="count-row-link" rel="nofollow" href={rowHref(entry.name)}>
+								{typesetQuotes(entry.name)}
+							</a>
 						{:else}
-							{entry.name}
+							{typesetQuotes(entry.name)}
 						{/if}
 						<span class="matrix-period">{periodLabel(entry.period)}</span>
 					</th>
@@ -213,6 +217,17 @@ titles is gone with it: a figure's link opens those titles instead.
 
 	.matrix-outside {
 		color: var(--color-text-soft);
+	}
+
+	/* A small laptop holds the whole run of years once they close up a little. */
+	@media (--lg) and (--xl-down) {
+		.matrix-year {
+			min-width: 2.375rem;
+		}
+
+		.matrix-total {
+			min-width: 6rem;
+		}
 	}
 
 	/* The key: what the rule and the shading stand for. */

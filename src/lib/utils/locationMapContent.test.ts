@@ -127,10 +127,24 @@ describe('countryPopupContent', () => {
 		expect(content.match(/class="item-link"/g)).toHaveLength(6);
 	});
 
-	it('escapes a title and cuts a long one', () => {
-		const content = popup([{ id: 'x', title: `<b>${'a'.repeat(60)}` }]);
-		expect(content).not.toContain('<b>');
-		expect(content).toContain('&hellip;');
+	it('escapes a title and prints a long one whole', () => {
+		const long = 'a '.repeat(60).trim();
+		for (const items of [
+			[{ id: 'x', title: `<b>${long}` }],
+			[{ id: 'x', title: `<b>${long}` }, ...talks(8, 'ZMO')]
+		]) {
+			const content = popup(items);
+			expect(content).not.toContain('<b>');
+			expect(content).toContain(`&lt;b&gt;${long}<`);
+		}
+	});
+
+	it('typesets the titles, venues and names it prints', () => {
+		const content = popup([
+			{ id: 'x', title: "L'islam au Bénin : un état", subtitle: "Cahiers d'études" }
+		]);
+		expect(content).toContain('L’islam au Bénin\u00a0: un état');
+		expect(content).toContain('Cahiers d’études');
 	});
 });
 

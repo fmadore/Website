@@ -93,27 +93,31 @@
 		</nav>
 	</div>
 
-	<!-- Colophon rule — the fine-book signature line -->
-	<div class="footer-colophon container">
-		<span class="footer-copyright">© {currentYear} {author.fullName}</span>
-		<!-- The reuse terms (#lib/data/licensing.ts), in the © line's register:
-		     a rights statement is data, not prose. -->
+	<!-- Colophon rule — the fine-book signature line. The rule belongs to the
+	     block inside the rail: drawn on the `.container` itself it ran through
+	     the gutters, 16px past the wordmark on either side. -->
+	<div class="container">
+		<div class="footer-colophon">
+			<span class="footer-copyright">© {currentYear} {author.fullName}</span>
+			<!-- The reuse terms (#lib/data/licensing.ts), in the © line's register:
+			     a rights statement is data, not prose. -->
 
-		<p class="footer-rights">
-			Text <ExternalLink href={LICENSING.text.url} rel="noopener noreferrer license">
-				{LICENSING.text.name}
-			</ExternalLink>
-			· Metadata
-			<ExternalLink href={LICENSING.metadata.url} rel="noopener noreferrer license">
-				{LICENSING.metadata.name}
-			</ExternalLink>
-			· Abstracts and images © their holders
-		</p>
+			<p class="footer-rights">
+				Text <ExternalLink href={LICENSING.text.url} rel="noopener noreferrer license">
+					{LICENSING.text.name}
+				</ExternalLink>
+				· Metadata
+				<ExternalLink href={LICENSING.metadata.url} rel="noopener noreferrer license">
+					{LICENSING.metadata.name}
+				</ExternalLink>
+				· Abstracts and images © their holders
+			</p>
 
-		<!-- The type credit doubles as the door to the living style guide. -->
-		<a class="footer-typecredit" href="{resolve('/style-guide')}#colophon">
-			Set in Archivo, Newsreader &amp; Spline Sans Mono.
-		</a>
+			<!-- The type credit doubles as the door to the living style guide. -->
+			<a class="footer-typecredit" href="{resolve('/style-guide')}#colophon">
+				Set in Archivo, Newsreader &amp; Spline Sans Mono.
+			</a>
+		</div>
 	</div>
 
 	<!-- The colophon's marks, each defined once (GitHub is drawn twice). -->
@@ -122,21 +126,29 @@
 
 <style>
 	/*
-	 * Colophon footer — the printed endpaper. Heavy masthead rule on top, a
-	 * wordmark column and four ledger-style link groups, closed by the
-	 * signature line. Daylight inverts to the ink ground (cream type on ink);
-	 * midnight takes the page ground itself and lets the 4px cream rule carry
-	 * the boundary. No boxes, no glass, no shadow, and no controls: everything
-	 * here is a link or a record.
+	 * Colophon footer — the printed endpaper. A wordmark column and four
+	 * ledger-style link groups, closed by the signature line. Daylight inverts to
+	 * the ink ground (cream type on ink), whose own edge is the boundary: the
+	 * 4px rule takes the ground's ink there, because cream between paper and ink
+	 * read as a smudge, not a rule. Midnight takes the page ground itself and
+	 * lets the 4px cream rule carry the boundary. No boxes, no glass, no shadow,
+	 * and no controls: everything here is a link or a record.
 	 */
 	.site-footer {
 		background: var(--color-footer-bg);
 		color: var(--color-footer-text);
-		padding: var(--space-12) 0 var(--space-8) 0;
+		/* The back-to-top button rests in the foot of the window. The last line
+		 * stands clear above it: at --space-10 the button lay on the type credit
+		 * for good on a 1280px screen and on a narrow phone. */
+		padding: var(--space-12) 0 var(--space-16);
 		position: relative;
-		border-top: var(--rule-masthead) solid var(--color-footer-text);
+		border-top: var(--rule-masthead) solid var(--color-footer-bg);
 		/* Keep footer below sidebar dropdowns (sidebar-column has z-index: 10) */
 		z-index: 1;
+	}
+
+	:global(html.dark) .site-footer {
+		border-top-color: var(--color-footer-text);
 	}
 
 	/* The endpaper hangs on the page's rail: the global `.container` on the
@@ -181,10 +193,27 @@
 		line-height: var(--line-height-snug);
 	}
 
+	/* Two columns from the smallest phone up. In one, the four groups ran to a
+	 * ladder of touch rows two screens long under every page. */
 	.footer-link-groups {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-8) var(--space-6);
+	}
+
+	/* Until --md the imprint's lines need the full measure, and the last group,
+	 * left beside an empty column otherwise, sets its own links in the two. */
+	@media (--md-down) {
+		.footer-link-group:first-child,
+		.footer-link-group:last-child {
+			grid-column: 1 / -1;
+		}
+
+		.footer-link-group:last-child .footer-links-grid {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: var(--space-6);
+		}
 	}
 
 	.footer-link-group {
@@ -378,15 +407,11 @@
 			grid-template-columns: minmax(15rem, 1.2fr) 2fr;
 			gap: var(--space-12);
 		}
-
-		.footer-link-groups {
-			grid-template-columns: repeat(2, 1fr);
-		}
 	}
 
 	@media (--lg) {
 		.site-footer {
-			padding: var(--space-16) 0 var(--space-10) 0;
+			padding-top: var(--space-16);
 		}
 
 		.footer-container {
@@ -396,12 +421,19 @@
 
 		/* Four groups on one row. Contact carries the imprint, whose longest line
 		 * ("Forschungszentrum für Afrikastudien") measures 293.9px, so its column
-		 * is given that much outright and the other three — single-line mono
-		 * labels, none wider than 150px — share what is left. Proportional
-		 * fractions could not express this: at 1.3fr the Contact column came out
-		 * 116px short and the address broke mid-phrase. */
+		 * is given that much outright. The other three hold single-line labels:
+		 * each is at least as wide as its longest, and they share what is left.
+		 * Sized by ratio alone, "Google Scholar" ran into the next column at
+		 * 1024px. */
 		.footer-link-groups {
-			grid-template-columns: minmax(19rem, 1.35fr) 1fr 0.9fr 1fr;
+			grid-template-columns: minmax(19rem, 1.35fr) repeat(3, minmax(max-content, 1fr));
+			column-gap: var(--space-4);
+		}
+	}
+
+	@media (--xl) {
+		.footer-link-groups {
+			column-gap: var(--space-6);
 		}
 	}
 

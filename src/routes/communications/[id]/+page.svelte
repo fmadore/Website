@@ -149,7 +149,8 @@
 			});
 	}
 
-	// Prepare marker data for the map (array with one item)
+	// Prepare marker data for the map (array with one item). Its picture is on
+	// the page already.
 	const singleMarkerData = $derived(
 		communication.coordinates
 			? [
@@ -158,8 +159,7 @@
 						title: communication.title,
 						coordinates: communication.coordinates,
 						year: communication.year,
-						activityType: communication.type,
-						image: communication.image
+						activityType: communication.type
 					}
 				]
 			: []
@@ -204,7 +204,7 @@
 			<h2 class="rail-label">Location</h2>
 			<div class="comm-map">
 				{#if MapVisualization}
-					<MapVisualization markersData={singleMarkerData} />
+					<MapVisualization markersData={singleMarkerData} compact />
 				{:else if mapLoadError}
 					<div class="state-note" role="status">
 						<span class="dateline">Map unavailable</span>
@@ -302,7 +302,7 @@
 					{communication.type === 'panel' ? 'Papers in this panel' : 'Papers'}
 				</h2>
 			</div>
-			<div class="ledger ledger--ruled comm-papers">
+			<div class="ledger ledger--ruled ledger--works comm-papers">
 				{#each papers as paper, index (paper.title + index)}
 					<div class="ledger-row">
 						<span class="ledger-key">{runningOrder(index)}</span>
@@ -328,7 +328,7 @@
 			<div class="section-head">
 				<h2 id="comm-participants-head" class="section-title">Participants</h2>
 			</div>
-			<div class="ledger ledger--ruled comm-participants">
+			<div class="ledger ledger--ruled ledger--works comm-participants">
 				{#each participants as participant, index (participant.name + index)}
 					<div class="ledger-row">
 						<span class="ledger-key">
@@ -449,12 +449,13 @@
 	}
 
 	/* ── Map plate ─────────────────────────────────────────────────────────── */
-	/* A plain block, not a flex box: MapVisualization sizes itself to the
+	/* A plain block, not a flex box: `--map-height` gives MapVisualization the
 	   wrapper's height, and a flex main axis would leave it at content height.
 	   The height comes from the ratio rather than a figure, because the plate
 	   now takes the rail's 380px above --lg and the whole column below it, and
 	   a fixed height would be wrong at one of the two. */
 	.comm-map {
+		--map-height: 100%;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		background: var(--color-background-muted);

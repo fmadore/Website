@@ -11,11 +11,11 @@
 	import Pagination from '#lib/components/molecules/Pagination.svelte';
 	import { usePagination } from '#lib/utils/pagination.svelte.ts';
 	import { allDhProjectSummaries as allDhProjects } from '#lib/data/digital-humanities/summaries.ts';
-	import { buildSrcset } from '#lib/utils/imageVariants.ts';
+	import { buildSrcset, plateSetWhole } from '#lib/utils/imageVariants.ts';
 	import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
-	import { applicationSummary } from '#lib/utils/projectGroups.ts';
+	import { applicationLine } from '#lib/utils/projectGroups.ts';
 
 	// Breadcrumbs for this section
 	const breadcrumbs = createSectionBreadcrumbs(
@@ -26,12 +26,12 @@
 	const PER_PAGE = 8;
 
 	/**
-	 * The dossier plate is the reading column's own width until --md, then a
+	 * The dossier plate is the reading column's own width until --lg, then a
 	 * little over half of it; the catalogue entry plates never exceed 176px.
 	 * Every source here is 1280px wide with 400/800 variants committed, which
 	 * nothing on this page was using.
 	 */
-	const DOSSIER_PLATE_SIZES = '(max-width: 768px) 100vw, (max-width: 1279px) 50vw, 642px';
+	const DOSSIER_PLATE_SIZES = '(max-width: 1023px) 100vw, (max-width: 1279px) 50vw, 642px';
 	const ENTRY_PLATE_SIZES = '(max-width: 768px) 96px, 176px';
 
 	// The active skill filter is carried in the URL (?skill=…) so any filtered
@@ -78,7 +78,7 @@
 			// An application's platform, status and licence, set as apparatus in
 			// its entry wherever it is printed, so a filtered catalogue that mixes
 			// the two groups still says which records are software.
-			applicationLine: project.application ? applicationSummary(project.application) : undefined,
+			applicationLine: project.application ? applicationLine(project.application) : undefined,
 			imageUrl,
 			imageSrcset: buildSrcset(imageUrl)
 		};
@@ -199,7 +199,8 @@
 	<header class="dh-hero index-masthead">
 		<div class="dh-hero-lede">
 			<p class="eyebrow dh-hero-eyebrow">
-				Infrastructure · {projectCount} entries · {corpusPeriod}
+				Infrastructure
+				<span class="eyebrow-facts">· {projectCount} entries · {corpusPeriod}</span>
 			</p>
 			<h1 class="index-title">Digital Humanities &amp; Software</h1>
 			<p class="standfirst">
@@ -251,8 +252,8 @@
 					</h3>
 					<p class="dossier-desc">{leadProject.shortDescription}</p>
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
-					<a class="mono-action" href={leadProject.href}>
-						View project <span aria-hidden="true">→</span>
+					<a class="ledger-action" href={leadProject.href}>
+						View project<span aria-hidden="true">&nbsp;→</span>
 					</a>
 				</div>
 			</article>
@@ -278,7 +279,7 @@
 		>
 			<div class="section-head">
 				<h2 class="section-title" id="dh-software-heading">Software &amp; applications</h2>
-				<span class="dateline catalogue-count">
+				<span class="dateline">
 					{applications.length}
 					{applications.length === 1 ? 'entry' : 'entries'}
 				</span>
@@ -304,7 +305,7 @@
 			<h2 class="section-title" id="dh-catalogue-heading">
 				{selectedSkill ? 'Catalogue' : 'Digital humanities projects'}
 			</h2>
-			<span class="dateline catalogue-count">{catalogueCount}</span>
+			<span class="dateline">{catalogueCount}</span>
 		</div>
 
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- skill filter URLs (base-prefixed query strings) -->
@@ -396,7 +397,10 @@ own methods close the entry as apparatus.
 		<div class="dh-entry-body">
 			{#if project.imageUrl}
 				<img
-					class="plate dh-entry-plate"
+					class={[
+						'plate dh-entry-plate',
+						{ 'dh-entry-plate--whole': plateSetWhole(project.imageUrl, '16 / 9') }
+					]}
 					src={project.imageUrl}
 					srcset={project.imageSrcset}
 					sizes={project.imageSrcset ? ENTRY_PLATE_SIZES : undefined}
@@ -414,7 +418,7 @@ own methods close the entry as apparatus.
 				</h3>
 				<p class="ledger-desc">{project.shortDescription}</p>
 				{#if project.applicationLine}
-					<p class="apparatus-line dh-entry-application">
+					<p class="apparatus-line">
 						<span class="dh-entry-application-key">Application</span>
 						{project.applicationLine}
 					</p>
@@ -424,7 +428,7 @@ own methods close the entry as apparatus.
 					     of filter controls — see .apparatus-line in ink-signal.css.
 					     Each term still activates the catalogue's method filter. -->
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- skill filter URLs -->
-					<p class="apparatus-line dh-entry-methods">
+					<p class="apparatus-line">
 						{#each project.skills as skill, i (skill)}
 							{#if i > 0}
 								<span class="apparatus-line-sep" aria-hidden="true">·</span>
@@ -490,6 +494,7 @@ own methods close the entry as apparatus.
 		aspect-ratio: 16 / 9;
 		height: auto;
 		object-fit: cover;
+		object-position: left top;
 	}
 
 	.dossier-dateline {
@@ -523,11 +528,7 @@ own methods close the entry as apparatus.
 		margin-top: var(--space-2xl);
 	}
 
-	/* ===== CATALOGUE HEAD & FACET ===== */
-	.catalogue-count {
-		margin-left: auto;
-	}
-
+	/* ===== CATALOGUE FACET ===== */
 	.catalogue-filter {
 		display: flex;
 		flex-wrap: wrap;
@@ -583,9 +584,6 @@ own methods close the entry as apparatus.
 	 * research index uses for the same kind of thing. */
 	.dh-entry {
 		--ledger-key-w: 8rem;
-		/* The plate makes the row tall, so top-align the period key rather than
-		 * baseline-aligning it against a replaced element. */
-		align-items: start;
 	}
 
 	.dh-entry-body {
@@ -595,13 +593,27 @@ own methods close the entry as apparatus.
 		min-width: 0;
 	}
 
+	/* The title's baseline, not the plate's foot, is the one the period keeps. */
+	.dh-entry-body > .ledger-content {
+		align-self: baseline;
+	}
+
 	.dh-entry-plate {
 		flex: none;
 		width: 96px;
-		/* Echo the dossier plate; sources are not all 16:9, so crop. */
+		/* Echo the dossier plate; sources are not all 16:9, so crop. They are
+		 * screenshots, titled at the top left, so the crop takes the other two
+		 * edges: from the centre it read "frica Multiple Interactive". */
 		aspect-ratio: 16 / 9;
 		height: auto;
 		object-fit: cover;
+		object-position: left top;
+	}
+
+	/* A banner lettered from edge to edge has no edge to spare. */
+	.dh-entry-plate--whole {
+		object-fit: contain;
+		object-position: center;
 	}
 
 	/* .ledger-title carries the serif cast; the two declarations here replace
@@ -613,14 +625,6 @@ own methods close the entry as apparatus.
 		font-variation-settings: normal;
 	}
 
-	/* The content column's flex gap already separates this from the description,
-	 * and the run's links carry their own block padding, so the trim keeps it
-	 * reading as the entry's closing line rather than a detached second group. */
-	.dh-entry-methods,
-	.dh-entry-application {
-		margin-block-start: calc(-1 * var(--space-1));
-	}
-
 	/* The key of the application line, in the weight the CV's address keys
 	 * take: it names what the figures after it describe. */
 	.dh-entry-application-key {
@@ -629,19 +633,21 @@ own methods close the entry as apparatus.
 	}
 
 	@media (--md) {
-		/* Broadsheet: plate left, headline column right. */
+		.dh-entry-plate {
+			width: 176px;
+		}
+	}
+
+	/* Broadsheet: plate left, headline column right. Not before --lg: half a
+	 * tablet is narrower than the headline's longest word. */
+	@media (--lg) {
 		.dossier {
 			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 			gap: var(--space-2xl);
-			align-items: center;
 		}
 
 		.dossier-title {
 			font-size: var(--font-size-4xl);
-		}
-
-		.dh-entry-plate {
-			width: 176px;
 		}
 	}
 </style>

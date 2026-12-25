@@ -19,7 +19,9 @@ string: a screen reader reads it as what it is.
 <script lang="ts">
 	import '#styles/components/count-table.css';
 	import CountCell from './CountCell.svelte';
+	import { openOnLatest } from '#lib/attachments/openOnLatest.ts';
 	import type { CrossTab } from '#lib/utils/vizAggregation.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 	let {
 		table,
@@ -56,14 +58,18 @@ string: a screen reader reads it as what it is.
 		 * its figures; fitted, the eye goes straight across.
 		 */
 		fit?: boolean;
-		/** Narrow numeric columns (e.g. a multi-year citation matrix). */
+		/**
+		 * Narrow columns for a run of years (the citation matrix). Where they do
+		 * not all fit, the table opens on the recent ones.
+		 */
 		compact?: boolean;
 	} = $props();
 
 	const noun = (n: number) => (n === 1 ? itemSingular : itemPlural);
+	const rowName = (key: string) => typesetQuotes(rowLabel(key));
 </script>
 
-<div class="count-scroll">
+<div class="count-scroll" {@attach compact && openOnLatest('.crosstab-col')}>
 	<table class={['count-table crosstab', { 'crosstab--fit': fit, 'crosstab--compact': compact }]}>
 		<caption class="sr-only">{caption}</caption>
 		<thead>
@@ -82,10 +88,10 @@ string: a screen reader reads it as what it is.
 					<th scope="row" class="count-key count-row crosstab-row">
 						{#if rowHref}
 							<a class="count-row-link" rel="nofollow" href={rowHref(row.key)}>
-								{rowLabel(row.key)}
+								{rowName(row.key)}
 							</a>
 						{:else}
-							{rowLabel(row.key)}
+							{rowName(row.key)}
 						{/if}
 					</th>
 					{#each row.cells as n, i (table.columns[i]!.key)}
@@ -100,7 +106,7 @@ string: a screen reader reads it as what it is.
 									count={n}
 									max={table.maxCell}
 									href={cellHref?.(row.key, column)}
-									label="{n} {noun(n)}: {rowLabel(row.key)}, {columnLabel(column)}"
+									label="{n} {noun(n)}: {rowName(row.key)}, {columnLabel(column)}"
 								/>
 							{/if}
 						</td>
@@ -168,6 +174,24 @@ string: a screen reader reads it as what it is.
 
 	.crosstab--compact .crosstab-total-head {
 		width: 6.5rem;
+	}
+
+	/* The key column is sticky, so what it takes comes off the figures: narrower,
+	 * talks by project fits a tablet whole, and a phone keeps room for more years. */
+	@media (--lg-down) {
+		.crosstab-row {
+			min-width: 8rem;
+		}
+
+		.crosstab--compact .crosstab-row {
+			min-width: 11rem;
+		}
+	}
+
+	@media (--sm-down) {
+		.crosstab--compact .crosstab-row {
+			min-width: 9.5rem;
+		}
 	}
 
 	/* Block-level, so the whole head cell is the target, not just the type. */

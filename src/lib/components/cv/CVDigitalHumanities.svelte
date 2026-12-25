@@ -3,7 +3,7 @@
 	import { allDhProjectSummaries as allDhProjects } from '#lib/data/digital-humanities/summaries.ts';
 	import { formatCVYearRange, trimTerminalPeriod } from '#lib/utils/cvFormatters.ts';
 	import { splitCvProjects } from '#lib/utils/cvSections.ts';
-	import { applicationSummary } from '#lib/utils/projectGroups.ts';
+	import { applicationLine } from '#lib/utils/projectGroups.ts';
 	import { groupProjectLinks, projectLinkText } from '#lib/utils/projectLinks.ts';
 	import { resolve } from '$app/paths';
 	import { typesetQuotes, typesetQuotesInHtml } from '#lib/utils/typesetQuotes.ts';
@@ -47,7 +47,7 @@
 		{#if project.application}
 			<!-- Platform, status and licence: the application's own apparatus,
 			     set in the address rows' data voice. -->
-			<div class="dh-links">{applicationSummary(project.application)}</div>
+			<div class="dh-links">{applicationLine(project.application)}</div>
 		{/if}
 		{#each groupProjectLinks(project) as group (group.type)}
 			<!-- Ledger of addresses: mono key, then the sites/repos/datasets it holds. -->
@@ -67,7 +67,9 @@
 						rel="noopener noreferrer"
 						class={{ 'link-url': !link.label }}
 					>
-						{projectLinkText(link)}<span class="sr-only">&nbsp;(opens in new tab)</span>
+						{typesetQuotes(projectLinkText(link))}<span class="sr-only">
+							&nbsp;(opens in new tab)
+						</span>
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/each}

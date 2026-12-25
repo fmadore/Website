@@ -308,12 +308,17 @@ co-director, programme or grant simply drop those rows.
 		margin: var(--space-lg) 0 var(--space-sm);
 	}
 
-	/* Ordered lists — the "innovations" enumeration reads as a ledger of
-	   numbered items; keep the markers but give them room. */
+	/* Lists keep the markers the reset strips, and give them room: the
+	   "innovations" enumeration reads as a ledger of numbered items. */
 	.project-prose > :global(ul),
 	.project-prose > :global(ol) {
 		margin: 0 0 var(--space-lg);
 		padding-left: var(--space-lg);
+		list-style: square;
+	}
+
+	.project-prose > :global(ol) {
+		list-style: decimal;
 	}
 
 	.project-prose > :global(ul) > :global(li),

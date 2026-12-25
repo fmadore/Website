@@ -8,11 +8,15 @@
  *
  * 1. **Placement** — MapLibre's own dynamic anchor is left to choose the corner
  *    that fits, constrained by the v6 `padding` option so it never hugs an edge.
- * 2. **Size fallback** — content taller or wider than the usable map viewport is
- *    constrained and made scrollable before positioning is corrected.
+ * 2. **Size fallback** — a card taller or wider than the usable map viewport is
+ *    capped before positioning is corrected. Its head stays put and the list
+ *    under it scrolls (`map-chrome.css`).
  * 3. **Containment fallback** — after the popup opens (and whenever either the
  *    popup or map is resized), the map pans the *minimum* amount needed to bring
  *    the whole popup into view, respecting reduced motion.
+ * 4. **Room beside the point** — a map zoomed all the way out fills its plate and
+ *    cannot pan north or south, so the card could still run off the edge. It is
+ *    then capped to the roomier side of its point.
  */
 
 import type { Map as MapLibreMap, Popup, PopupOptions } from 'maplibre-gl';
@@ -57,6 +61,21 @@ export function calculatePopupPan(
 }
 
 /**
+ * Return the height a popup can take beside its point without leaving the map:
+ * the roomier of the sides above and below, less the offset it keeps from the
+ * point. `pointY` is measured from the top of the map.
+ */
+export function calculatePopupRoom(
+	mapHeight: number,
+	pointY: number,
+	offset: number,
+	padding: number = POPUP_EDGE_PADDING
+): number {
+	const side = Math.max(pointY, mapHeight - pointY);
+	return Math.max(0, Math.floor(side - offset - padding));
+}
+
+/**
  * Return the content-height cap required to fit a complete popup inside the
  * usable map height, or `null` when its natural height already fits.
  */
@@ -71,9 +90,14 @@ export function calculatePopupContentMaxHeight(
 	return naturalContentHeight > maxContentHeight ? Math.floor(maxContentHeight) : null;
 }
 
+/** The popup's height outside its card: the tip, when it points up or down. */
+const popupChromeHeight = (popupEl: HTMLElement, contentEl: HTMLElement): number =>
+	Math.max(0, popupEl.getBoundingClientRect().height - contentEl.getBoundingClientRect().height);
+
 /**
- * Limit tall popup content to the usable container height. Returns `true` when
- * a changed constraint means MapLibre should recompute its dynamic anchor.
+ * Limit a tall card to the usable container height, and to the room beside its
+ * point once `capToRoom` has measured it. Returns `true` when a changed
+ * constraint means MapLibre should recompute its dynamic anchor.
  */
 function constrainPopupHeight(
 	containerRect: DOMRect,
@@ -83,39 +107,56 @@ function constrainPopupHeight(
 	const contentEl = popupEl.querySelector<HTMLElement>('.maplibregl-popup-content');
 	if (!contentEl) return false;
 
-	const popupRect = popupEl.getBoundingClientRect();
-	const contentRect = contentEl.getBoundingClientRect();
-	const chromeHeight = Math.max(0, popupRect.height - contentRect.height);
-	const borderHeight = Math.max(0, contentRect.height - contentEl.clientHeight);
-	const naturalContentHeight = Math.max(contentRect.height, contentEl.scrollHeight + borderHeight);
-	const maxContentHeight = calculatePopupContentMaxHeight(
-		containerRect.height,
-		chromeHeight,
-		naturalContentHeight,
-		padding
+	const before = contentEl.style.maxHeight;
+	// Measured with the cap lifted: the list inside gives way under one, so a
+	// capped card no longer tells the height it would take.
+	contentEl.style.maxHeight = '';
+	const naturalContentHeight = contentEl.getBoundingClientRect().height;
+	const chromeHeight = popupChromeHeight(popupEl, contentEl);
+	const maxContentHeight = Math.min(
+		calculatePopupContentMaxHeight(
+			containerRect.height,
+			chromeHeight,
+			naturalContentHeight,
+			padding
+		) ?? Infinity,
+		Number(popupEl.dataset.mapPopupRoom ?? Infinity) - chromeHeight
 	);
-	const shouldConstrain = maxContentHeight !== null;
-	const nextMaxHeight = shouldConstrain ? `${maxContentHeight}px` : '';
-	const wasConstrained = contentEl.dataset.mapPopupConstrained === 'true';
-	const changed = shouldConstrain
-		? contentEl.style.maxHeight !== nextMaxHeight || !wasConstrained
-		: wasConstrained;
-
-	if (shouldConstrain) {
-		contentEl.dataset.mapPopupConstrained = 'true';
-		contentEl.style.boxSizing = 'border-box';
-		contentEl.style.maxHeight = nextMaxHeight;
-		contentEl.style.overflowY = 'auto';
-		contentEl.style.overscrollBehavior = 'contain';
-	} else if (wasConstrained) {
-		delete contentEl.dataset.mapPopupConstrained;
-		contentEl.style.boxSizing = '';
-		contentEl.style.maxHeight = '';
-		contentEl.style.overflowY = '';
-		contentEl.style.overscrollBehavior = '';
+	if (maxContentHeight < naturalContentHeight) {
+		contentEl.style.maxHeight = `${Math.max(0, maxContentHeight)}px`;
 	}
 
-	return changed;
+	return contentEl.style.maxHeight !== before;
+}
+
+/**
+ * Cap a card the pan could not bring in (see 4 above). MapLibre opens it on the
+ * roomier side by itself once it fits there.
+ */
+function capToRoom(
+	map: MapLibreMap,
+	container: HTMLElement,
+	popup: Popup,
+	popupEl: HTMLElement,
+	padding: number
+): void {
+	const containerRect = container.getBoundingClientRect();
+	const popupRect = popupEl.getBoundingClientRect();
+	const [, dy] = calculatePopupPan(containerRect, popupRect, padding);
+	if (Math.abs(dy) < 1) return;
+
+	const { offset } = popup.options;
+	popupEl.dataset.mapPopupRoom = String(
+		calculatePopupRoom(
+			containerRect.height,
+			map.project(popup.getLngLat()).y,
+			typeof offset === 'number' ? offset : 0,
+			padding
+		)
+	);
+	if (constrainPopupHeight(containerRect, popupEl, padding)) {
+		popup.setLngLat(popup.getLngLat());
+	}
 }
 
 /**
@@ -149,6 +190,15 @@ export function keepPopupInView(
 		const [dx, dy] = calculatePopupPan(containerRect, popupRect, padding);
 
 		if (dx !== 0 || dy !== 0) {
+			// A second call restarts the pan, which ends the first one early: look
+			// at the card only once the map has come to rest.
+			const settle = () =>
+				requestAnimationFrame(() => {
+					if (!popupEl.isConnected) return;
+					if (map.isMoving()) map.once('moveend', settle);
+					else capToRoom(map, container, popup, popupEl, padding);
+				});
+			map.once('moveend', settle);
 			map.panBy([dx, dy], { duration: prefersReducedMotion() ? 0 : 250 });
 		}
 	});
@@ -244,7 +294,11 @@ export function createContainedPopup(
 		// already height-constrained (and therefore size-stable) popup.
 		resizeObserver?.disconnect();
 		if (typeof ResizeObserver !== 'undefined') {
-			resizeObserver = new ResizeObserver(() => keepPopupInView(map, container, popup, padding));
+			resizeObserver = new ResizeObserver((entries) => {
+				// A plate of another size leaves other room beside the point.
+				if (entries.some(({ target }) => target === container)) delete el.dataset.mapPopupRoom;
+				keepPopupInView(map, container, popup, padding);
+			});
 			resizeObserver.observe(container);
 			resizeObserver.observe(el);
 		} else {

@@ -41,8 +41,19 @@
 	 */
 	const byInstitution = $derived(groupLecturesByInstitution(data.lectures));
 
-	// Empty when there is nothing on record, rather than "undefined–undefined".
-	const span = $derived(lectureSpan(data.lectures));
+	const countOf = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+	// The whole list, counted, where every index prints its count: the same
+	// figures /teaching prints in its index of this page, read off the same rows.
+	const tally = $derived(
+		data.lectures.length === 0
+			? undefined
+			: [
+					countOf(data.lectures.length, 'entry', 'entries'),
+					countOf(byInstitution.length, 'institution', 'institutions'),
+					lectureSpan(data.lectures)
+				].join(' · ')
+	);
 </script>
 
 <SEO
@@ -56,31 +67,26 @@
 
 <div class="py-8">
 	<Breadcrumb items={breadcrumbItems} />
-	<PageHeader title="Guest lectures and workshops" />
+	<PageHeader
+		tier="index"
+		title="Guest lectures and workshops"
+		typeBadgeText="Lectures"
+		date={tally}
+	/>
 
 	<PageIntro>
 		Lectures and workshops given in colleagues’ courses, seminars and training programmes, listed by
 		host institution and newest first.
 	</PageIntro>
 
-	<!-- The whole list, counted: the same figures /teaching prints in its index
-	     of this page, read off the same rows rather than restated. With
-	     nothing on record there is no tally to print, so the page states that
-	     instead. -->
 	{#if data.lectures.length === 0}
-		<p class="dateline lecture-tally">No lectures or workshops on record.</p>
-	{:else}
-		<p class="dateline lecture-tally">
-			{data.lectures.length}
-			{data.lectures.length === 1 ? 'entry' : 'entries'} · {byInstitution.length}
-			{byInstitution.length === 1 ? 'institution' : 'institutions'} · {span}
-		</p>
+		<p class="dateline">No lectures or workshops on record.</p>
 	{/if}
 
 	{#each byInstitution as group, i (group.institution)}
 		<section class="section {i === 0 ? 'section--flush' : ''}">
 			<div class="section-head lecture-head">
-				<h2 class="section-title">{group.institution}</h2>
+				<h2 class="section-title">{typesetQuotes(group.institution)}</h2>
 				<span class="dateline">
 					{group.lectures.length}
 					{group.lectures.length === 1 ? 'entry' : 'entries'}
@@ -92,8 +98,9 @@
 			     name — the plainest database column on the page — so it takes the
 			     data voice and leaves the course title itself in the document
 			     voice. A talk given as teaching has its own page; the row links
-			     to it, named for the lecture since several rows carry the stamp. -->
-			<div class="ledger ledger--ruled" style="--ledger-key-w: 11rem">
+			     to it, named for the lecture since several rows carry the stamp.
+			     The key track holds "11 September 2020" on one line. -->
+			<div class="ledger ledger--ruled ledger--works" style="--ledger-key-w: 11.5rem">
 				{#each group.lectures as lecture (lecture.title + lecture.date)}
 					<div class="ledger-row">
 						<span class="ledger-key">
@@ -117,7 +124,7 @@
 									href={resolve('/communications/[id]', { id: lecture.talkId })}
 									aria-label={`View talk: ${lecture.title}`}
 								>
-									View talk <span aria-hidden="true">→</span>
+									View talk<span aria-hidden="true">&nbsp;→</span>
 								</a>
 							{/if}
 						</span>
@@ -129,13 +136,6 @@
 </div>
 
 <style>
-	/* The page tally, set once under the standfirst. `.section` already carries
-	 * the 48px that separates one institution from the next, so the tally only
-	 * closes the gap between itself and the first rule. */
-	.lecture-tally {
-		margin: 0 0 var(--space-xl);
-	}
-
 	/* A long institution ("…Dynamiques Sociales et le Développement Local")
 	 * and its tally do not fit one 320px line: the head's flex row cannot
 	 * shrink a heading below its longest word, so the tally ran past the edge.

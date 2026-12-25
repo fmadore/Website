@@ -6,16 +6,21 @@
  * A source image's intrinsic [width, height]. Its derivatives are the
  * VARIANT_WIDTHS narrower than it, which is all imageVariants.ts needs to
  * build a srcset — so the widths are derived there rather than listed here
- * for every image on every page.
+ * for every image on every page. The third field marks an image saved without
+ * a ground of its own, as logos often are.
  */
-export type ImageVariantManifestEntry = readonly [width: number, height: number];
+export type ImageVariantManifestEntry = readonly [
+	width: number,
+	height: number,
+	ground?: 'transparent'
+];
 
 export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestEntry>> = {
 	'activities/africa-review-hero.webp': [1600, 2401],
 	'activities/ahr-review-hero.webp': [1280, 809],
 	'activities/amira-launch-2026-hero.webp': [1280, 703],
 	'activities/amira-launch-2026.webp': [800, 439],
-	'activities/asa-panel-discussion.webp': [1237, 732],
+	'activities/asa-panel-discussion.webp': [1237, 732, 'transparent'],
 	'activities/charting-new-territory-workshop-hannover-hero.webp': [1280, 703],
 	'activities/De-Gruyter-ZMO.webp': [1280, 1707],
 	'activities/dga-roundtable-2026-hero.webp': [1200, 627],
@@ -38,7 +43,7 @@ export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestE
 	'communications/ai-africa-symposium-kansas-2026-hero.webp': [1600, 1131],
 	'communications/ai-africa-symposium-kansas-2026.webp': [800, 566],
 	'communications/ALMEDA-logo.webp': [1173, 573],
-	'communications/ASA-Logo.svg': [303, 176],
+	'communications/ASA-Logo.svg': [303, 176, 'transparent'],
 	'communications/associations-chretiennes-islamiques-campus-hero.webp': [900, 1200],
 	'communications/associations-chretiennes-islamiques-campus.webp': [600, 800],
 	'communications/BIGSAS-logo-hero.webp': [900, 900],
@@ -73,8 +78,8 @@ export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestE
 	'communications/evolutions-nouvelles-formes-islam-afrique-ouest-hero.webp': [900, 1164],
 	'communications/evolutions-nouvelles-formes-islam-afrique-ouest.webp': [600, 776],
 	'communications/formation-recherche-en-ligne-ouagadougou.jpeg': [1024, 554],
-	'communications/Gaston_Berger_University_logo-hero.webp': [900, 885],
-	'communications/Gaston_Berger_University_logo.webp': [600, 590],
+	'communications/Gaston_Berger_University_logo-hero.webp': [900, 885, 'transparent'],
+	'communications/Gaston_Berger_University_logo.webp': [600, 590, 'transparent'],
 	'communications/generations-imam-benin-2021-hero.webp': [900, 1271],
 	'communications/generations-imam-benin-2021.webp': [600, 847],
 	'communications/hkadh-2027-hero.webp': [900, 270],
@@ -111,7 +116,7 @@ export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestE
 	'communications/perspectives-in-motion.webp': [874, 1240],
 	'communications/point-de-passage-frontieres-religieuses-hero.webp': [900, 1297],
 	'communications/point-de-passage-frontieres-religieuses.webp': [600, 864],
-	'communications/point-sud-logo.svg': [183, 100],
+	'communications/point-sud-logo.svg': [183, 100, 'transparent'],
 	'communications/poster-launch-IWAC-hero.webp': [900, 1274],
 	'communications/poster-launch-IWAC.webp': [600, 849],
 	'communications/public-islam-cote-ivoire-burkina-faso-hero.webp': [900, 1256],
@@ -142,12 +147,12 @@ export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestE
 	'communications/slides/2026-09-23-stellenbosch-mcp-glam-africains.webp': [1280, 720],
 	'communications/slides/2026-11-12-zmo-unit-pv.webp': [1280, 720],
 	'communications/slides/2026-12-03-leipzig-same-name-different-country-ai.webp': [1280, 720],
-	'communications/soundscapes-digital-history-logo.webp': [582, 582],
+	'communications/soundscapes-digital-history-logo.webp': [582, 582, 'transparent'],
 	'communications/ubt-ai-day-2026-logo.webp': [1200, 630],
 	'communications/union-islamique-benin-elections-hero.webp': [900, 675],
 	'communications/union-islamique-benin-elections.webp': [600, 450],
-	'communications/University_of_Texas_at_Austin_seal-hero.webp': [900, 900],
-	'communications/University_of_Texas_at_Austin_seal.webp': [600, 600],
+	'communications/University_of_Texas_at_Austin_seal-hero.webp': [900, 900, 'transparent'],
+	'communications/University_of_Texas_at_Austin_seal.webp': [600, 600, 'transparent'],
 	'communications/VWST-logo.webp': [548, 177],
 	'communications/workshop-Dakar-2019-hero.webp': [900, 674],
 	'communications/workshop-Dakar-2019.webp': [600, 449],
@@ -254,7 +259,7 @@ export const imageVariantManifest: Readonly<Record<string, ImageVariantManifestE
 	'research/muslim-minorities.webp': [1280, 622],
 	'research/youth-women-activism.webp': [1280, 960],
 	'teaching/guest-lecture.webp': [1920, 1274],
-	'teaching/universite-Laval-logo.svg': [320, 139],
-	'teaching/university-of-florida-logo.png': [226, 43],
-	'teaching/uottawa.png': [179, 48]
+	'teaching/universite-Laval-logo.svg': [320, 139, 'transparent'],
+	'teaching/university-of-florida-logo.png': [226, 43, 'transparent'],
+	'teaching/uottawa.png': [179, 48, 'transparent']
 };

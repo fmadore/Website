@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { allDhProjects } from '#lib/data/digital-humanities/index.ts';
 import type { SoftwareApplication } from '#lib/types/digitalHumanities.ts';
-import { applicationSummary, projectGroup, splitProjectGroups } from './projectGroups';
+import {
+	applicationLine,
+	applicationSummary,
+	projectGroup,
+	splitProjectGroups
+} from './projectGroups';
 
 const app: SoftwareApplication = {
 	status: 'released',
@@ -31,6 +36,10 @@ describe('projectGroup', () => {
 describe('application lines', () => {
 	it('print the platform with its architectures, the status and the licence', () => {
 		expect(applicationSummary(app)).toBe('Windows 11 (x64, ARM64) · Released · MIT licence');
+	});
+
+	it('bind each dot to the fact before it on a page', () => {
+		expect(applicationLine(app)).toBe('Windows 11 (x64, ARM64)\u00a0· Released\u00a0· MIT licence');
 	});
 
 	it('leave out what the record does not state', () => {

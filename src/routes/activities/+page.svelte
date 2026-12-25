@@ -169,7 +169,8 @@
 		     second copy of the same data would be ornament rather than apparatus. -->
 		<header class="activities-hero index-masthead">
 			<p class="eyebrow activities-hero-eyebrow">
-				Log · {totalCount} entries · {minYear}–{maxYear}
+				Log
+				<span class="eyebrow-facts">· {totalCount} entries · {minYear}–{maxYear}</span>
 			</p>
 			<h1 class="index-title">Activities</h1>
 			<p class="standfirst">
@@ -178,19 +179,45 @@
 		</header>
 
 		<!-- Two columns opened by a 3px rule: the log and the browse aside. The
-		     aside comes first in the source so that in one column it reaches the
-		     reader before the record it narrows; from --lg up the grid places
-		     the log back in column one. -->
+		     search, then the aside, come first in the source so that in one column
+		     they reach the reader before the record they narrow; from --lg up the
+		     grid places the log back in column one. -->
 		<div class="activities-layout">
-			<button
-				type="button"
-				class="facet-toggle"
-				aria-expanded={collapsible.current ? facetsOpen : undefined}
-				aria-controls={FACET_ASIDE_ID}
-				onclick={() => (facetsOpen = !facetsOpen)}
-			>
-				More filters <span aria-hidden="true">{facetsOpen ? '▴' : '▾'}</span>
-			</button>
+			<!-- The search and the narrowing, stated: what is filtering, how much
+			     of the log survives it, and the way out, in the same tally the
+			     sibling indexes print. Mounted permanently, so its count is a live
+			     region a screen reader has already met before the first change. -->
+			<div class="log-search">
+				<div class="pub-search">
+					<span class="pub-search-icon" aria-hidden="true">⌕</span>
+					<input
+						type="search"
+						class="pub-search-input"
+						placeholder="Title, description, tag, year…"
+						aria-label="Filter activities"
+						bind:value={filters.searchTerm}
+					/>
+				</div>
+				<div class="log-tally">
+					<EntityFilterSummary
+						{filters}
+						totalEntries={totalCount}
+						{minYear}
+						{maxYear}
+						typeLabels={ACTIVITY_TYPE_BADGE_LABELS}
+						empty={filtered.length === 0}
+					/>
+					<button
+						type="button"
+						class="facet-toggle"
+						aria-expanded={collapsible.current ? facetsOpen : undefined}
+						aria-controls={FACET_ASIDE_ID}
+						onclick={() => (facetsOpen = !facetsOpen)}
+					>
+						More filters <span aria-hidden="true">{facetsOpen ? '▴' : '▾'}</span>
+					</button>
+				</div>
+			</div>
 
 			<!-- ASIDE — browse-by-year meter, type chips, tag facet. -->
 			<aside
@@ -301,31 +328,6 @@
 			     route, and a second (nested) main is invalid and leaves the document
 			     with two main landmarks for a screen reader to choose between. -->
 			<div class="activities-log" id="activities-log">
-				<!-- The search and the narrowing, stated: what is filtering, how much
-				     of the log survives it, and the way out, in the same tally the
-				     sibling indexes print. Mounted permanently, so its count is a live
-				     region a screen reader has already met before the first change. -->
-				<div class="log-search">
-					<div class="pub-search">
-						<span class="pub-search-icon" aria-hidden="true">⌕</span>
-						<input
-							type="search"
-							class="pub-search-input"
-							placeholder="Title, description, tag, year…"
-							aria-label="Filter activities"
-							bind:value={filters.searchTerm}
-						/>
-					</div>
-					<EntityFilterSummary
-						{filters}
-						totalEntries={totalCount}
-						{minYear}
-						{maxYear}
-						typeLabels={ACTIVITY_TYPE_BADGE_LABELS}
-						empty={filtered.length === 0}
-					/>
-				</div>
-
 				{#if filtered.length === 0}
 					<EntityEmptyState {filters} totalEntries={totalCount} {minYear} {maxYear} corpus="log" />
 				{:else}
@@ -378,14 +380,28 @@
 </div>
 
 <style>
-	/* The log's search sits at the head of its column, the tally under it, as
-	 * on the sibling indexes; the first year group follows. */
-	.log-search {
-		margin-bottom: var(--space-lg);
+	/* The search heads the log's column, as on the sibling indexes. Under it the
+	 * tally and the disclosure share one line below one hairline; a narrowing
+	 * long enough to need that line takes it, and the disclosure drops under. */
+	.log-tally {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: var(--space-4);
+		margin-top: var(--space-sm);
+		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
-	.log-search :global(.facet-summary) {
-		margin-top: var(--space-sm);
+	.log-tally :global(.facet-summary) {
+		flex: 1 1 auto;
+		border-top: 0;
+	}
+
+	/* Its touch padding hangs outside the column at this end too. */
+	@media (--touch) {
+		.log-tally .facet-toggle {
+			margin-right: calc(-1 * var(--space-2));
+		}
 	}
 
 	/* Controls do not print (the Paper Rule): the search field, the disclosure

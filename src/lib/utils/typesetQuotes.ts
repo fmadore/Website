@@ -16,6 +16,17 @@
  * - `typesetQuotes()` — curl marks in place, keeping doubles double
  * - `quoteTitle()`    — wrap a title in double marks, demoting anything inside
  *                       it to singles so the nesting reads
+ *
+ * Both also bind the two spaces French sets inside a line that must never end
+ * one: before a colon, a semicolon, a question or an exclamation mark, and
+ * between the thousands of a number. Typed as ordinary spaces they let a line
+ * open on `: vers des pratiques durables`, or on the `000` of `30 000`. A day
+ * stays with its month in the same way (28 January 2027). And both
+ * set a span of years typed with a hyphen (1970-2017) with the closed-up en dash
+ * `numberRange()` gives a page range. Only years: between any other digits the
+ * hyphen may belong to an identifier. A hyphen with a space on each side is a
+ * dash, and is set as one. A dash that parts two halves of a title, or two dates,
+ * may end a line and never opens one.
  */
 
 // Typographic marks, spelled out so the intent survives a diff.
@@ -58,6 +69,17 @@ const ORPHAN_BEFORE_CLOSE = new RegExp(
 	'gu'
 );
 
+const NO_BREAK_SPACE = '\u00A0';
+const SPACE_BEFORE_MARK = / (?=[:;?!])/g;
+const SPACE_IN_NUMBER = /\b(\d{1,3}) (?=\d{3}\b)/g;
+const SPACE_IN_DATE =
+	/\b(\d{1,2}) (?=(?:January|February|March|April|May|June|July|August|September|October|November|December|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b)/g;
+// Not in the middle of a longer run (an ORCID iD), hence the look to each side.
+const HYPHEN_IN_YEARS = /(^|[^\d-])(1\d{3}|20\d{2})-(?=(?:1\d{3}|20\d{2})(?![\d-]))/g;
+const SPACED_HYPHEN = /(\S) - (?=\S)/g;
+const SPACED_DASH = /(\S) – (?=\S)/g;
+const BOUND_DASH = `$1${NO_BREAK_SPACE}– `;
+
 /**
  * Curl every quotation mark in a string, reading each mark's direction from its
  * position. `demote` collapses doubles to singles, for text about to be wrapped
@@ -90,7 +112,20 @@ function curlQuotes(text: string, demote: boolean, before?: string): string {
 		})
 		.join('');
 
-	return curled.replace(ORPHAN_AFTER_OPEN, '$1').replace(ORPHAN_BEFORE_CLOSE, '$1');
+	const typeset = curled
+		.replace(ORPHAN_AFTER_OPEN, '$1')
+		.replace(ORPHAN_BEFORE_CLOSE, '$1')
+		.replace(SPACE_BEFORE_MARK, NO_BREAK_SPACE)
+		.replace(SPACE_IN_NUMBER, `$1${NO_BREAK_SPACE}`)
+		.replace(SPACE_IN_DATE, `$1${NO_BREAK_SPACE}`)
+		.replace(HYPHEN_IN_YEARS, '$1$2–')
+		.replace(SPACED_HYPHEN, BOUND_DASH);
+
+	// Two dashes set off an aside, and the first of them belongs to the words it
+	// opens, so only a dash on its own is bound.
+	return typeset.match(SPACED_DASH)?.length === 1
+		? typeset.replace(SPACED_DASH, BOUND_DASH)
+		: typeset;
 }
 
 /**

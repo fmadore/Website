@@ -3,6 +3,7 @@ import type { Contributor } from '#lib/types/contributor.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
 import { formatDisplayDate, isForthcoming } from '#lib/utils/date-formatter.ts';
 import { joinNames, splitNames } from '#lib/utils/nameUtils.ts';
+import { numberRange } from '#lib/utils/numberRange.ts';
 import { PUBLICATION_TYPE_CITATION_LABELS } from '#lib/utils/publicationTypeLabels.ts';
 import { quoteTitle, typesetQuotes, typesetQuotesInHtml } from '#lib/utils/typesetQuotes.ts';
 
@@ -86,6 +87,8 @@ function escapeTextFields(publication: Publication): Publication {
  */
 export function formatCitation(record: Publication): FormattedCitation {
 	const publication = escapeTextFields(record);
+	const pages = numberRange(publication.pages);
+	const issue = numberRange(publication.issue);
 	const type = publication.type;
 	const typeLabel = typeLabels[type] || type;
 	let detailsHtml = '';
@@ -115,9 +118,9 @@ export function formatCitation(record: Publication): FormattedCitation {
 				hasBookInfo = true;
 			}
 		}
-		if (publication.pages) {
+		if (pages) {
 			if (hasBookInfo) details += ', ';
-			details += `${publication.pages}`;
+			details += `${pages}`;
 			hasBookInfo = true;
 		}
 		if (hasBookInfo) details += '. '; // Separator after main book/editor/page info
@@ -130,8 +133,8 @@ export function formatCitation(record: Publication): FormattedCitation {
 		let details = '';
 		if (publication.journal) details += `<em>${publication.journal}</em>`;
 		if (publication.volume) details += ` ${publication.volume}`; // Space before volume
-		if (publication.issue) details += ` (${publication.issue})`;
-		if (publication.pages) details += `: ${publication.pages}`; // Colon before pages
+		if (issue) details += ` (${issue})`;
+		if (pages) details += `: ${pages}`; // Colon before pages
 		detailsHtml = withFinalPeriod(details);
 		year = publication.year;
 	} else if (type === 'encyclopedia') {
@@ -143,9 +146,9 @@ export function formatCitation(record: Publication): FormattedCitation {
 				details += `, ed. ${editorsFormatted}`;
 			}
 		}
-		if (publication.pages) {
+		if (pages) {
 			// Remove "pp." prefix and add comma separator
-			details += `, ${publication.pages}`;
+			details += `, ${pages}`;
 		}
 		details += '. '; // Separator after title/editors/pages info
 
@@ -181,8 +184,8 @@ export function formatCitation(record: Publication): FormattedCitation {
 		const seriesTitle = publication.series || publication.journal;
 		if (seriesTitle) details += `<em>${seriesTitle}</em>`;
 		if (publication.volume) details += ` ${publication.volume}`;
-		if (publication.issue) details += ` ${publication.issue}`;
-		if (publication.pages) details += `: ${publication.pages}`;
+		if (issue) details += ` ${issue}`;
+		if (pages) details += `: ${pages}`;
 		if (publication.publisher && publication.publisher !== seriesTitle) {
 			if (details) details += '. ';
 			details += publication.placeOfPublication
@@ -196,8 +199,8 @@ export function formatCitation(record: Publication): FormattedCitation {
 		let details = '';
 		if (publication.publisher) details += `<em>${publication.publisher}</em>`;
 		if (publication.volume) details += ` ${publication.volume}`; // Space before volume
-		if (publication.issue) details += ` (${publication.issue})`; // Issue in parentheses
-		if (publication.pages) details += `: ${publication.pages}`; // Colon before pages
+		if (issue) details += ` (${issue})`; // Issue in parentheses
+		if (pages) details += `: ${pages}`; // Colon before pages
 
 		detailsHtml = withFinalPeriod(details);
 		year = publication.year;
@@ -206,7 +209,7 @@ export function formatCitation(record: Publication): FormattedCitation {
 		let details = '';
 		if (publication.journal) details += `<em>${publication.journal}</em>`;
 		if (publication.volume) details += ` ${publication.volume}`; // Space before volume
-		if (publication.issue) details += ` (${publication.issue})`; // Issue in parentheses
+		if (issue) details += ` (${issue})`; // Issue in parentheses
 
 		detailsHtml = withFinalPeriod(details);
 		year = publication.year;
@@ -223,8 +226,8 @@ export function formatCitation(record: Publication): FormattedCitation {
 				details += `, ed. ${editorsFormatted}`;
 			}
 		}
-		if (publication.pages) {
-			details += `, ${publication.pages}`;
+		if (pages) {
+			details += `, ${pages}`;
 		}
 		details += '. '; // Separator after proceedings info
 
@@ -400,18 +403,21 @@ export function formatReferenceHtml(
 		? `<em>${escapeHtml(title)}</em>${stop}`
 		: `${escapeHtml(quoteTitle(publication.title))}${stop}`;
 
-	return [
-		authors && closeElement(authors),
-		year && `(${escapeHtml(String(year))}).`,
-		titleHtml,
-		detailsHtml,
-		options.typeLabel && `[${escapeHtml(label)}]`,
-		options.doi && publication.doi ? `https://doi.org/${escapeHtml(publication.doi)}` : ''
-	]
-		.filter(Boolean)
-		.join(' ')
-		.replace(/\s+/g, ' ')
-		.trim();
+	return (
+		[
+			authors && closeElement(authors),
+			year && `(${escapeHtml(String(year))}).`,
+			titleHtml,
+			detailsHtml,
+			options.typeLabel && `[${escapeHtml(label)}]`,
+			options.doi && publication.doi ? `https://doi.org/${escapeHtml(publication.doi)}` : ''
+		]
+			.filter(Boolean)
+			.join(' ')
+			// Not `\s`: the no-break spaces of a French title hold its lines together.
+			.replace(/[ \t\n]+/g, ' ')
+			.trim()
+	);
 }
 
 /**

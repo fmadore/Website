@@ -12,10 +12,11 @@
 
 <script lang="ts">
 	import RecoveryActions from './RecoveryActions.svelte';
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { assetHref } from '#lib/utils/paths.ts';
-	import { escapeMapText } from '#lib/utils/locationMapContent.ts';
-	import { markersAtSamePoint } from '#lib/utils/mapPoints.ts';
+	import { escapeMapText, popupText } from '#lib/utils/locationMapContent.ts';
+	import { mapFitPadding, markersAtSamePoint, minZoomFor } from '#lib/utils/mapPoints.ts';
 	import { getTheme } from '#lib/stores/themeStore.svelte.ts';
 	import {
 		getCSSVariableValueWithFallback,
@@ -31,11 +32,14 @@
 	// Map configuration props with defaults using Svelte 5 $props() rune
 	let {
 		markersData = [],
-		showLegend = false
+		showLegend = false,
+		compact = false
 	}: {
 		markersData?: MarkerData[];
 		/** When true, renders a colour legend for the activity-type markers. */
 		showLegend?: boolean;
+		/** Zoom and full screen only, for a small plate of one venue. */
+		compact?: boolean;
 	} = $props();
 
 	const SOURCE_ID = 'activities';
@@ -83,43 +87,32 @@
 	// State
 	let activePopup: Popup | null = null;
 
-	// Function to create popup content
-	function createPopupContent(item: MarkerData): string {
-		const linkUrl = resolve('/communications/[id]', { id: item.id });
-		const imageHtml = item.image
-			? `<img src="${escapeMapText(assetHref(item.image))}" alt="${escapeMapText(item.title)}" class="map-popup-image">`
-			: '';
-
-		return `
-			<a href="${linkUrl}" target="_self" class="map-popup-link">
-				${imageHtml}
-				<div class="map-popup-content-text">
-					<strong>${escapeMapText(item.title)}</strong>
-					${item.year ? `<br><span class="map-popup-year">(${item.year})</span>` : ''}
-				</div>
-			</a>
-		`;
-	}
-
-	// Several talks given at one place share one point, and no zoom level parts
-	// them: the popup lists them all, as year and title.
-	function createSharedPopupContent(items: MarkerData[]): string {
+	// A small ledger, year and title. Several talks given at one place share one
+	// point, and no zoom level parts them, so the popup lists them all. A talk
+	// alone at its point shows its picture as well.
+	function createPopupContent(items: MarkerData[]): string {
+		const alone = items.length === 1;
 		const rows = [...items]
 			.sort((a, b) => (b.year ?? 0) - (a.year ?? 0))
 			.map((item) => {
 				const linkUrl = resolve('/communications/[id]', { id: item.id });
+				const picture =
+					alone && item.image
+						? `<img src="${escapeMapText(assetHref(item.image))}" alt="" class="map-popup-image">`
+						: '';
 				return `
 					<li>
 						<a href="${linkUrl}" target="_self" class="map-popup-link">
 							<span class="map-popup-year">${item.year ?? ''}</span>
-							<strong>${escapeMapText(item.title)}</strong>
+							<strong>${popupText(item.title)}</strong>
+							${picture}
 						</a>
 					</li>`;
 			})
 			.join('');
 		return `
-			<div class="map-popup-shared">
-				<p class="map-popup-count">${items.length} talks here</p>
+			<div class="map-popup-talks">
+				${alone ? '' : `<p class="map-popup-count">${items.length} talks here</p>`}
 				<ul>${rows}</ul>
 			</div>
 		`;
@@ -146,7 +139,7 @@
 				offset: 12,
 				maxWidth: '280px'
 			},
-			items.length === 1 ? createPopupContent(first) : createSharedPopupContent(items)
+			createPopupContent(items)
 		);
 		popup.on('close', () => {
 			if (activePopup === popup) activePopup = null;
@@ -366,7 +359,7 @@
 
 		const reducedMotion = prefersReducedMotion();
 		map.fitBounds(bounds, {
-			padding: 60,
+			padding: mapFitPadding(bounds),
 			maxZoom: validPoints.length === 1 ? 6 : 10,
 			duration: reducedMotion ? 0 : 1200,
 			// `curve: 1.4` gives a gentle ease that reads well in globe projection.
@@ -383,12 +376,13 @@
 			center: [0, 20],
 			zoom: 2,
 			maxZoom: 19,
-			minZoom: 1,
+			minZoom: minZoomFor(mapContainer.clientWidth),
 			// The credits stay open as a line of text rather than folding into
 			// an "i" on narrow plates: they are a licence requirement.
 			attributionControl: { compact: false }
 		}),
 		isDark: () => getTheme() === 'dark',
+		compact: untrack(() => compact),
 		onStyleReady: () => {
 			setupClusterLayers();
 			pushMarkersToSource(markersData);
@@ -430,10 +424,11 @@
 </div>
 
 <style>
-	/* Map Container Base Styles */
+	/* The page that holds the map may set its height; a talk's record gives it
+	 * the whole of its plate. */
 	.map-container {
 		width: 100%;
-		height: 400px;
+		height: var(--map-height, 400px);
 		position: relative;
 		border-radius: 0;
 		overflow: hidden;
@@ -441,45 +436,17 @@
 		isolation: isolate;
 	}
 
-	/*
-	 * MapLibre controls z-index management — four-tier stack scoped to the map container.
-	 * Uses --z-above (canvas) and --z-sticky/fixed (overlay chrome) so the map coexists
-	 * predictably with the site's z-index scale.
-	 */
-	:global(.maplibregl-canvas-container),
-	:global(.maplibregl-canvas) {
-		z-index: var(--z-above) !important;
-	}
-
-	:global(.maplibregl-marker) {
-		z-index: calc(var(--z-above) + 4) !important;
-	}
-
-	:global(.maplibregl-popup) {
-		z-index: calc(var(--z-above) + 5) !important;
-	}
-
-	:global(.maplibregl-ctrl-group) {
-		z-index: calc(var(--z-above) + 6) !important;
-	}
-
-	/* Control and attribution chrome (flat plate, masked icons, 44px touch
-	 * floor, no print) is the shared `map-chrome.css`. */
-
-	:global(.maplibregl-ctrl-top-right),
-	:global(.maplibregl-ctrl-top-left),
-	:global(.maplibregl-ctrl-bottom-right),
-	:global(.maplibregl-ctrl-bottom-left) {
-		z-index: calc(var(--z-above) + 7) !important;
-	}
+	/* The map's buttons, credits and popups (their look, their 44px touch floor
+	 * and their stacking) are the shared `map-chrome.css`. */
 
 	/* Marker-colour legend (shown on the conference-activity map). Flat
-	   archival key: square and hairline. */
+	   archival key: square and hairline. Level with the map's buttons, so an
+	   open popup lies over it. */
 	.map-legend {
 		position: absolute;
 		bottom: var(--space-3);
 		left: var(--space-3);
-		z-index: calc(var(--z-above) + 6);
+		z-index: 2;
 		padding: var(--space-2) var(--space-3);
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-xs);
@@ -558,111 +525,98 @@
 		height: 100%;
 	}
 
-	/* The popup's card and tip are the shared `map-chrome.css`. Its class is this
-	 * map's own: `LocationMap` pads its card, and the two share a session. */
+	/* The popup's card, tip and cross are the shared `map-chrome.css`. Its class
+	 * is this map's own: `LocationMap` pads its card otherwise, and the two share
+	 * a session. */
 	:global(.talks-map-popup .maplibregl-popup-content) {
-		padding: 0;
-		overflow: hidden;
-		max-height: calc(100% - var(--space-4));
+		padding: 0 var(--space-3);
+	}
+
+	:global(.map-popup-talks) {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 		/* MapLibre sets its own sans; a title is the document voice. */
 		font-family: var(--font-family-serif);
-	}
-
-	:global(.talks-map-popup .maplibregl-popup-close-button) {
-		color: var(--color-text-light);
-		background-color: transparent;
-		border-radius: 0;
-		width: var(--space-5);
-		height: var(--space-5);
-		line-height: var(--space-5);
-		text-align: center;
-		top: var(--space-1);
-		right: var(--space-1);
-		font-size: 1.1em;
-		transition:
-			background-color var(--duration-fast) var(--ease-out),
-			color var(--duration-fast) var(--ease-out);
-	}
-
-	:global(.talks-map-popup .maplibregl-popup-close-button:hover) {
-		color: var(--color-accent);
-		background-color: transparent;
-	}
-
-	@media (--reduced-motion) {
-		:global(.talks-map-popup .maplibregl-popup-close-button) {
-			transition: none;
-		}
-	}
-
-	/* Popup content styles */
-	:global(.talks-map-popup img.map-popup-image) {
-		width: 100%;
-		height: var(--space-20);
-		object-fit: cover;
-		display: block;
-		border-bottom: var(--border-width-thin) solid var(--color-border);
-	}
-
-	:global(.talks-map-popup .map-popup-content-text) {
-		padding: var(--space-2) var(--space-3);
 		font-size: var(--font-size-sm);
 		line-height: var(--line-height-normal);
 	}
 
-	:global(.talks-map-popup .map-popup-link) {
-		color: var(--color-text);
-		text-decoration: none;
-		display: block;
-	}
-
-	:global(.talks-map-popup .map-popup-link strong) {
-		font-weight: var(--font-weight-medium);
-		color: var(--color-primary);
-	}
-
-	:global(.talks-map-popup .map-popup-link:hover strong) {
-		text-decoration: underline;
-	}
-
-	:global(.talks-map-popup .map-popup-year) {
-		font-family: var(--font-family-mono);
-		font-size: 0.9em;
-		opacity: 0.85;
-		color: var(--color-text-light);
-	}
-
-	/* Several talks at one point: a small ledger, year then title. */
-	:global(.talks-map-popup .map-popup-shared) {
-		padding: var(--space-2) var(--space-3);
-		font-size: var(--font-size-sm);
-		line-height: var(--line-height-normal);
-	}
-
-	:global(.talks-map-popup .map-popup-count) {
+	/* As tall as the cross beside it, so the first rule passes under both. */
+	:global(.map-popup-count) {
+		display: flex;
+		align-items: center;
+		flex: none;
+		min-height: var(--popup-cross);
 		margin: 0;
-		padding-right: var(--space-6);
-		padding-bottom: var(--space-2);
+		padding-inline-end: calc(var(--popup-cross) - var(--space-3));
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-xs);
 		color: var(--color-text-light);
 	}
 
-	:global(.talks-map-popup .map-popup-shared ul) {
+	:global(.map-popup-talks ul) {
 		list-style: none;
+		min-height: 0;
 		margin: 0;
 		padding: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 
-	:global(.talks-map-popup .map-popup-shared li) {
+	:global(.map-popup-talks li) {
 		margin: 0;
+	}
+
+	:global(.map-popup-count + ul > li) {
 		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
-	:global(.talks-map-popup .map-popup-shared .map-popup-link) {
+	:global(.map-popup-link) {
 		display: grid;
 		grid-template-columns: 4ch 1fr;
-		gap: var(--space-3);
+		column-gap: var(--space-3);
+		align-items: baseline;
 		padding: var(--space-2) 0;
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	/* A talk alone has no line above it: its title keeps clear of the cross. */
+	:global(.map-popup-talks > ul:first-child .map-popup-link) {
+		padding-inline-end: calc(var(--popup-cross) - var(--space-3));
+	}
+
+	:global(.map-popup-link strong) {
+		font-weight: var(--font-weight-medium);
+		color: var(--color-primary);
+		text-wrap: pretty;
+	}
+
+	:global(.map-popup-link:hover strong) {
+		text-decoration: underline;
+	}
+
+	:global(.map-popup-year) {
+		font-family: var(--font-family-mono);
+		font-size: var(--font-size-xs);
+		font-variant-numeric: tabular-nums;
+		color: var(--color-text-light);
+	}
+
+	/* Set whole under the title: most are posters, which a strip would cut. */
+	:global(.map-popup-link .map-popup-image) {
+		grid-column: 2;
+		width: auto;
+		max-width: 100%;
+		max-height: var(--space-32);
+		margin-top: var(--space-2);
+		border: var(--border-width-thin) solid var(--color-border);
+	}
+
+	@media (--touch) {
+		:global(.map-popup-link) {
+			min-height: var(--space-11);
+		}
 	}
 </style>

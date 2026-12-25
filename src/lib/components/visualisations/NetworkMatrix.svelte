@@ -476,6 +476,13 @@ ledger — ruled, gridded, set in the data voice.
 		margin: 0 auto;
 	}
 
+	/* In full screen it takes the screen's shorter side. On a phone held sideways
+	   that would be too small to read, so there it keeps to 40rem and scrolls. */
+	:global(.viz-plate:fullscreen) .matrix-svg {
+		width: max(min(100cqw, 100cqh), min(100cqw, 40rem));
+		max-width: none;
+	}
+
 	/* Instant state change — the register is print, not app. */
 	.matrix-cell--dim,
 	.matrix-label--dim {

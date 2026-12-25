@@ -1,6 +1,7 @@
 /**
  * Shared comparison form for the francophone corpus; never changes stored
- * labels. Case, diacritics and typographic apostrophes fold away, and the
+ * labels. Case, diacritics and typographic apostrophes fold away, every dash is
+ * read as the keyboard's hyphen, so "1970-2023" finds "1970–2023", and the
  * ligatures NFD leaves whole are spelled out (`œ` → `oe`, `æ` → `ae`, `ß` →
  * `ss`), so "oeuvre" finds "Œuvre". A German umlaut is not respelled: NFD
  * already folds `ö` to `o`, and respelling it `oe` would stop "Schonfeld"
@@ -11,6 +12,7 @@ export function normalizeSearchText(value: string): string {
 		.normalize('NFD')
 		.replace(/\p{M}/gu, '')
 		.replace(/[‘’ʼ′]/g, "'")
+		.replace(/[\u2010-\u2015\u2212]/g, '-')
 		.toLowerCase()
 		.replace(/œ/g, 'oe')
 		.replace(/æ/g, 'ae')

@@ -110,6 +110,34 @@ test('a section chosen from the CV contents takes keyboard focus', async ({ page
 	await expect(page.locator('#cv-awards h3').first()).toBeFocused();
 });
 
+test('the CV’s contents tab covers no date, and no line of the footer', async ({ page }) => {
+	await page.goto('/cv');
+	await ready(page);
+	const tab = page.getByRole('button', { name: 'Table of contents' });
+	const date = page.locator('#cv-content .cv-entry-year').first();
+	for (const width of [1440, 1280, 1024, 768, 390]) {
+		await page.setViewportSize({ width, height: 720 });
+		await page.evaluate(() => window.scrollTo(0, 2000));
+		await expect(tab).toBeInViewport({ ratio: 1 });
+		const at = (await tab.boundingBox())!;
+		// The text, not its box, which on a phone is as wide as the line.
+		const dates = await date.evaluate((el) => {
+			const text = document.createRange();
+			text.selectNodeContents(el);
+			const { left, right } = text.getBoundingClientRect();
+			return { left, right };
+		});
+		expect(
+			at.x + at.width <= dates.left || at.x >= dates.right,
+			`${width}px: clear of the dates`
+		).toBe(true);
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		const end = (await tab.boundingBox())!;
+		const footer = (await page.locator('.site-footer').boundingBox())!;
+		expect(end.y + end.height, `${width}px: above the footer`).toBeLessThanOrEqual(footer.y);
+	}
+});
+
 test('clearing the years keeps keyboard focus in the filters', async ({ page }) => {
 	await page.goto('/publications?year_min=2020&year_max=2022');
 	await ready(page);
@@ -193,6 +221,69 @@ test('leaving a chart mark for blank paper clears its tooltip', async ({ page, i
 	await expect(tooltip).toHaveCount(0);
 });
 
+test('a citation opens a whole card, clear of the masthead', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/research/dh-ai-african-studies');
+	await ready(page);
+	const card = page.locator('.preview-card.positioned');
+	for (const citation of await page.locator('.item-reference a').all()) {
+		await citation.evaluate((el) => {
+			// The middle of the window, where the room above and below is least.
+			window.scrollBy({
+				top: el.getBoundingClientRect().top - innerHeight / 2,
+				behavior: 'instant'
+			});
+		});
+		await citation.hover();
+		// Its last line is in view, so nothing of the card is left to scroll to.
+		await expect(card.getByText('View full details')).toBeInViewport({ ratio: 1 });
+		const clearance = await card.evaluate((el) => {
+			const masthead = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+			return el.getBoundingClientRect().top - Math.max(0, masthead);
+		});
+		expect(clearance, 'the card starts below the masthead').toBeGreaterThanOrEqual(0);
+		await page.keyboard.press('Escape');
+		await page.mouse.move(2, 400);
+		await expect(card).toHaveCount(0);
+	}
+});
+
+test('a timeline record opens without its tooltip', async ({ page }) => {
+	await page.goto('/cv/timeline');
+	await ready(page);
+	const mark = page.locator('.mark[data-mark="25"]');
+	await mark.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('tooltip')).toBeVisible();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.detail-card')).toBeVisible();
+	await expect(page.getByRole('tooltip')).toHaveCount(0);
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('tooltip')).toBeVisible();
+});
+
+test('the last line of the footer is clear of the back-to-top button', async ({ page }) => {
+	await page.goto('/teaching');
+	await ready(page);
+	for (const width of [1366, 1280, 1024, 390, 320]) {
+		await page.setViewportSize({ width, height: 700 });
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		const button = page.getByRole('button', { name: 'Back to top' });
+		await expect(button).toBeVisible();
+		const top = (await button.boundingBox())!;
+		for (const link of await page.locator('footer a').all()) {
+			const box = (await link.boundingBox())!;
+			const apart =
+				box.x + box.width <= top.x ||
+				box.x >= top.x + top.width ||
+				box.y + box.height <= top.y ||
+				box.y >= top.y + top.height;
+			expect(apart, `${width}px: ${await link.innerText()}`).toBe(true);
+		}
+	}
+});
+
 test('the credits of a talk’s map say they open in a new tab', async ({ page }) => {
 	const credit = '<a href="https://example.org/" target="_blank">Example Basemap</a>';
 	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
@@ -216,9 +307,10 @@ test('the credits of a talk’s map say they open in a new tab', async ({ page }
 	await ready(page);
 	const map = page.locator('.comm-map');
 	await map.scrollIntoViewIfNeeded();
-	await expect(map.getByRole('link', { name: 'Example Basemap (opens in new tab)' })).toBeVisible({
-		timeout: 15_000
-	});
+	const credits = map.getByRole('link', { name: 'Example Basemap (opens in new tab)' });
+	await expect(credits).toBeVisible({ timeout: 15_000 });
+	// The map is as tall as its plate, which would otherwise cut off its foot.
+	await expect(credits).toBeInViewport({ ratio: 1 });
 });
 
 test('a country’s map popup opens every talk it counts', async ({ page }) => {

@@ -133,7 +133,7 @@ carry a unique one.
 		text-transform: uppercase;
 		color: var(--color-text-light);
 		margin-inline-start: var(--space-sm);
-		vertical-align: middle;
+		white-space: nowrap;
 	}
 
 	/* A long count ("9 countries, 38 publications") set nowrap beside a display

@@ -48,8 +48,9 @@ export interface FrequencyDatum {
  * string, an array (multi-valued fields like tags/languages), or nullish to skip
  * the item. Keys are trimmed; empty keys are ignored.
  *
- * Results are sorted by count descending by default, or by key ascending
- * (numeric-aware, e.g. for a year axis) when `sort: 'key-asc'` is passed.
+ * Results are sorted by count descending by default, equal counts by name, or by
+ * key ascending (numeric-aware, e.g. for a year axis) when `sort: 'key-asc'` is
+ * passed.
  *
  * Replaces the hand-rolled `Record<string, number>` build-then-sort loop that
  * was duplicated across both viz pages (cited authors, languages, tags,
@@ -76,7 +77,7 @@ export function tallyBy<T>(
 	const entries = Object.entries(counts).map(([key, count]) => ({ key, count }));
 	return options.sort === 'key-asc'
 		? entries.sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }))
-		: entries.sort((a, b) => b.count - a.count);
+		: entries.sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, 'en'));
 }
 
 /**

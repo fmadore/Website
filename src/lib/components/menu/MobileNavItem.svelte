@@ -170,7 +170,7 @@
 		align-items: center;
 		/* 44px — this list is only ever rendered inside the touch panel. */
 		min-height: var(--space-11);
-		padding: var(--space-2) 0 var(--space-2) var(--space-4);
+		padding: var(--space-3) 0 var(--space-3) var(--space-4);
 		color: var(--color-text-light);
 		text-decoration: none;
 		font-family: var(--font-family-display);
@@ -191,13 +191,13 @@
 		font-size: var(--font-size-2xs);
 	}
 
-	/* Hanging index tick — a short accent rule at the indent, on hover/current. */
+	/* Hanging index tick — a short accent rule at the indent, on hover/current.
+	 * It keeps to the first line of a title that takes two. */
 	.mobile-dropdown-link::before {
 		content: '';
 		position: absolute;
 		left: 0;
-		top: 50%;
-		transform: translateY(-50%);
+		top: calc(var(--space-3) + var(--line-height-snug) * 0.5em);
 		width: var(--space-2);
 		height: var(--rule-hairline);
 		background-color: var(--color-border);

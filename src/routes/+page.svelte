@@ -3,7 +3,6 @@
 	import ContentBody from '#lib/components/common/ContentBody.svelte';
 	import ActivityFeed from '#lib/components/home/ActivityFeed.svelte';
 	import OutputRecordChart from '#lib/components/home/OutputRecordChart.svelte';
-	import Button from '#lib/components/atoms/Button.svelte';
 	import SEO from '#lib/SEO.svelte';
 	import { onMount } from 'svelte';
 	import { asset, resolve } from '$app/paths';
@@ -11,6 +10,7 @@
 	import { assetHref } from '#lib/utils/paths.ts';
 	import { buildSrcset, imageDimensions } from '#lib/utils/imageVariants.ts';
 	import { formatDayMonth } from '#lib/utils/homeDigest.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -77,8 +77,7 @@
 			{/if}
 			{#if card.stores.length > 0}
 				<p class="dh-meta">
-					{#each card.stores as store, i (store.url)}
-						{#if i > 0}<span aria-hidden="true">·</span>{/if}
+					{#each card.stores as store (store.url)}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
 						<a class="dh-store" href={store.url} target="_blank" rel="noopener noreferrer">
 							{#if store.icon}
@@ -126,7 +125,9 @@
 				<div class="now-row now-row--next">
 					<dt>Next talk</dt>
 					<dd>
-						<a href={resolve('/communications/[id]', { id: nextTalk.id })}>{nextTalk.title}</a>
+						<a href={resolve('/communications/[id]', { id: nextTalk.id })}>
+							{typesetQuotes(nextTalk.title)}
+						</a>
 					</dd>
 					<dd class="now-when">
 						<time datetime={nextTalk.dateISO}>{formatDayMonth(nextTalk.dateISO)}</time>
@@ -257,7 +258,7 @@
 								decoding="async"
 							/>
 							<span class="cover-year">{book.year}{book.edited ? ' · Co-edited' : ''}</span>
-							<span class="cover-title">{book.title}</span>
+							<span class="cover-title">{typesetQuotes(book.title)}</span>
 						</a>
 					</li>
 				{/each}
@@ -273,18 +274,18 @@
 						<a class="ledger-row writing-row" href={resolve('/publications/[id]', { id: work.id })}>
 							<span class="ledger-key">{work.when}</span>
 							<span class="ledger-content">
-								<span class="writing-title">{work.title}</span>
-								{#if work.venue}<span class="writing-venue">{work.venue}</span>{/if}
+								<span class="writing-title">{typesetQuotes(work.title)}</span>
+								{#if work.venue}
+									<span class="writing-venue">{typesetQuotes(work.venue)}</span>
+								{/if}
 							</span>
 						</a>
 					</li>
 				{/each}
 			</ol>
-			<p class="home-cta">
-				<Button href={resolve('/publications')} variant="outline-secondary" size="base">
-					View all {data.record.publications} publications <span aria-hidden="true">→</span>
-				</Button>
-			</p>
+			<a class="ledger-action ledger-action--standalone" href={resolve('/publications')}>
+				View all {data.record.publications} publications<span aria-hidden="true">&nbsp;→</span>
+			</a>
 		</section>
 
 		<section class="section home-col" aria-labelledby="home-dh">
@@ -301,11 +302,9 @@
 					{@render dhCard(card)}
 				{/each}
 			</ul>
-			<p class="home-cta">
-				<Button href={resolve('/digital-humanities')} variant="outline-secondary" size="base">
-					View all projects and apps <span aria-hidden="true">→</span>
-				</Button>
-			</p>
+			<a class="ledger-action ledger-action--standalone" href={resolve('/digital-humanities')}>
+				View all projects and apps<span aria-hidden="true">&nbsp;→</span>
+			</a>
 		</section>
 	</div>
 
@@ -317,7 +316,7 @@
 <style>
 	/* The width and gutter are the page rail's (the One Rail Rule). */
 	.home-shell {
-		padding-block: var(--space-xl) var(--space-3xl);
+		padding-block: var(--space-xl);
 	}
 
 	/* ---- Lede ---------------------------------------------------------- */
@@ -622,10 +621,6 @@
 		color: var(--color-text-soft);
 	}
 
-	.home-cta {
-		margin: var(--space-lg) 0 0;
-	}
-
 	.dh-group {
 		margin: 0 0 var(--space-md);
 		padding-bottom: var(--space-2xs);
@@ -729,7 +724,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0 var(--space-sm);
+		gap: 0 var(--space-md);
 		margin: var(--space-2xs) 0 0;
 	}
 

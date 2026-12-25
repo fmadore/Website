@@ -37,6 +37,29 @@
 	padding: var(--space-md) 0;
 }
 
+/* A row opens on one line: the kind label sets its baseline, and the year and
+ * the first action stand on it. Their boxes are taller than the label's (a touch
+ * target is 44px), so a negative margin keeps them from pushing it down; where
+ * they stand is the baseline's doing, not the margin's. The lead's year is a
+ * headline and hangs from the top of the label instead. */
+@media (--sm) {
+	.bib-body,
+	.bib-year,
+	.bib-actions {
+		align-self: baseline;
+	}
+
+	.bib-year,
+	.bib-actions {
+		margin-top: calc(-1 * var(--space-11));
+	}
+
+	.bib-row--featured .bib-year {
+		align-self: start;
+		margin-top: 0;
+	}
+}
+
 /* Explicit placement so the columns never collide. Every row reserves the same
  * four tracks — year | cover | body | actions — so titles stay aligned down the
  * list even when an entry has no cover. (A prior version placed the actions with
@@ -51,7 +74,6 @@
 	letter-spacing: var(--tracking-figures);
 	color: var(--color-text-light);
 	line-height: 1.5;
-	padding-top: 0.15em;
 	white-space: nowrap;
 }
 
@@ -68,7 +90,6 @@
 	font-weight: 750;
 	color: var(--color-text-emphasis);
 	line-height: 1;
-	padding-top: 0;
 	white-space: nowrap;
 }
 
@@ -92,6 +113,14 @@
 	height: auto;
 	aspect-ratio: var(--bib-plate-aspect, 104 / 148);
 	object-fit: cover;
+}
+
+/* A wordmark, a poster or a title card is not a photograph: cut to the list's
+ * shape it reads "he Digita", "OINT SU" or the middle of a title, so it is set
+ * whole on the plate's own ground. The row decides which images those are from
+ * the image manifest (`plateSetWhole` in imageVariants.ts). */
+.bib-plate--whole {
+	object-fit: contain;
 }
 
 .bib-body {
@@ -218,7 +247,10 @@
 
 /* Right-aligned mono action column — DOI / OPEN ACCESS / CITE (publications),
  * SLIDES / VIDEO / DETAILS (talks). Grid placement is set above; this block
- * owns only the visual styling. */
+ * owns only the visual styling. An action is the `.ledger-action` stamp of
+ * ink-signal.css: a line of mono type, never a box. A 1px box with a mono label
+ * is a facet on these pages, one row of chips above, and the first action used
+ * to wear one. */
 .bib-actions {
 	grid-column: 4;
 	grid-row: 1;
@@ -231,9 +263,13 @@
 }
 
 .bib-action {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-1);
+	/* A line of type, not a flex box: the mark, the word and the arrow share its
+	 * baseline. 24px tall, the WCAG 2.5.8 floor on every pointer: the mono caps
+	 * are 16px, and the actions passed only on the spacing exception until the
+	 * cite control reserved the width of its "Copied ✓" state and its box came to
+	 * abut the DOI link's, at which point axe flagged both. */
+	display: inline-block;
+	line-height: var(--space-6);
 	font-family: var(--font-family-mono);
 	font-size: var(--font-size-2xs);
 	font-weight: var(--font-weight-semibold);
@@ -242,12 +278,6 @@
 	color: var(--color-text-soft);
 	text-decoration: none;
 	white-space: nowrap;
-	/* WCAG 2.5.8 floor (24px) on every pointer. The mono caps are 16px tall,
-	 * and the actions passed only on the spacing exception — until the cite
-	 * control reserved the width of its "Copied ✓" state and its box came to
-	 * abut the DOI link's, at which point axe flagged both. Clearing 24px in
-	 * height settles it without relying on the interval between neighbours. */
-	min-height: var(--space-6);
 	transition: color var(--duration-fast) var(--ease-out);
 }
 
@@ -262,10 +292,6 @@
 		min-height: 44px;
 		padding-block: var(--space-2-5);
 	}
-
-	.bib-action--primary {
-		padding: var(--space-2-5) var(--space-2);
-	}
 }
 
 /* The scholarly-infrastructure mark (DOI, open access, publisher) before an
@@ -273,23 +299,21 @@
  * hover with the text. Sized a step above the mono caps so the mark reads at
  * 2xs. Height only — several of these glyphs are narrow (the open-access lock
  * is a 1:2 viewBox), and forcing a square box would pad them with dead space
- * that the flex gap then reads as a wider gap. */
+ * that then reads as a wider gap. It is set in the label's line, centred on its
+ * capitals, and brings its own space. */
 .bib-action-icon {
 	width: auto;
 	height: 1.25em;
-	flex-shrink: 0;
+	vertical-align: -0.27em;
+	margin-inline-end: var(--space-1);
 }
 
-/* The primary action (open-access / DOI / slides) carries a hairline box to
- * read as the lead affordance, the way the mockup frames it. */
+/* The primary action (open access, DOI, slides) leads on ink alone. */
 .bib-action--primary {
-	padding: var(--space-1) var(--space-2);
-	border: var(--border-width-thin) solid var(--color-border-dark);
 	color: var(--color-text-emphasis);
 }
 
 .bib-action--primary:hover {
-	border-color: var(--color-accent);
 	color: var(--color-accent);
 }
 
@@ -368,12 +392,10 @@
 	}
 
 	/* The key is a label line over the record, not a column beside it, so it
-	 * takes the full measure and gives up the optical nudge that aligned it with
-	 * the body's first line. */
+	 * takes the full measure. */
 	.bib-year {
 		grid-column: 1 / -1;
 		grid-row: auto;
-		padding-top: 0;
 	}
 
 	/* A row the list prints no key on prints no line either. The markup already
@@ -392,6 +414,23 @@
 	.bib-body {
 		grid-column: 2;
 		grid-row: auto;
+	}
+
+	/* The shelf keeps titles aligned down a wide list. On a phone it would be a
+	 * quarter of the measure left blank beside every entry with no cover, so
+	 * those entries take the full width. */
+	.bib-row--no-plate,
+	.bib-row--no-plate.bib-row--featured {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.bib-row--no-plate .bib-plate-col {
+		display: none;
+	}
+
+	.bib-row--no-plate .bib-body,
+	.bib-row--no-plate .bib-actions {
+		grid-column: 1;
 	}
 
 	.bib-actions {

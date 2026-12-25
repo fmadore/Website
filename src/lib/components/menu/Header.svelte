@@ -269,7 +269,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: var(--space-4);
+		gap: var(--space-2);
 		padding: var(--space-3) 0;
 		position: relative;
 		min-height: var(--space-14);
@@ -288,7 +288,7 @@
 	.header-logo :global(.site-title) {
 		font-family: var(--font-family-display);
 		font-variation-settings: var(--font-variation-wordmark);
-		font-size: clamp(1.15rem, 0.95rem + 0.9vw, 1.6rem);
+		font-size: var(--font-size-wordmark);
 		font-weight: 830;
 		letter-spacing: var(--tracking-display-sm);
 		text-transform: uppercase;
@@ -330,7 +330,16 @@
 	.mobile-controls {
 		display: flex;
 		align-items: center;
+	}
+
+	.header-tools {
 		gap: var(--space-2);
+	}
+
+	/* The two boxes bring their own air, and the menu's three lines, 8px inside
+	 * theirs, end where every rule on the page ends. */
+	.mobile-controls {
+		margin-right: calc(-1 * var(--space-2));
 	}
 
 	@media (--sm) {

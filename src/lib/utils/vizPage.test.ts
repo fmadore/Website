@@ -23,6 +23,10 @@ describe('countOf', () => {
 		expect(countOf(9, 'country', 'countries')).toBe('9 countries');
 		expect(countOf(0, 'talk')).toBe('');
 	});
+
+	it('groups thousands', () => {
+		expect(countOf(2112, 'page')).toBe('2,112 pages');
+	});
 });
 
 describe('typeLabeller', () => {

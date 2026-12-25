@@ -1,6 +1,6 @@
 import { relatedItems } from '#lib/server/relatedItems.ts';
 import { researchProjectPath } from '#lib/data/research/index.ts';
-import { allCommunications } from '#lib/data/communications/index.ts';
+import { allCommunications, communicationsByDate } from '#lib/data/communications/index.ts';
 import { allPeople } from '#lib/data/people/index.ts';
 import { buildCommunicationJsonLd } from '#lib/utils/entityJsonLd.ts';
 import { loadEntityDetail } from '#lib/utils/entityPageLoader.ts';
@@ -24,7 +24,7 @@ export const load: PageServerLoad = ({ params }) => {
 		communication,
 		jsonLdString,
 		// Each card sets `lang` on a non-English title (WCAG 3.1.2).
-		relatedInProject: relatedItems(allCommunications, communication).map((item) => ({
+		relatedInProject: relatedItems(communicationsByDate, communication).map((item) => ({
 			...item,
 			titleLang: titleLangAttr(allCommunications.find((comm) => comm.id === item.id)?.language)
 		})),

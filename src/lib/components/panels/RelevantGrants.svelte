@@ -22,7 +22,7 @@ column, its amount in the meta column.
 		<div class="section-head">
 			<h2 id="project-funding" class="section-title">Funding</h2>
 		</div>
-		<ul class="ledger ledger--ruled grants">
+		<ul class="ledger ledger--ruled ledger--works grants">
 			{#each grants as grant (grant.id)}
 				<li class="ledger-row ledger-row--meta">
 					<span class="ledger-key">
@@ -32,7 +32,7 @@ column, its amount in the meta column.
 						{/if}
 					</span>
 					<span class="ledger-content">
-						<span class="ledger-title grant-title">{typesetQuotes(grant.title)}</span>
+						<span class="ledger-title">{typesetQuotes(grant.title)}</span>
 						<span class="grant-line">
 							{typesetQuotes(grant.funder)}{grant.coApplicants
 								? `, with ${typesetQuotes(grant.coApplicants)}`
@@ -52,8 +52,9 @@ column, its amount in the meta column.
 {/if}
 
 <style>
+	/* The key column of the publications and talks below it. */
 	.grants {
-		--ledger-key-w: 10.5rem;
+		--ledger-key-w: 11.5rem;
 		--ledger-meta-w: 6rem;
 		list-style: none;
 		margin: 0;
@@ -61,10 +62,6 @@ column, its amount in the meta column.
 	}
 
 	/* One step under the ledger's reading size, like the related work below it. */
-	.grant-title {
-		font-size: var(--font-size-lg);
-	}
-
 	.grant-line {
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-base);

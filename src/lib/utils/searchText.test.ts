@@ -53,6 +53,14 @@ it('keeps accent and apostrophe folding inside a phrase', () => {
 	expect(haystackMatches('anything', [])).toBe(true);
 });
 
+it('reads every dash as the hyphen a keyboard types', () => {
+	expect(matchesSearchTerms(['Togo and Benin, 1970–2023'], '1970-2023')).toBe(true);
+	expect(matchesSearchTerms(['Togo and Benin, 1970-2023'], '1970–2023')).toBe(true);
+	expect(matchesSearchTerms(['Interview\u00a0– Soundscapes'], '"interview - soundscapes"')).toBe(
+		true
+	);
+});
+
 it('spells out the ligatures NFD leaves whole, and leaves umlauts to NFD', () => {
 	expect(normalizeSearchText('Œuvre Cæsar Straße')).toBe('oeuvre caesar strasse');
 	expect(matchesSearchTerms(['Une œuvre'], 'oeuvre')).toBe(true);

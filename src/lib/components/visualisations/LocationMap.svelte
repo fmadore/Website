@@ -28,6 +28,7 @@ shown as markers while preserving the reader's country-shading preference.
 	import { prefersReducedMotion } from '#lib/utils/motion.ts';
 	import { useMapLibre } from '#lib/utils/useMapLibre.svelte.ts';
 	import { createContainedPopup } from '#lib/utils/mapPopups.ts';
+	import { mapFitPadding, minZoomFor } from '#lib/utils/mapPoints.ts';
 	import {
 		collaboratorPopupContent,
 		countryPopupContent,
@@ -235,7 +236,7 @@ shown as markers while preserving the reader's country-shading preference.
 		}
 		if (bounds.isEmpty()) return;
 		activeMap.fitBounds(bounds, {
-			padding: 60,
+			padding: mapFitPadding(bounds),
 			maxZoom: 5,
 			duration: prefersReducedMotion() ? 0 : 1200,
 			curve: 1.4
@@ -434,7 +435,7 @@ shown as markers while preserving the reader's country-shading preference.
 		getMapOptions: () => ({
 			center: [10, 30],
 			zoom: initialZoom,
-			minZoom: 1,
+			minZoom: minZoomFor(mapContainer.clientWidth),
 			attributionControl: false
 		}),
 		isDark: () => darkModeDetected,
@@ -463,10 +464,14 @@ shown as markers while preserving the reader's country-shading preference.
 <div class="map-wrapper">
 	{#if data.length > 0 && !failed && !precisePoints}
 		<div class="map-mode-panel">
-			<div class="map-mode-toggle" role="group" aria-label="Map display mode">
+			<div
+				class="chip-row chip-row--joined map-mode-toggle"
+				role="group"
+				aria-label="Map display mode"
+			>
 				<button
 					type="button"
-					class={{ active: viewMode === 'markers' }}
+					class={['chip', { 'chip--selected': viewMode === 'markers' }]}
 					aria-pressed={viewMode === 'markers'}
 					onclick={() => selectViewMode('markers')}
 				>
@@ -474,7 +479,7 @@ shown as markers while preserving the reader's country-shading preference.
 				</button>
 				<button
 					type="button"
-					class={{ active: viewMode === 'choropleth' }}
+					class={['chip', { 'chip--selected': viewMode === 'choropleth' }]}
 					aria-pressed={viewMode === 'choropleth'}
 					onclick={() => selectViewMode('choropleth')}
 				>
@@ -554,6 +559,9 @@ shown as markers while preserving the reader's country-shading preference.
 		display: flex;
 		flex-direction: column;
 		position: relative;
+		/* One stack for the map, its buttons and the mode panel, so an open popup
+		 * lies over all of them. */
+		isolation: isolate;
 	}
 
 	.map-container {
@@ -563,8 +571,6 @@ shown as markers while preserving the reader's country-shading preference.
 		position: relative;
 		border-radius: 0;
 		overflow: hidden;
-		z-index: 1;
-		isolation: isolate;
 	}
 
 	.map-mode-panel {
@@ -577,58 +583,13 @@ shown as markers while preserving the reader's country-shading preference.
 		font-size: var(--font-size-xs);
 	}
 
-	.map-mode-toggle {
-		display: inline-flex;
+	/* The joined chips of the dataset switch above the plate: one way of saying
+	 * "current" per plate. Over a map they need a ground of their own. */
+	.map-mode-toggle .chip:not(.chip--selected) {
 		background: var(--color-surface-elevated);
-		border: var(--border-width-thin) solid var(--color-border);
 	}
 
-	.map-mode-toggle button {
-		min-height: 2rem;
-		padding: var(--space-2xs) var(--space-sm);
-		border: 0;
-		border-inline-end: var(--border-width-thin) solid var(--color-border);
-		background: transparent;
-		color: var(--color-text-muted);
-		font: inherit;
-		line-height: 1;
-		cursor: pointer;
-	}
-
-	.map-mode-toggle button:last-child {
-		border-inline-end: 0;
-	}
-
-	@media (--touch) {
-		.map-mode-toggle button {
-			min-height: var(--space-11);
-		}
-	}
-
-	.map-mode-toggle button:hover {
-		color: var(--color-text);
-		background: var(--color-surface-alt);
-	}
-
-	/* The selected-chip idiom, as on the dataset toggle above the plate: one
-	 * way of saying "current" per plate, and pine is not it (DESIGN.md). */
-	.map-mode-toggle button.active {
-		background: var(--color-primary);
-		color: var(--color-surface);
-	}
-
-	/* `--color-focus` is not a token in this system — the ring resolved to
-	 * `currentColor`'s initial and never rendered on either control. The token is
-	 * `--color-border-focus`, and the width is the medium border token, as on
-	 * every other focus ring on the site. */
-	.map-mode-toggle button:focus-visible,
-	.map-mode-status button:focus-visible {
-		outline: var(--focus-outline);
-		outline-offset: var(--focus-outline-offset);
-		position: relative;
-		z-index: 1;
-	}
-
+	.map-mode-status button:focus-visible,
 	.map-mode-region:focus-visible {
 		outline: var(--focus-outline);
 		outline-offset: var(--focus-outline-offset);
@@ -753,8 +714,10 @@ shown as markers while preserving the reader's country-shading preference.
 			stroke var(--duration-fast) var(--ease-out);
 	}
 
-	:global(.location-marker:hover) {
-		z-index: var(--z-dropdown) !important;
+	/* Over its neighbours, under the map's buttons and an open popup. */
+	:global(.location-marker:hover),
+	:global(.location-marker:focus-visible) {
+		z-index: 1;
 	}
 
 	:global(.location-marker:hover circle),
@@ -763,30 +726,25 @@ shown as markers while preserving the reader's country-shading preference.
 		stroke: var(--color-primary);
 	}
 
-	/* The popup's card and tip are the shared `map-chrome.css`. */
+	/* The popup's card, tip and cross are the shared `map-chrome.css`. */
 	:global(.location-map-popup .maplibregl-popup-content) {
 		padding: var(--space-sm) var(--space-md);
-	}
-
-	:global(.location-map-popup .maplibregl-popup-close-button) {
-		color: var(--color-text-muted);
-		font-size: var(--font-size-lg);
-		padding: var(--space-1) var(--space-2);
-		right: 2px;
-		top: 2px;
-	}
-
-	:global(.location-map-popup .maplibregl-popup-close-button:hover) {
-		color: var(--color-text);
-		background-color: transparent;
 	}
 
 	/* MapLibre sets Helvetica on the whole map; the popup is the page's own
 	   voices: Archivo head, Newsreader text, mono counts. */
 	:global(.location-popup) {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-sm);
 		color: var(--color-text);
+	}
+
+	:global(.location-popup > strong),
+	:global(.location-popup > .item-count) {
+		padding-inline-end: calc(var(--popup-cross) - var(--space-md));
 	}
 
 	:global(.location-popup strong) {
@@ -808,24 +766,17 @@ shown as markers while preserving the reader's country-shading preference.
 	:global(.location-popup .item-list) {
 		list-style: none;
 		padding: 0;
-		margin: var(--space-xs) 0 0 0;
-		max-height: 200px;
+		margin: 0;
+		min-height: 0;
+		max-height: 15rem;
 		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-md);
-	}
-
-	/* A rule between entries, so it takes the rule pair rather than the box-edge
-	 * pair it was drawn in (as a raw 1px, at that). */
-	:global(.location-popup .item-list li) {
-		padding: var(--space-2xs) 0;
-		border-bottom: var(--rule-hairline) solid var(--color-hairline);
+		overscroll-behavior: contain;
 		font-size: var(--font-size-xs);
 	}
 
-	:global(.location-popup .item-list li:last-child) {
-		border-bottom: none;
+	:global(.location-popup .item-list > li) {
+		padding: var(--space-2) 0;
+		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
 	:global(.location-popup .item-link) {
@@ -846,12 +797,26 @@ shown as markers while preserving the reader's country-shading preference.
 	:global(.location-popup .item-title) {
 		display: block;
 		color: inherit;
+		text-wrap: pretty;
 	}
 
 	:global(.location-popup .item-subtitle) {
-		color: var(--color-text-muted);
+		color: var(--color-text-light);
 		font-style: italic;
-		font-size: var(--font-size-xs);
+	}
+
+	/* A publisher or venue and its count, as the facets set theirs. */
+	:global(.location-popup .item-group) {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--space-3);
+	}
+
+	:global(.location-popup .item-group-count) {
+		color: var(--color-text-light);
+		font-family: var(--font-family-mono);
+		font-variant-numeric: tabular-nums;
 	}
 
 	:global(.location-popup .collaborator-name) {
@@ -867,23 +832,15 @@ shown as markers while preserving the reader's country-shading preference.
 		color: var(--color-text);
 	}
 
-	:global(.location-popup .subtitle-group) {
-		margin-bottom: var(--space-xs);
-	}
-
 	:global(.location-popup .item-sublist) {
 		list-style: none;
 		padding-left: var(--space-sm);
-		margin: var(--space-2xs) 0 0 0;
+		margin: var(--space-1) 0 0;
 	}
 
 	:global(.location-popup .item-sublist li) {
-		border-bottom: none;
-		padding: var(--space-2xs) 0;
-	}
-
-	:global(.location-popup .item-sublist .item-link) {
-		font-size: var(--font-size-xs);
+		margin: 0;
+		padding: var(--space-1) 0;
 	}
 
 	:global(.location-popup .more-items > summary) {
@@ -909,6 +866,19 @@ shown as markers while preserving the reader's country-shading preference.
 		margin-top: 0;
 	}
 
+	@media (--touch) {
+		:global(.location-popup .item-link) {
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			min-height: var(--space-11);
+		}
+
+		:global(.location-popup .more-items > summary) {
+			padding-block: var(--space-3);
+		}
+	}
+
 	@media (--sm-down) {
 		.map-container {
 			min-height: 300px;
@@ -924,8 +894,8 @@ shown as markers while preserving the reader's country-shading preference.
 			text-align: end;
 		}
 
-		.map-mode-toggle button {
-			padding-inline: var(--space-xs);
+		.map-mode-toggle {
+			justify-content: flex-end;
 		}
 
 		.choropleth-legend {

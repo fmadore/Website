@@ -47,7 +47,6 @@ import type { DigitalHumanitiesSummary } from '#lib/types/digitalHumanities.ts';
 import type { CvPublication } from '#lib/types/publication.ts';
 import { BUILT_AT } from '#lib/utils/buildDate.ts';
 import {
-	formatAffiliationPeriod,
 	formatCVAuthorList,
 	formatCVYearRange,
 	getCVDisplayYear,
@@ -688,10 +687,11 @@ function languages(): string {
 function affiliations(): string {
 	const rows = affiliationsByStartDate.map((aff) =>
 		entry(
-			formatAffiliationPeriod(aff.period),
+			formatCVYearRange(aff.period.start, aff.period.end),
 			`${text(aff.name)}${aff.abbreviation ? ` (${inline(aff.abbreviation)})` : ''}${aff.parentOrganization ? `, ${text(aff.parentOrganization)}` : ''}.`,
 			(aff.roles ?? []).map(
-				(role) => `${text(role.title)} (${inline(formatAffiliationPeriod(role.period))})`
+				(role) =>
+					`${text(role.title)} (${inline(formatCVYearRange(role.period.start, role.period.end))})`
 			)
 		)
 	);

@@ -229,18 +229,20 @@
 		border: 0;
 	}
 
-	/* The key beside the span: the swatch is the forthcoming bar in miniature. */
+	/* The key beside the span: the swatch is the forthcoming bar in miniature.
+	 * Set as running text, not as a flex row, which took its baseline from the
+	 * swatch and stood the word above the years beside it. */
 	.output-key {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2xs);
 		margin-left: var(--space-sm);
+		white-space: nowrap;
 	}
 
 	.output-key-swatch {
 		display: inline-block;
 		width: 0.625rem;
 		height: 0.75rem;
+		margin-right: var(--space-2xs);
+		vertical-align: -0.125rem;
 		border: var(--border-width-thin) solid var(--color-primary);
 	}
 

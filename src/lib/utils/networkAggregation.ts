@@ -123,13 +123,23 @@ export function selectGraph(
 	};
 }
 
+/** "University", "Université" and "Universität" as a citation shortens them. */
+export function abbreviateUniversity(name: string): string {
+	return name
+		.split(' ')
+		.map((word) => word.replace(/^Universit(?:y|é|ät)(?=$|[,;-])/u, 'Univ.'))
+		.join(' ');
+}
+
 /**
  * Shorten a label to at most `maxChars`, at a boundary a reader can trust.
  *
  * A comma-separated qualifier goes first ("University of Ibadan, Nigeria" →
- * "University of Ibadan…"), then whole words; a word is cut only when the
- * first one alone is too long. Cutting mid-word is how "Nigeria" came to read
- * "Niger…" on the institution network: a different country.
+ * "University of Ibadan…"), then the generic word, which is what a university's
+ * name opens on ("Univ. of Bayreuth", where a cut read "University of…" three
+ * times over on one map), then whole words; a word is cut only when nothing of
+ * the name would be left without it. Cutting mid-word is how "Nigeria" came to
+ * read "Niger…" on the institution network: a different country.
  */
 export function truncateLabel(full: string, maxChars: number): string {
 	if (full.length <= maxChars) return full;
@@ -144,11 +154,13 @@ export function truncateLabel(full: string, maxChars: number): string {
 		const head = trim(full.slice(0, comma));
 		if (head.length > 0 && head.length <= room) return `${head}…`;
 	}
-	// Otherwise the longest whole-word prefix.
+	const short = abbreviateUniversity(full);
+	if (short !== full) return truncateLabel(short, maxChars);
+	// Otherwise the longest whole-word prefix, unless it stops before the name.
 	const space = full.lastIndexOf(' ', room);
 	if (space > 0) {
 		const head = trim(full.slice(0, space));
-		if (head.length > 0) return `${head}…`;
+		if (head.length > 0 && !/^Univ\.( (of|de|du|des|zu))*$/.test(head)) return `${head}…`;
 	}
 	return `${full.slice(0, room)}…`;
 }

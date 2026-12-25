@@ -125,6 +125,59 @@ describe('typesetQuotes', () => {
 		);
 	});
 
+	it('keeps a double punctuation mark on the line of the word before it', () => {
+		expect(typesetQuotes('une voie d’avenir : quels usages ? Réponse !')).toBe(
+			'une voie d’avenir\u00A0: quels usages\u00A0? Réponse\u00A0!'
+		);
+		expect(typesetQuotes('Islam in Burkina Faso: A Digital Collection')).toBe(
+			'Islam in Burkina Faso: A Digital Collection'
+		);
+	});
+
+	it('keeps the thousands of a number together', () => {
+		expect(typesetQuotes('face à 30 000 sources, puis 1 000 000')).toBe(
+			'face à 30\u00A0000 sources, puis 1\u00A0000\u00A0000'
+		);
+		expect(typesetQuotes('in 2020 300 people came')).toBe('in 2020 300 people came');
+	});
+
+	it('keeps a day with its month, and leaves a year before one alone', () => {
+		expect(typesetQuotes('Luxembourg, 28 January 2027')).toBe('Luxembourg, 28\u00a0January 2027');
+		expect(typesetQuotes('Ouagadougou, 20 novembre 2015')).toBe(
+			'Ouagadougou, 20\u00a0novembre 2015'
+		);
+		expect(typesetQuotes('18–20 February 2026')).toBe('18–20\u00a0February 2026');
+		expect(typesetQuotes('In 2026 May was dry')).toBe('In 2026 May was dry');
+	});
+
+	it('sets a span of years with an en dash, and leaves other hyphens alone', () => {
+		expect(typesetQuotes('en Côte d’Ivoire et au Burkina Faso (1970-2017)')).toBe(
+			'en Côte d’Ivoire et au Burkina Faso (1970–2017)'
+		);
+		expect(typesetQuotes('New Directions in Research 2023-2025, Jahrbuch')).toBe(
+			'New Directions in Research 2023–2025, Jahrbuch'
+		);
+		expect(typesetQuotes('0000-0001-1234-2012, 978-2-7637-3041-4, 2026-06-30, COVID-19')).toBe(
+			'0000-0001-1234-2012, 978-2-7637-3041-4, 2026-06-30, COVID-19'
+		);
+	});
+
+	it('sets a hyphen between two spaces as a dash, and leaves a hanging one alone', () => {
+		expect(typesetQuotes('Shared World - People, Faiths, Ideas - Practices')).toBe(
+			'Shared World\u00a0– People, Faiths, Ideas\u00a0– Practices'
+		);
+		expect(typesetQuotes('pre- and post-colonial')).toBe('pre- and post-colonial');
+	});
+
+	it('keeps a dash on its own at the end of a line, and leaves an aside alone', () => {
+		expect(typesetQuotes('Interview (Bayreuth) – Soundscapes')).toBe(
+			'Interview (Bayreuth)\u00a0– Soundscapes'
+		);
+		expect(typesetQuotes('deux pays – l’Union et la Ligue – cherchent')).toBe(
+			'deux pays – l’Union et la Ligue – cherchent'
+		);
+	});
+
 	it('leaves text without marks untouched', () => {
 		expect(typesetQuotes('University of Bayreuth')).toBe('University of Bayreuth');
 	});
@@ -150,6 +203,12 @@ describe('typesetQuotesInHtml', () => {
 	it('leaves the quotes around attribute values alone', () => {
 		expect(typesetQuotesInHtml(`<a href="/x" title="y">it's</a>`)).toBe(
 			'<a href="/x" title="y">it’s</a>'
+		);
+	});
+
+	it('binds a mark that follows a tag', () => {
+		expect(typesetQuotesInHtml('<em>L’islam</em> : une histoire')).toBe(
+			'<em>L’islam</em>\u00A0: une histoire'
 		);
 	});
 

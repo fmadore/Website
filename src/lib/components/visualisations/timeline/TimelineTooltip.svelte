@@ -3,6 +3,7 @@
 	import { fade } from 'svelte/transition';
 	import { viewportTooltip } from '#lib/attachments/viewportTooltip.ts';
 	import { motionDuration } from '#lib/utils/motion.ts';
+	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import { type TimelineItem, getCategoryColor, getCategoryLabel } from '#lib/types/timeline.ts';
 
 	interface Props {
@@ -39,9 +40,9 @@
 		></span>
 		<span class="tooltip-category">{getCategoryLabel(item.category)}</span>
 	</div>
-	<div class="tooltip-title">{item.title}</div>
+	<div class="tooltip-title">{typesetQuotes(item.title)}</div>
 	{#if item.subtitle}
-		<div class="tooltip-subtitle">{item.subtitle}</div>
+		<div class="tooltip-subtitle">{typesetQuotes(item.subtitle)}</div>
 	{/if}
 	<div class="tooltip-date">{formatRange(item)}</div>
 </div>

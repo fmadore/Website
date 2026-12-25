@@ -93,6 +93,9 @@ reader checks before installing anything.
 		return link.label ? typesetQuotes(link.label) : 'Open project';
 	}
 
+	/** An address cut after each slash, where a long one may turn the line. */
+	const addressRuns = (link: ProjectLink) => typesetQuotes(projectLinkText(link)).split(/(?<=\/)/);
+
 	// What a reader checks before installing: where it runs, whether it is
 	// released, and under what licence.
 	const applicationRows = $derived.by((): MetaRow[] => {
@@ -145,7 +148,8 @@ reader checks before installing anything.
 					>
 						{#each group.links as link (link.url)}
 							<ExternalLink class="meta-link" href={link.url} glyph>
-								{typesetQuotes(projectLinkText(link))}
+								{#each addressRuns(link) as run, index (index)}{#if index > 0}<wbr
+										/>{/if}{run}{/each}
 							</ExternalLink>
 						{/each}
 					</dd>
