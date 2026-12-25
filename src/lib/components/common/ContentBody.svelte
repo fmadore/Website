@@ -3,18 +3,10 @@
 
 	let {
 		variant = 'default',
-		surface = 'none',
 		additionalClasses = '',
 		children
 	}: {
 		variant?: 'default' | 'compact' | 'wide';
-		/**
-		 * Default is 'none' — prose sits directly on the warm paper page
-		 * background, editorial-essay style. Callers that want a framed
-		 * card (e.g., a dense data panel, a CTA box) can opt in explicitly.
-		 * Rationale: content prose reads better on paper than card-in-card.
-		 */
-		surface?: 'surface-card' | 'surface-panel' | 'surface-medium' | 'surface-light' | 'none';
 		additionalClasses?: string;
 		children: Snippet;
 	} = $props();
@@ -29,9 +21,7 @@
 	};
 
 	const combinedClasses = $derived(
-		`${baseClasses} ${variantClasses[variant]} ${surface === 'none' ? '' : surface} ${additionalClasses}`
-			.replace(/\s+/g, ' ')
-			.trim()
+		`${baseClasses} ${variantClasses[variant]} ${additionalClasses}`.replace(/\s+/g, ' ').trim()
 	);
 </script>
 
@@ -262,5 +252,5 @@
 		}
 	}
 
-	/* Dark mode adjustments are handled automatically through CSS variables and the flat surface utilities */
+	/* Dark mode adjustments are handled automatically through CSS variables */
 </style>

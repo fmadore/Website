@@ -9,12 +9,11 @@
 		disabled?: boolean;
 		block?: boolean; // For btn-block
 		iconOnly?: boolean; // For icon-only buttons
-		surface?: boolean; // Render as a flat outlined surface control
 		/**
 		 * Drop the `.btn` skin entirely and render a bare control (`.btn-bare`:
 		 * hit behaviour + focus ring only). For controls that are buttons
 		 * semantically but must not look like one — transport controls, close
-		 * crosses, chips. `variant`/`size`/`surface` are ignored when set.
+		 * crosses, chips. `variant`/`size` are ignored when set.
 		 */
 		bare?: boolean;
 		loading?: boolean; // Loading state
@@ -35,7 +34,6 @@
 		disabled = false,
 		block = false,
 		iconOnly = false,
-		surface = false,
 		bare = false,
 		loading = false,
 		ariaLabel = undefined,
@@ -67,7 +65,6 @@
 					block ? 'btn-block' : '',
 					icon || loading ? 'btn-with-icon' : '',
 					iconOnly ? 'btn-icon-only' : '',
-					surface ? 'btn-surface surface-button' : '',
 					loading ? 'btn-loading' : '',
 					additionalClasses,
 					className

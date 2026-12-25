@@ -601,8 +601,7 @@
 				'label clears AA on both fills: 6.4:1 in daylight, and 4.79:1 on the bright midnight step ' +
 				'under film-ground text. Hover takes --color-danger-dark, a real deeper red in daylight ' +
 				'(9.3:1) and, in midnight, the bright red lifted a quarter toward the cream.'
-		},
-		{ variant: 'surface', note: 'The flat outlined control that replaced the retired glass skin.' }
+		}
 	];
 
 	const buttonSizes = [

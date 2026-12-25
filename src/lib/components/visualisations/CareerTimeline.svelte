@@ -11,10 +11,9 @@
 	/**
 	 * The narrowest the plate will ever draw: the hanging lane-key column plus a
 	 * readable plot floor plus the right margin. Below this the plate overflows
-	 * its route container and must be scrolled sideways, so the route reads the
-	 * figure from here rather than guessing a breakpoint for its scroll caption.
+	 * and must be scrolled sideways.
 	 */
-	export const TIMELINE_MIN_PLATE_WIDTH = margin.left + MIN_PLOT_WIDTH + margin.right;
+	const MIN_PLATE_WIDTH = margin.left + MIN_PLOT_WIDTH + margin.right;
 
 	/**
 	 * Characters per line in the lane key: the column is 124px and the label is
@@ -41,8 +40,9 @@
 	import { type TimelineItem, TIMELINE_CATEGORIES, getCategoryColor } from '#lib/types/timeline.ts';
 	import TimelineTooltip from './timeline/TimelineTooltip.svelte';
 	import TimelineDetailCard from './timeline/TimelineDetailCard.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
+	import { prefersReducedMotion } from '#lib/utils/motion.ts';
 	import {
 		BAR_HALF_HEIGHT,
 		DOT_RADIUS,
@@ -53,11 +53,10 @@
 
 	interface Props {
 		items?: TimelineItem[];
-		height?: number;
 		class?: string;
 	}
 
-	let { items = [], height = 0, class: className = '' }: Props = $props();
+	let { items = [], class: className = '' }: Props = $props();
 
 	// Get unique categories present in the data.
 	// $derived.by caches the filtered array; the previous $derived(() => fn)
@@ -69,10 +68,13 @@
 		return TIMELINE_CATEGORIES.filter((c) => uniqueCats.has(c.id));
 	});
 
-	// The single horizontal scroller lives on the route container; the plate
-	// sizes to the space it is given, with a readable floor.
+	// The plate sizes to the space it is given, with a readable floor. Below the
+	// floor it overflows and scrolls sideways inside its own scroller. Measured
+	// rather than guessed at a breakpoint: the caption must not promise a scroll
+	// on a viewport where the plate already fits.
 	let containerWidth = $state(0);
-	const chartWidth = $derived(Math.max(TIMELINE_MIN_PLATE_WIDTH, Math.floor(containerWidth)));
+	const chartWidth = $derived(Math.max(MIN_PLATE_WIDTH, Math.floor(containerWidth)));
+	const overflows = $derived(containerWidth > 0 && containerWidth < MIN_PLATE_WIDTH);
 	const chartHeight = $derived(
 		margin.top + Math.max(1, activeCategories.length) * LANE_HEIGHT + margin.bottom
 	);
@@ -83,8 +85,17 @@
 	// to the build's date — the geometry in the HTML — and redraws to the
 	// reader's today once mounted.
 	let now = $state(BUILT_AT);
+	let scrollerEl = $state<HTMLDivElement | null>(null);
 	onMount(() => {
 		now = new Date();
+		// Where the plate overflows, it opens on the recent years rather than on
+		// the empty stretch before the first record: the reader came for the
+		// present. Instant, not smooth (the register is print), and once, so a
+		// reader who scrolls back is never pulled forward again. The lane key is
+		// pinned, so the lanes stay named.
+		if (scrollerEl && scrollerEl.scrollWidth > scrollerEl.clientWidth) {
+			scrollerEl.scrollLeft = scrollerEl.scrollWidth;
+		}
 	});
 
 	// Calculate the year domain
@@ -262,13 +273,14 @@
 		return found === -1 ? received : found;
 	}
 
+	// The tooltip is placed in the scroller's content, so it follows the plate.
 	function showTooltip(e: PointerEvent, received: number) {
-		if (!containerEl) return;
-		const rect = containerEl.getBoundingClientRect();
+		if (!scrollerEl) return;
+		const rect = scrollerEl.getBoundingClientRect();
 		hoverIndex = markUnder(e, received);
 		tooltipOpen = true;
 		tooltipItem = marks[hoverIndex]?.item ?? null;
-		placeTooltip(e.clientX - rect.left, e.clientY - rect.top);
+		placeTooltip(e.clientX - rect.left + scrollerEl.scrollLeft, e.clientY - rect.top);
 	}
 
 	function showTooltipForMark(mark: Mark) {
@@ -283,20 +295,22 @@
 		tooltipItem = null;
 	}
 
-	function selectMark(index: number) {
+	async function selectMark(index: number) {
 		if (index < 0 || index >= marks.length) return;
 		selectedIndex = index;
 		// The roving tabindex follows the selection, so tabbing back into the
 		// plate returns to the record the card is showing.
 		focusIndex = index;
 
-		// Scroll detailed card into view on mobile. `scrollIntoView({ behavior:
-		// 'smooth' })` ignores `prefers-reduced-motion`; feature-detect and
-		// downgrade to instant scroll for users who opt out of motion.
+		// Bring the card into view on a phone, once it is drawn: the first record
+		// opened has no card yet. `scrollIntoView({ behavior: 'smooth' })` ignores
+		// `prefers-reduced-motion`, so readers who opt out get an instant scroll.
 		if (window.innerWidth < 768) {
-			const card = document.querySelector('.detail-card');
-			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-			card?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+			await tick();
+			containerEl?.querySelector('.detail-card')?.scrollIntoView({
+				behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+				block: 'nearest'
+			});
 		}
 	}
 
@@ -375,8 +389,12 @@
 		if (selectedIndex !== null) selectMark(selectedIndex + 1);
 	}
 
+	/** The Close button goes with the card: hand focus back to the record it showed. */
 	function closeDetailCard() {
+		if (selectedIndex === null) return;
+		const index = selectedIndex;
 		selectedIndex = null;
+		focusMark(index);
 	}
 </script>
 
@@ -384,202 +402,205 @@
 	bind:this={containerEl}
 	bind:clientWidth={containerWidth}
 	class="career-timeline {className}"
-	style:min-height={height ? `${height}px` : null}
 	role="group"
 	aria-label="Career timeline, one lane per category"
 >
-	<!-- Hover Tooltip -->
-	{#if tooltipOpen && tooltipItem}
-		<TimelineTooltip item={tooltipItem} x={tooltipX} y={tooltipY} />
-	{/if}
-
 	{#if items.length > 0}
 		<p class="sr-only">
 			{marks.length} records across {lanes.length} categories. Move between records with the arrow keys;
 			press Enter or Space to open one.
 		</p>
 
-		<!-- The plate row: the lane key is its own SVG, pinned to the left edge of
-		     the route's scroller, so the lanes stay named when the plate opens on
-		     the recent years (or is pushed sideways) on a narrow screen. The plot
-		     SVG underlaps it by the key's width, so the geometry is unchanged. -->
-		<div class="plate-row">
-			<svg
-				class="lane-keys"
-				width={margin.left}
-				height={chartHeight}
-				viewBox="0 0 {margin.left} {chartHeight}"
-				aria-hidden="true"
-			>
-				<rect class="lane-keys-ground" x="0" y="0" width={margin.left} height={chartHeight} />
-				<g transform="translate(0, {margin.top})">
-					<line x1="0" y1="0" x2={margin.left} y2="0" class="axis-line" />
-					{#each lanes as lane (lane.id)}
-						{const lineCount = $derived(lane.keyLines.length)}
-						{#if lane.index > 0}
-							<line class="lane-rule" x1="0" y1={lane.top} x2={margin.left} y2={lane.top} />
-						{/if}
-						{#each lane.keyLines as line, li (li)}
-							<text class="lane-label" x="0" y={lane.centre - 2 - (lineCount - 1 - li) * 12}>
-								{line}
-							</text>
-						{/each}
-						<text class="lane-count" x="0" y={lane.centre + 13}>
-							{lane.count} records
-						</text>
-					{/each}
-					<line class="lane-rule" x1="0" y1={innerHeight} x2={margin.left} y2={innerHeight} />
-					<line
-						class="key-rule"
-						x1={margin.left - 0.5}
-						y1="0"
-						x2={margin.left - 0.5}
-						y2={innerHeight}
-					/>
-				</g>
-			</svg>
-			<svg
-				class="timeline-svg"
-				width={chartWidth}
-				height={chartHeight}
-				viewBox="0 0 {chartWidth} {chartHeight}"
-				style:margin-inline-start="-{margin.left}px"
-			>
-				<g bind:this={plotEl} transform="translate({margin.left}, {margin.top})">
-					<!-- Year axis (top) -->
-					<g class="x-axis">
-						<line x1={-margin.left} y1="0" x2={innerWidth} y2="0" class="axis-line" />
-						{#each xTicks as tick (tick.getTime())}
-							{const x = $derived(xScale(tick))}
-							{#if x >= 0 && x <= innerWidth}
-								<g transform="translate({x}, 0)">
-									<line y1="0" y2="-6" class="tick-line" />
-									<text y="-12" text-anchor="middle" class="tick-label">
-										{tick.getUTCFullYear()}
-									</text>
-								</g>
-							{/if}
-						{/each}
-					</g>
-
-					<!-- Lane key column: the ledger's hanging mono key, one per lane -->
-					<g class="lanes">
-						<line class="key-rule" x1="0" y1="0" x2="0" y2={innerHeight} />
+		<!-- The one horizontal scroller holds the plate alone, so the card and the
+		     key below it always fit the column. The lane key is its own SVG, pinned
+		     to the scroller's left edge, so the lanes stay named when the plate
+		     opens on the recent years (or is pushed sideways) on a narrow screen.
+		     The plot SVG underlaps it by the key's width, so the geometry is
+		     unchanged. -->
+		<div class="plate-scroller" bind:this={scrollerEl}>
+			{#if tooltipOpen && tooltipItem}
+				<TimelineTooltip item={tooltipItem} x={tooltipX} y={tooltipY} />
+			{/if}
+			<div class="plate-row">
+				<svg
+					class="lane-keys"
+					width={margin.left}
+					height={chartHeight}
+					viewBox="0 0 {margin.left} {chartHeight}"
+					aria-hidden="true"
+				>
+					<rect class="lane-keys-ground" x="0" y="0" width={margin.left} height={chartHeight} />
+					<g transform="translate(0, {margin.top})">
+						<line x1="0" y1="0" x2={margin.left} y2="0" class="axis-line" />
 						{#each lanes as lane (lane.id)}
+							{const lineCount = $derived(lane.keyLines.length)}
 							{#if lane.index > 0}
-								<line
-									class="lane-rule"
-									x1={-margin.left}
-									y1={lane.top}
-									x2={innerWidth}
-									y2={lane.top}
-								/>
+								<line class="lane-rule" x1="0" y1={lane.top} x2={margin.left} y2={lane.top} />
 							{/if}
-							<!-- The key itself is the pinned SVG above; this text stays for the
-						     downloaded or printed plate, under the pinned copy on screen. -->
 							{#each lane.keyLines as line, li (li)}
-								<text
-									class="lane-label"
-									x={-margin.left}
-									y={lane.centre - 2 - (lane.keyLines.length - 1 - li) * 12}
-								>
+								<text class="lane-label" x="0" y={lane.centre - 2 - (lineCount - 1 - li) * 12}>
 									{line}
 								</text>
 							{/each}
-							<text class="lane-count" x={-margin.left} y={lane.centre + 13}>
-								{lane.count} records
+							<text class="lane-count" x="0" y={lane.centre + 13}>
+								{lane.count}
+								{lane.count === 1 ? 'record' : 'records'}
 							</text>
 						{/each}
+						<line class="lane-rule" x1="0" y1={innerHeight} x2={margin.left} y2={innerHeight} />
 						<line
-							class="lane-rule"
-							x1={-margin.left}
-							y1={innerHeight}
-							x2={innerWidth}
+							class="key-rule"
+							x1={margin.left - 0.5}
+							y1="0"
+							x2={margin.left - 0.5}
 							y2={innerHeight}
 						/>
 					</g>
-
-					<!-- The present: one pine rule, labelled beneath the plate. -->
-					{#if presentX >= 0 && presentX <= innerWidth}
-						<g class="present" aria-hidden="true">
-							<line x1={presentX} y1="-6" x2={presentX} y2={innerHeight} class="present-rule" />
-							<text x={presentX} y={innerHeight + 17} text-anchor="middle" class="present-label">
-								PRESENT
-							</text>
+				</svg>
+				<svg
+					class="timeline-svg"
+					width={chartWidth}
+					height={chartHeight}
+					viewBox="0 0 {chartWidth} {chartHeight}"
+					style:--key-width="{margin.left}px"
+				>
+					<g bind:this={plotEl} transform="translate({margin.left}, {margin.top})">
+						<!-- Year axis (top) -->
+						<g class="x-axis">
+							<line x1={-margin.left} y1="0" x2={innerWidth} y2="0" class="axis-line" />
+							{#each xTicks as tick (tick.getTime())}
+								{const x = $derived(xScale(tick))}
+								{#if x >= 0 && x <= innerWidth}
+									<g transform="translate({x}, 0)">
+										<line y1="0" y2="-6" class="tick-line" />
+										<text y="-12" text-anchor="middle" class="tick-label">
+											{tick.getUTCFullYear()}
+										</text>
+									</g>
+								{/if}
+							{/each}
 						</g>
-					{/if}
 
-					<!-- Records -->
-					<g class="marks">
-						{#each paintOrder as { mark, index } (`${mark.item.category}:${mark.item.id}:${index}`)}
-							{const hitWidth = $derived(Math.max(TARGET_HALF * 2, mark.width))}
-							{const hitX = $derived(
-								mark.duration
-									? mark.x - Math.max(0, TARGET_HALF - mark.width / 2)
-									: mark.x - TARGET_HALF
-							)}
-							<g
-								class={[
-									'mark',
-									{ selected: selectedIndex === index, hovered: hoverIndex === index }
-								]}
-								data-mark={index}
-								style="--_mark-colour: {mark.colour};"
-								role="button"
-								tabindex={index === rovingIndex ? 0 : -1}
-								aria-label={mark.name}
-								aria-pressed={selectedIndex === index}
-								onpointermove={(e) => showTooltip(e, index)}
-								onpointerleave={hideTooltip}
-								onmousedown={(e) => e.preventDefault()}
-								onclick={(e) => openMark(e, index)}
-								onkeydown={(e) => onMarkKeydown(e, mark, index)}
-								onfocus={() => {
-									focusIndex = index;
-									showTooltipForMark(mark);
-								}}
-								onblur={hideTooltip}
-							>
-								<!-- 24px hit area (WCAG 2.5.8), and the focus ring. Neighbouring
+						<!-- Lane key column: the ledger's hanging mono key, one per lane -->
+						<g class="lanes">
+							<line class="key-rule" x1="0" y1="0" x2="0" y2={innerHeight} />
+							{#each lanes as lane (lane.id)}
+								{#if lane.index > 0}
+									<line
+										class="lane-rule"
+										x1={-margin.left}
+										y1={lane.top}
+										x2={innerWidth}
+										y2={lane.top}
+									/>
+								{/if}
+								<!-- The key itself is the pinned SVG above; this text stays for the
+						     downloaded or printed plate, under the pinned copy on screen. -->
+								{#each lane.keyLines as line, li (li)}
+									<text
+										class="lane-label"
+										x={-margin.left}
+										y={lane.centre - 2 - (lane.keyLines.length - 1 - li) * 12}
+									>
+										{line}
+									</text>
+								{/each}
+								<text class="lane-count" x={-margin.left} y={lane.centre + 13}>
+									{lane.count}
+									{lane.count === 1 ? 'record' : 'records'}
+								</text>
+							{/each}
+							<line
+								class="lane-rule"
+								x1={-margin.left}
+								y1={innerHeight}
+								x2={innerWidth}
+								y2={innerHeight}
+							/>
+						</g>
+
+						<!-- The present: one pine rule, labelled beneath the plate. -->
+						{#if presentX >= 0 && presentX <= innerWidth}
+							<g class="present" aria-hidden="true">
+								<line x1={presentX} y1="-6" x2={presentX} y2={innerHeight} class="present-rule" />
+								<text x={presentX} y={innerHeight + 17} text-anchor="middle" class="present-label">
+									PRESENT
+								</text>
+							</g>
+						{/if}
+
+						<!-- Records -->
+						<g class="marks">
+							{#each paintOrder as { mark, index } (`${mark.item.category}:${mark.item.id}:${index}`)}
+								{const hitWidth = $derived(Math.max(TARGET_HALF * 2, mark.width))}
+								{const hitX = $derived(
+									mark.duration
+										? mark.x - Math.max(0, TARGET_HALF - mark.width / 2)
+										: mark.x - TARGET_HALF
+								)}
+								<g
+									class={[
+										'mark',
+										{ selected: selectedIndex === index, hovered: hoverIndex === index }
+									]}
+									data-mark={index}
+									style="--_mark-colour: {mark.colour};"
+									role="button"
+									tabindex={index === rovingIndex ? 0 : -1}
+									aria-label={mark.name}
+									aria-pressed={selectedIndex === index}
+									onpointermove={(e) => showTooltip(e, index)}
+									onpointerleave={hideTooltip}
+									onmousedown={(e) => e.preventDefault()}
+									onclick={(e) => openMark(e, index)}
+									onkeydown={(e) => onMarkKeydown(e, mark, index)}
+									onfocus={(e) => {
+										focusIndex = index;
+										// For the keyboard: a mouse that closes the card
+										// hands focus back here with the pointer elsewhere.
+										if (e.currentTarget.matches(':focus-visible')) showTooltipForMark(mark);
+									}}
+									onblur={hideTooltip}
+								>
+									<!-- 24px hit area (WCAG 2.5.8), and the focus ring. Neighbouring
 								     areas overlap: `markUnder` settles which mark an event is on,
 								     and the prevented mousedown keeps focus off the wrong one. -->
-								<rect
-									class="mark-hit"
-									x={hitX}
-									y={mark.y - TARGET_HALF}
-									width={hitWidth}
-									height={TARGET_HALF * 2}
-								/>
-								{#if mark.duration}
 									<rect
-										class="timeline-bar"
-										x={mark.x}
-										y={mark.y - BAR_HALF_HEIGHT}
-										width={mark.width}
-										height={BAR_HALF_HEIGHT * 2}
+										class="mark-hit"
+										x={hitX}
+										y={mark.y - TARGET_HALF}
+										width={hitWidth}
+										height={TARGET_HALF * 2}
 									/>
-								{:else}
-									<circle class="timeline-point" cx={mark.x} cy={mark.y} r={DOT_RADIUS} />
-								{/if}
-							</g>
-						{/each}
+									{#if mark.duration}
+										<rect
+											class="timeline-bar"
+											x={mark.x}
+											y={mark.y - BAR_HALF_HEIGHT}
+											width={mark.width}
+											height={BAR_HALF_HEIGHT * 2}
+										/>
+									{:else}
+										<circle class="timeline-point" cx={mark.x} cy={mark.y} r={DOT_RADIUS} />
+									{/if}
+								</g>
+							{/each}
+						</g>
 					</g>
-				</g>
-			</svg>
+				</svg>
+			</div>
 		</div>
 
 		<!-- Detail Card — only once the reader has opened a record. -->
 		{#if selectedMark && selectedIndex !== null}
-			<div class="detail-slot">
-				<TimelineDetailCard
-					item={selectedMark.item}
-					index={selectedIndex}
-					total={marks.length}
-					onprevious={goToPrevious}
-					onnext={goToNext}
-					onclose={closeDetailCard}
-				/>
-			</div>
+			<TimelineDetailCard
+				item={selectedMark.item}
+				index={selectedIndex}
+				total={marks.length}
+				onprevious={goToPrevious}
+				onnext={goToNext}
+				onclose={closeDetailCard}
+			/>
 		{/if}
 
 		<!-- Key to the mark forms; the lanes name their own categories. -->
@@ -598,6 +619,15 @@
 			</span>
 			<span class="key-note">Colour repeats the category named at the head of each lane.</span>
 		</div>
+
+		<!-- At 375 more than half of the axis is off-screen and nothing said so.
+		     Printed only where the plate overflows. It is a sentence about the
+		     plate, so it is a plate caption (serif italic), not the data voice. -->
+		{#if overflows}
+			<p class="plate-caption scroll-note">
+				The plate opens on the recent years and scrolls sideways to the earlier ones.
+			</p>
+		{/if}
 	{:else}
 		<div class="empty-state">
 			<p>No records to plot.</p>
@@ -614,17 +644,24 @@
 		gap: var(--space-lg);
 	}
 
-	/* The route container owns the one horizontal scroller; the plate draws at
-	   its natural width and lets that container scroll it. */
+	.plate-scroller {
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: thin;
+		scrollbar-color: var(--color-border) transparent;
+	}
+
+	/* The plate draws at its natural width; the pinned lane key travels in it. */
 	.plate-row {
 		display: flex;
 		align-items: flex-start;
-		align-self: start;
+		width: max-content;
 	}
 
 	.timeline-svg {
 		display: block;
 		flex: none;
+		margin-inline-start: calc(-1 * var(--key-width));
 	}
 
 	/* Pinned over the plot's own key column: same text, opaque ground. */
@@ -726,14 +763,6 @@
 		stroke-width: var(--border-width-medium);
 	}
 
-	/* The plate is the only thing that scrolls sideways in the route's single
-	   scroller; the apparatus below it stays put at the left edge. */
-	.detail-slot,
-	.timeline-key {
-		position: sticky;
-		left: 0;
-	}
-
 	/* Key to the mark forms */
 	.timeline-key {
 		display: flex;
@@ -771,6 +800,10 @@
 		color: var(--color-text-light);
 	}
 
+	.scroll-note {
+		margin: 0;
+	}
+
 	/* Empty state */
 	.empty-state p {
 		color: var(--color-text-muted);
@@ -786,6 +819,30 @@
 	@media (--md-down) {
 		.timeline-key {
 			gap: var(--space-2) var(--space-md);
+		}
+	}
+
+	/* Paper does not scroll: the whole plate is scaled to the sheet, with the
+	   lane names it carries itself in place of the pinned copy. */
+	@media print {
+		.plate-scroller {
+			overflow: visible;
+		}
+
+		.plate-row {
+			width: 100%;
+		}
+
+		.lane-keys,
+		.scroll-note {
+			display: none;
+		}
+
+		.timeline-svg {
+			flex: 0 1 auto;
+			width: 100%;
+			height: auto;
+			margin-inline-start: 0;
 		}
 	}
 

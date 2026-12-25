@@ -201,3 +201,20 @@ test('map markers and popups keep the site’s type and ground', async ({ page }
 	});
 	expect(tips).toEqual([true, true, true, true]);
 });
+
+test('closing a timeline record returns focus to its mark', async ({ page }) => {
+	await page.goto('/cv/timeline');
+	await ready(page);
+	const mark = page.locator('.mark[data-mark="25"]');
+	await mark.press('Enter');
+	const close = page.getByRole('button', { name: 'Close record details' });
+	await close.press('Enter');
+	await expect(close).toHaveCount(0);
+	await expect(mark).toBeFocused();
+
+	// Closed with the mouse, the pointer is elsewhere: no tooltip opens for it.
+	await mark.press('Enter');
+	await close.click();
+	await expect(mark).toBeFocused();
+	await expect(page.locator('.tooltip-card')).toHaveCount(0);
+});

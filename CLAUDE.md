@@ -350,7 +350,7 @@ Modular system in `src/styles/` with import order: Base → Layout → Component
   - Max-width: `--xs-down`, `--sm-down`, `--md-down`, `--lg-down`, `--xl-down`
   - Interaction: `--can-hover`, `--touch`
   - Accessibility: `--reduced-motion`, `--high-contrast`, `--dark-mode`
-- **Ink + Signal idioms**: ruled sections, ledger rows, flat chips, plates — see `src/styles/components/ink-signal.css`. No `.glass-*` class survives; the flat surface utilities are `.surface-*` in `utilities/surfaces.css`.
+- **Ink + Signal idioms**: ruled sections, ledger rows, flat chips, plates — see `src/styles/components/ink-signal.css`. No `.glass-*` or `.surface-*` utility survives: a component that needs a ground sets it from the `--color-surface*` tokens.
 - See `src/styles/CSS-README.md` for comprehensive documentation
 
 ## Svelte 5 Patterns (Required)

@@ -202,7 +202,6 @@ Buttons speak the **data voice**: Spline Sans Mono, uppercase, letterspaced, squ
 - `.btn-secondary`: Flat outlined control
 - `.btn-outline-primary`, `.btn-outline-secondary`: Outlines that fill on hover
 - `.btn-ghost`: Minimal tertiary; `.btn-danger`: destructive actions
-- `.btn-surface`: **Neutralised legacy variant** (formerly `.btn-glass`) — now a flat outlined control (no backdrop-filter)
 - **Sizes**: `.btn-sm`, `.btn-lg`; **layout**: `.btn-block`, `.btn-icon-only`
 - **States**: `.btn-loading`, disabled opacity; focus-visible uses an accent outline
 - **Accessibility**: High-contrast border widening, reduced-motion support
@@ -248,16 +247,6 @@ The utilities are not a design vocabulary. Records are set in the idioms (`.ledg
 ### Layout (`utilities/layout.css`)
 
 `.sveltekit-body-container` (the `display: contents` wrapper in `app.html`).
-
-### Surfaces (`utilities/surfaces.css`)
-
-Flat surface utilities — formerly the glassmorphism classes, neutralised for Ink + Signal (no `backdrop-filter`, no blur, no translucency, no glow) and since renamed `.glass-*` → `.surface-*`. Every class renders a **flat surface**:
-
-- `.surface`, `.surface-light`, `.surface-medium`: Flat `--color-surface` tile with a 1px border
-- `.surface-card`, `.surface-panel`, `.surface-panel-light`: The workhorse paper/film tiles — flat background, hairline border, square corners; `.surface-card` gets a border-colour hover only
-- `.surface-button` (and its `.btn-*` combos): Square flat ink/paper control
-
-New code should prefer the idiom classes (`.ledger`, `.section`, `.chip`, `.plate`) or `.card` over the `.surface-*` names.
 
 ### Z-Index
 

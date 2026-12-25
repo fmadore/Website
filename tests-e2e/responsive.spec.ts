@@ -52,6 +52,37 @@ test('mobile navigation is usable without horizontal overflow', async ({ page, i
 	}
 });
 
+test('the timeline keeps its key and its record card on a phone screen', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Covered by the mobile Chromium project');
+	await page.goto('/cv/timeline');
+	await ready(page);
+	const width = page.viewportSize()!.width;
+	const inside = async (selector: string) => {
+		const box = (await page.locator(selector).boundingBox())!;
+		expect(box.x, `${selector} starts on screen`).toBeGreaterThanOrEqual(0);
+		expect(box.x + box.width, `${selector} ends on screen`).toBeLessThanOrEqual(width);
+	};
+	// The plate opens scrolled to the recent years; nothing below it goes along.
+	expect(await page.locator('.plate-scroller').evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+	await inside('.timeline-key');
+
+	await page.locator('.mark:has(.timeline-point)').last().tap();
+	const card = page.getByRole('region', { name: 'Selected record' });
+	await expect(card).toBeInViewport();
+	await inside('.detail-card');
+	for (const name of ['Previous record', 'Next record', 'Close record details']) {
+		const box = (await card.getByRole('button', { name }).boundingBox())!;
+		expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(TOUCH_FLOOR);
+	}
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBeLessThanOrEqual(1);
+});
+
 /**
  * The second tier. Every sweep of the touch floor used to reach the index and
  * record templates and stop at the plate chrome one click away: toolbars at

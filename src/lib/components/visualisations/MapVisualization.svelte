@@ -416,7 +416,7 @@
 		</div>
 	{/if}
 	{#if showLegend && !importError && legendEntries.length > 0}
-		<div class="map-legend surface-panel" role="group" aria-label="Activity type legend">
+		<div class="map-legend" role="group" aria-label="Activity type legend">
 			<ul>
 				{#each legendEntries as entry (entry.type)}
 					<li>
@@ -474,7 +474,7 @@
 	}
 
 	/* Marker-colour legend (shown on the conference-activity map). Flat
-	   archival key: square, hairline, no glass — overrides .surface-panel. */
+	   archival key: square and hairline. */
 	.map-legend {
 		position: absolute;
 		bottom: var(--space-3);
@@ -488,10 +488,6 @@
 		color: var(--color-text-soft);
 		background-color: var(--color-surface-elevated);
 		border: var(--border-width-thin) solid var(--color-border);
-		border-radius: 0;
-		box-shadow: none;
-		backdrop-filter: none;
-		-webkit-backdrop-filter: none;
 		pointer-events: auto;
 	}
 

@@ -420,4 +420,4 @@ Interface copy is set in the archive's own register: **academic, precise, Britis
 - **Don't** write a raw `ch` cap on prose, and don't read a `ch` number as a character count. Reach for `--measure-prose`, `--measure-standfirst`, or `--measure-note`, and check the result by counting characters in the rendered line.
 - **Don't** add a `border-left` accent stripe, a rounded card with a soft shadow, or any of the templated-academic-CMS patterns this system was built against.
 - **Don't** animate beyond an instant colour or border change; the register is print, and the most a page may do on arrival is a short fade.
-- **Don't** reintroduce glassmorphism in any form. The former `.glass-*` classes were neutralised and then renamed to `.surface-*`; that migration is complete, and the only remaining mentions are historical comments in `surfaces.css` and `CSS-README.md`. Use `.surface-*`, and never add a `backdrop-filter`.
+- **Don't** reintroduce glassmorphism in any form. The former `.glass-*` classes were neutralised, renamed to `.surface-*`, and then removed. A component that needs a ground sets it from the `--color-surface*` tokens; never add a `backdrop-filter`.

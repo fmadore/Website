@@ -2,6 +2,7 @@
 	// Hover tooltip of the CareerTimeline — split out of CareerTimeline.svelte.
 	import { fade } from 'svelte/transition';
 	import { viewportTooltip } from '#lib/attachments/viewportTooltip.ts';
+	import { motionDuration } from '#lib/utils/motion.ts';
 	import { type TimelineItem, getCategoryColor, getCategoryLabel } from '#lib/types/timeline.ts';
 
 	interface Props {
@@ -29,7 +30,7 @@
 	class="tooltip-card"
 	role="tooltip"
 	{@attach viewportTooltip(() => ({ x, y, placement: 'above' }))}
-	transition:fade={{ duration: 150 }}
+	transition:fade={{ duration: motionDuration(150) }}
 >
 	<div class="tooltip-header">
 		<span
@@ -105,10 +106,9 @@
 		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
+	@media print {
 		.tooltip-card {
-			transition: none !important;
-			animation: none !important;
+			display: none;
 		}
 	}
 </style>

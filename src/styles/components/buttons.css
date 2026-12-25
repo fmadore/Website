@@ -265,22 +265,6 @@
 	cursor: not-allowed;
 }
 
-/* ===== SURFACE VARIANT =====
- * Formerly `.btn-glass`, which added backdrop-filter chrome. Glass is gone;
- * this is a flat outlined control. */
-.btn-surface {
-	background: transparent;
-	border-color: var(--color-border-dark);
-	box-shadow: none;
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
-}
-
-.btn-surface:hover:not(:disabled) {
-	background: var(--color-surface-alt);
-	border-color: var(--color-primary);
-}
-
 /* ===== TOUCH TARGETS =====
  * `.btn` carries padding and a tight line-height, which lands it at ~41.5px —
  * a hair under the 44px every other control on the site takes under `--touch`

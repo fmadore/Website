@@ -55,7 +55,7 @@
 	}
 </script>
 
-<div class="detail-card surface-card" role="region" aria-label="Selected record">
+<div class="detail-card" role="region" aria-label="Selected record">
 	<!-- Navigation bar. It sits at the top of the card, whose top edge does not
 	     move: the card's height follows the record's description, so buttons in
 	     a footer jumped under the pointer on every step. Up here they stay put
@@ -76,7 +76,7 @@
 		<span class="nav-count">
 			<span class="current">{index + 1}</span>
 			<span class="separator">of</span>
-			<span class="total">{total} records</span>
+			<span class="total">{total} {total === 1 ? 'record' : 'records'}</span>
 		</span>
 
 		<button
@@ -130,19 +130,11 @@
 </div>
 
 <style>
-	/* Detail Card */
-	/* Flat archival panel — override the .surface-card global so the detail
-	   card reads as a printed plate: square, hairline, no glass, no shadow. */
+	/* Flat archival panel: the card reads as a printed plate. */
 	.detail-card {
-		position: relative;
-		border-radius: 0;
 		margin-top: var(--space-md);
 		border: var(--border-width-thin) solid var(--color-border);
-		overflow: hidden;
 		background: var(--color-surface-elevated);
-		backdrop-filter: none;
-		-webkit-backdrop-filter: none;
-		box-shadow: none;
 	}
 
 	.card-content-wrapper {
@@ -332,6 +324,29 @@
 
 		.detail-navigation {
 			padding: var(--space-xs) var(--space-md);
+		}
+	}
+
+	/* The chevrons do on a phone, where the words push the count onto two lines. */
+	@media (--sm-down) {
+		.nav-btn span {
+			display: none;
+		}
+	}
+
+	/* The Touch Floor Rule (DESIGN.md): 44px under a coarse pointer. */
+	@media (--touch) {
+		.nav-btn,
+		.close-btn-minimal {
+			justify-content: center;
+			min-width: var(--space-11);
+			min-height: var(--space-11);
+		}
+	}
+
+	@media print {
+		.detail-navigation {
+			display: none;
 		}
 	}
 
