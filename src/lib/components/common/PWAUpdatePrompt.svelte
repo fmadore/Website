@@ -56,13 +56,20 @@
 			if (disposed) return () => {};
 			registration = current;
 
+			// An update is a worker other than the one serving this page. On a first
+			// visit there is no other: Firefox may already have put a busy page under
+			// its very first worker by the time that worker reports `installed`, and
+			// a page opened beside another can find the first worker still waiting.
+			const isUpdate = (worker: ServiceWorker | null) => {
+				const serving = navigator.serviceWorker.controller;
+				return worker !== null && serving !== null && serving !== worker;
+			};
+
 			const workerListeners: Array<[ServiceWorker, () => void]> = [];
 			const inspectWorker = (worker: ServiceWorker | null) => {
 				if (!worker || workerListeners.some(([registered]) => registered === worker)) return;
 				const handleStateChange = () => {
-					if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-						updateReady = true;
-					}
+					if (worker.state === 'installed' && isUpdate(worker)) updateReady = true;
 				};
 				worker.addEventListener('statechange', handleStateChange);
 				workerListeners.push([worker, handleStateChange]);
@@ -78,7 +85,7 @@
 			current.addEventListener('updatefound', handleUpdateFound);
 			navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
 			inspectWorker(current.installing);
-			if (current.waiting) updateReady = true;
+			if (isUpdate(current.waiting)) updateReady = true;
 
 			return () => {
 				current.removeEventListener('updatefound', handleUpdateFound);
