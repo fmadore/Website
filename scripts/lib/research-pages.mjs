@@ -32,8 +32,10 @@ export function layoutChildren(source, file) {
  * each. A commented-out citation is not one, and `id` need not come first.
  */
 export function citedIds(markup) {
-	const live = markup.replace(/<!--[\s\S]*?-->/g, '');
-	const ids = [...live.matchAll(/<ItemReference\s+[^>]*?\bid="([^"]+)"/g)].map((match) => match[1]);
+	// Comments are matched, not removed: a comment is read past whole, and its
+	// citations with it, where removing one could join its neighbours into another.
+	const commentOrCitation = /<!--[\s\S]*?-->|<ItemReference\s+[^>]*?\bid="([^"]+)"/g;
+	const ids = [...markup.matchAll(commentOrCitation)].flatMap(([, id]) => id ?? []);
 	return [...new Set(ids)];
 }
 
