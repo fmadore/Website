@@ -418,12 +418,16 @@
 	 * The display-face exception. A title is not read line after line, it is
 	 * taken in at a glance, so its cap is set for the *shape of the headline* —
 	 * how many lines it breaks into — rather than for the ~66-character reading
-	 * measure above. It is deliberately a role with a name, not a bare `20ch`
-	 * written into one component: an Archivo `ch` is not a Newsreader `ch`, and
-	 * the next page title that wants the same shape must get the same number.
+	 * measure above. It is deliberately a role with a name, not a bare figure
+	 * written into one component: the next page title that wants the same shape
+	 * must get the same number.
+	 * In `em`, where the three above are in `ch`: Firefox can work a `ch` out
+	 * before it applies the element's own `font-variation-settings`, so it
+	 * counted the zeros of a narrower Archivo and a long title broke early
+	 * there. 14.7em is 20 zeros of the display width.
 	 * Consumer: `PageHeader.svelte` (`.page-title`).
 	 */
-	--measure-title: 20ch;
+	--measure-title: 14.7em;
 	/* ===== SPACING SYSTEM ===== */
 	/* 
 	 * 8-point grid system for consistent rhythm

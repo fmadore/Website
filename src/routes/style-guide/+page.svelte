@@ -1399,8 +1399,8 @@
 			A title is taken in at a glance rather than read line after line, so its cap is set for the
 			shape of the headline: <span class="data-voice">--measure-title</span>, {resolved[
 				'--measure-title'
-			] ?? ''} of the display face, which <span class="data-voice">PageHeader</span> gives every page
-			title. The specimen below is held to it.
+			] ?? ''}, which <span class="data-voice">PageHeader</span> gives every page title. The specimen
+			below is held to it.
 		</p>
 		<figure class="specimen">
 			<figcaption class="specimen-label">Specimen: a page title at the title measure</figcaption>
