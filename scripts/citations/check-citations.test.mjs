@@ -3,8 +3,12 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { hadjCoteDIvoire } from '../../src/lib/data/publications/articles/hadj-cote-divoire-2018.ts';
+
+// Each run starts a Node process of its own, which `spawnSync` below gives ten
+// seconds: the test has to outlast it, or a busy machine reads as a failure.
+vi.setConfig({ testTimeout: 15_000, hookTimeout: 15_000 });
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const HADJ_FILE = 'src/lib/data/publications/articles/hadj-cote-divoire-2018.ts';
@@ -52,11 +56,12 @@ const hadjWork = (citedByCount) => ({
  * `orcid` and `author` answer the two author routes; `indexed` is every work
  * OpenAlex holds, which the DOI and id lookups search; `cites` answers each
  * `cites:` query, and one it does not hold fails, as `failing` says to expect.
+ * `wikidata` is what each of its two graphs answers, except `wikidataDown`.
  */
-function runWatcher({ orcid, author, indexed, cites, wikidata, failing = false }) {
+function runWatcher({ orcid, author, indexed, cites, wikidata, wikidataDown, failing = false }) {
 	const directory = mkdtempSync(join(tmpdir(), 'citation-watch-'));
 	const reportPath = join(directory, 'report.md');
-	const fixture = { orcid, author, indexed, cites, wikidata };
+	const fixture = { orcid, author, indexed, cites, wikidata, wikidataDown };
 	const preload = `
 		const fixture = ${JSON.stringify(fixture)};
 		const answer = (filter) => {
@@ -76,7 +81,9 @@ function runWatcher({ orcid, author, indexed, cites, wikidata, failing = false }
 		globalThis.fetch = async (input) => {
 			const url = new URL(input);
 			if (fixture.wikidata && url.hostname.endsWith('wikidata.org'))
-				return Response.json({ results: { bindings: fixture.wikidata } });
+				return url.hostname === fixture.wikidataDown
+					? new Response('', { status: 400 })
+					: Response.json({ results: { bindings: fixture.wikidata } });
 			const results = answer(url.searchParams.get('filter') ?? '');
 			if (url.origin !== 'https://api.openalex.org' || url.pathname !== '/works' || !results) {
 				throw new Error('Unexpected request: ' + url);
@@ -111,6 +118,7 @@ function runWatcher({ orcid, author, indexed, cites, wikidata, failing = false }
 const citingFixtures = (includeNew) => {
 	const citing = [
 		{
+			id: 'https://openalex.org/W901',
 			doi: recorded.url,
 			title: 'Already recorded citation with an alternate indexed title',
 			type: 'article',
@@ -119,6 +127,7 @@ const citingFixtures = (includeNew) => {
 	];
 	if (includeNew) {
 		citing.push({
+			id: 'https://openalex.org/W902',
 			doi: 'https://doi.org/10.9999/citation-watch-regression',
 			title: 'New citation regression fixture',
 			type: 'article',
@@ -159,6 +168,33 @@ it.each([false, true])(
 		}
 	}
 );
+
+it('lists a publication once when OpenAlex holds two records of it', () => {
+	const [known, fresh] = citingFixtures(true);
+	const second = {
+		id: 'https://openalex.org/W903',
+		doi: 'https://doi.org/10.9999/citation-watch-second-record',
+		title: 'Citation of the second record alone',
+		type: 'article',
+		publication_year: 2026
+	};
+	const own = [
+		hadjWork(2),
+		{ ...hadjWork(2), id: 'https://openalex.org/W124', doi: null },
+		...pinnedWorks
+	];
+	const { report } = runWatcher({
+		orcid: own,
+		author: own,
+		indexed: own,
+		cites: { 'cites:W123': [known, fresh], 'cites:W124': [fresh, second] }
+	});
+	const times = (text) => report.split(text).length - 1;
+	expect(report).toContain('## 2 new citations');
+	expect(times(`### ${hadjCoteDIvoire.title}`)).toBe(1);
+	expect(times(fresh.title)).toBe(1);
+	expect(times(second.title)).toBe(1);
+});
 
 describe('a work OpenAlex has detached from the author', () => {
 	let report;
@@ -214,10 +250,9 @@ it('does not read as clean when a citation query failed', () => {
 describe('the Wikidata pass', () => {
 	const entity = (q) => ({ value: `http://www.wikidata.org/entity/${q}` });
 	const linked = hadjCoteDIvoire.citedBy.find((citation) => citation.wikidataId);
-	let report;
-	beforeAll(() => {
+	const runWith = (options) => {
 		const own = [hadjWork(1), ...pinnedWorks];
-		({ report } = runWatcher({
+		return runWatcher({
 			orcid: own,
 			author: own,
 			indexed: own,
@@ -229,8 +264,21 @@ describe('the Wikidata pass', () => {
 					title: { value: 'A citation only Wikidata knows' },
 					date: { value: '2025-01-01T00:00:00Z' }
 				}
-			]
-		}));
+			],
+			...options
+		}).report;
+	};
+	let report;
+	beforeAll(() => {
+		report = runWith();
+	});
+
+	it('gives a total of the links only when both graphs answered', () => {
+		expect(report).toContain('Wikidata holds 1 citation link');
+		const half = runWith({ wikidataDown: 'query-scholarly.wikidata.org' });
+		expect(half).toContain('## Incomplete run');
+		expect(half).toContain('A citation only Wikidata knows');
+		expect(half).not.toContain('Wikidata holds');
 	});
 
 	it('reports a citing item no citedBy entry records', () => {

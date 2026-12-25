@@ -1,9 +1,10 @@
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { toNodeHandler, hostHeaderValidation, originValidation } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { setting } from './env.js';
 import { createWebsiteServer } from './server.js';
 
-const port = Number(process.env.PORT ?? '7860');
+const port = Number(setting('PORT') ?? '7860');
 if (!Number.isInteger(port) || port < 0 || port > 65535)
 	throw new Error('PORT must be an integer from 0 to 65535');
 const mcp = createMcpHandler(createWebsiteServer);
@@ -13,7 +14,7 @@ const handleMcp = toNodeHandler(mcp, {
 	}
 });
 
-const bindHost = process.env.MCP_BIND_HOST ?? (process.env.SPACE_HOST ? '0.0.0.0' : '127.0.0.1');
+const bindHost = setting('MCP_BIND_HOST') ?? (setting('SPACE_HOST') ? '0.0.0.0' : '127.0.0.1');
 const localHosts = ['127.0.0.1', 'localhost', '[::1]'];
 const configuredHosts = (value = '') =>
 	value
@@ -33,7 +34,32 @@ const validateOrigin = originValidation([
 	...configuredHosts(process.env.ALLOWED_ORIGIN_HOSTS)
 ]);
 
+/**
+ * Lets a page on a trusted origin read the answers: a browser discards one that
+ * does not name the page's origin. The origin is echoed, never `*`, and only
+ * once it has passed the validation below.
+ */
+function allowOrigin(request: IncomingMessage, response: ServerResponse): void {
+	if (request.headers.origin !== undefined)
+		response.setHeader('Access-Control-Allow-Origin', request.headers.origin);
+}
+
+/**
+ * Answers the question a browser asks before it posts JSON to another origin.
+ * The headers it lists are allowed as asked: which ones a client sends is the
+ * protocol's business, and the origin is already trusted.
+ */
+function answerPreflight(request: IncomingMessage, response: ServerResponse): void {
+	response.setHeader('Vary', 'Origin, Access-Control-Request-Headers');
+	response.setHeader('Access-Control-Allow-Methods', 'POST');
+	const headers = request.headers['access-control-request-headers'];
+	if (headers) response.setHeader('Access-Control-Allow-Headers', headers);
+	response.writeHead(204, { Allow: 'POST, OPTIONS' }).end();
+}
+
 const http = createServer(async (request, response) => {
+	// Every answer depends on the origin, a refusal included.
+	response.setHeader('Vary', 'Origin');
 	if (!validateHost(request, response)) return;
 	// SDK validation owns the hostname policy; also require a serialized HTTP(S)
 	// origin, rather than accepting URL paths, credentials, or an empty header.
@@ -53,12 +79,17 @@ const http = createServer(async (request, response) => {
 		}
 	}
 	if (!validateOrigin(request, response)) return;
+	allowOrigin(request, response);
 
 	let url: URL;
 	try {
 		url = new URL(request.url ?? '/', `http://${request.headers.host}`);
 	} catch {
 		response.writeHead(400).end('Bad request.');
+		return;
+	}
+	if (url.pathname === '/mcp' && request.method === 'OPTIONS') {
+		answerPreflight(request, response);
 		return;
 	}
 	if (url.pathname === '/mcp') {
@@ -94,11 +125,16 @@ http.listen(port, bindHost, () => {
 	);
 });
 
+/**
+ * Stops taking connections, then ends the open streams. The two are awaited
+ * together: the HTTP server is closed only once its last response is out, and an
+ * open stream is out only when `mcp.close()` ends it.
+ */
 async function close(): Promise<void> {
-	await mcp.close();
-	await new Promise<void>((resolve, reject) => {
+	const stopped = new Promise<void>((resolve, reject) => {
 		http.close((error) => (error ? reject(error) : resolve()));
 	});
+	await Promise.all([stopped, mcp.close()]);
 }
 
 let closing = false;

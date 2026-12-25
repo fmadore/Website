@@ -8,6 +8,8 @@ import {
 	feedDate,
 	type RSSItem
 } from './rss';
+import { LICENSING } from '#lib/data/licensing.ts';
+import { BUILT_AT } from '#lib/utils/buildDate.ts';
 import type { Activity } from '#lib/types/activity.ts';
 import type { Publication } from '#lib/types/publication.ts';
 
@@ -128,6 +130,22 @@ describe('generateRSSFeed', () => {
 		);
 		const dates = [...xml.matchAll(/<pubDate>([^<]+)<\/pubDate>/g)].map((m) => m[1]);
 		expect(dates).toEqual([built.toUTCString(), 'Thu, 01 May 2025 00:00:00 GMT']);
+	});
+
+	it('states the licences the site publishes under', () => {
+		const xml = generateRSSFeed(items);
+		const copyright = xml.match(/<copyright>([^<]+)<\/copyright>/)![1]!;
+		expect(copyright).toContain(`© ${BUILT_AT.getUTCFullYear()}`);
+		expect(copyright).toContain(LICENSING.text.name);
+		expect(copyright).toContain(LICENSING.metadata.name);
+		expect(copyright).not.toMatch(/all rights reserved/i);
+	});
+
+	it('keeps a CDATA end inside the content from closing the section', () => {
+		const xml = generateRSSFeed([{ ...items[0]!, content: '<pre>a[b[0]]>1</pre>' }]);
+		const section = xml.match(/<content:encoded>([\s\S]*)<\/content:encoded>/)![1]!;
+		const text = [...section.matchAll(/<!\[CDATA\[([\s\S]*?)\]\]>/g)].map((m) => m[1]).join('');
+		expect(text).toBe('<pre>a[b[0]]>1</pre>');
 	});
 
 	it('escapes XML special characters in titles and descriptions', () => {

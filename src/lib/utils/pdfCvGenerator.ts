@@ -198,7 +198,8 @@ export async function generateCvPdf(jsPDF: JsPdfConstructor): Promise<void> {
 
 				// Clickable link value — primary to match on-screen `#cv-content a`
 				pdf.setTextColor(...COLORS.PRIMARY);
-				pdf.textWithLink(displayValue, rightColumn + 15, rightY, { url: href });
+				// Clear of the longest label, "OpenAlex:".
+				pdf.textWithLink(displayValue, rightColumn + 17, rightY, { url: href });
 				rightY += SPACING.CONTACT_LINE;
 			}
 		}
@@ -307,7 +308,7 @@ export async function generateCvPdf(jsPDF: JsPdfConstructor): Promise<void> {
 		} else {
 			// No subsections - handle items directly
 			// Add extra spacing to match sections with subsections
-			layout.y += SPACING.SUBSECTION_TOP;
+			layout.addHeadSpace(SPACING.SUBSECTION_TOP);
 
 			// Ledger rows: every keyed CV entry renders as .cv-entry.
 			const flexEntries = section.querySelectorAll('.cv-entry');
@@ -350,44 +351,41 @@ export async function generateCvPdf(jsPDF: JsPdfConstructor): Promise<void> {
 							const valueFragments = trimFragments(extractRichText(contentDiv));
 
 							if (label || valueFragments.length > 0) {
+								const valueHeight = valueFragments.length
+									? measureRichTextHeight(
+											pdf,
+											valueFragments,
+											contentWidth - yearColumnWidth,
+											FONT_SIZE.BODY,
+											SPACING.LINE_HEIGHT_TIGHT
+										)
+									: 0;
+								pdf.setFontSize(FONT_SIZE.YEAR);
+								pdf.setFont(MONO, 'normal');
+								const labelLines = pdf.splitTextToSize(label.toUpperCase(), yearColumnWidth);
+								const labelHeight = labelLines.length * SPACING.LINE_HEIGHT_TIGHT;
+
+								layout.checkPageBreak(Math.max(labelHeight, valueHeight) + SPACING.ENTRY_GAP);
+
+								// Render Label
 								pdf.setFontSize(FONT_SIZE.YEAR);
 								pdf.setFont(MONO, 'normal');
 								pdf.setTextColor(...COLORS.TEXT_MUTED);
-
-								// Render Label
-								const labelLines = pdf.splitTextToSize(label.toUpperCase(), yearColumnWidth);
 								labelLines.forEach((line: string, index: number) => {
 									pdf.text(line, margin + 2, layout.y + index * SPACING.LINE_HEIGHT_TIGHT);
 								});
-
-								const labelHeight = labelLines.length * SPACING.LINE_HEIGHT_TIGHT;
 								pdf.setTextColor(...COLORS.TEXT);
-								pdf.setFont(SERIF, 'normal');
-								pdf.setFontSize(FONT_SIZE.BODY);
 
 								// Render Value (Rich Text)
-								let valueHeight = 0;
-								if (valueFragments.length > 0) {
-									valueHeight = measureRichTextHeight(
-										pdf,
-										valueFragments,
-										contentWidth - yearColumnWidth,
-										FONT_SIZE.BODY,
-										SPACING.LINE_HEIGHT_TIGHT
-									);
-
-									layout.checkPageBreak(Math.max(labelHeight, valueHeight) + SPACING.ENTRY_GAP);
-
-									renderRichText(
-										pdf,
-										valueFragments,
-										margin + yearColumnWidth,
-										layout.y,
-										contentWidth - yearColumnWidth,
-										FONT_SIZE.BODY,
-										SPACING.LINE_HEIGHT_TIGHT
-									);
-								}
+								renderRichText(
+									pdf,
+									valueFragments,
+									margin + yearColumnWidth,
+									layout.y,
+									contentWidth - yearColumnWidth,
+									FONT_SIZE.BODY,
+									SPACING.LINE_HEIGHT_TIGHT
+								);
 
 								layout.y += Math.max(labelHeight, valueHeight) + SPACING.SUBSECTION_TOP;
 							}
@@ -469,7 +467,9 @@ export async function generateCvPdf(jsPDF: JsPdfConstructor): Promise<void> {
 		}
 	});
 
-	// Add page number to the last page
+	// A head still waiting opened a section with nothing in it. Set it anyway,
+	// then add the page number to the last page.
+	layout.checkPageBreak(0);
 	layout.addPageNumber();
 
 	pdf.save(filename);

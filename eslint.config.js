@@ -14,18 +14,7 @@ const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 export default ts.config(
 	// Generated artifacts — committed but not hand-edited.
 	{
-		ignores: [
-			'src/lib/data/referenceIndex.generated.ts',
-			'src/lib/data/researchProse.generated.ts',
-			'src/lib/data/publications/summaries.generated.ts',
-			'src/lib/data/analysis/keyTerms.generated.ts',
-			'src/lib/data/analysis/corpusSummary.generated.ts',
-			'src/lib/data/communications/summaries.generated.ts',
-			'src/lib/data/activities/summaries.generated.ts',
-			'src/lib/data/digital-humanities/summaries.generated.ts',
-			'src/lib/data/communications/cv.generated.ts',
-			'src/lib/data/publications/cv.generated.ts'
-		]
+		ignores: ['src/lib/data/**/*.generated.ts']
 	},
 	includeIgnoreFile(gitignorePath),
 	js.configs.recommended,

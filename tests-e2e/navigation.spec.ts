@@ -119,6 +119,24 @@ test('Enter on an inline citation opens the cited record', async ({ page }) => {
 	await expect(page).toHaveURL(/\/(publications|communications)\/[^/]+$/);
 });
 
+test('Space on a second citation moves the preview to it', async ({ page }) => {
+	await page.goto('/research/muslim-minorities-southern-cities-benin-togo');
+	await ready(page);
+	const links = page.locator('main .item-reference a');
+	const preview = page.locator('[role="dialog"]');
+	await links.nth(0).focus();
+	await page.keyboard.press(' ');
+	await expect(preview).toHaveCount(1);
+	const first = await preview.innerText();
+	await links.nth(1).focus();
+	await page.keyboard.press(' ');
+	// The first closes; the one just opened must not close with it.
+	await expect(preview).toHaveCount(1);
+	await expect(preview).not.toHaveText(first);
+	await page.keyboard.press(' ');
+	await expect(preview).toHaveCount(0);
+});
+
 test('back-to-top button appears after scrolling and returns to the top', async ({ page }) => {
 	await page.goto('/cv');
 	await ready(page);

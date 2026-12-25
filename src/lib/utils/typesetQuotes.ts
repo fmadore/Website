@@ -33,11 +33,12 @@ const SINGLE_MARK = /['‘’]/;
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 
 // Marks whose direction the character itself settles. The rest — straight
-// quotes, and the English curly pair that German reuses as its *closing* mark —
-// have to be read from their position, which is what lets „Intellektuelle“
-// resolve correctly.
+// quotes, and the English opening pair that German reuses as its *closing*
+// mark — have to be read from their position, which is what lets
+// „Intellektuelle“ resolve correctly. A right-hand mark never opens anything:
+// after a space it is the apostrophe of a shortened year (JCDL ’26).
 const ALWAYS_OPENS = /[«‚‛„‟]/;
-const ALWAYS_CLOSES = /[»]/;
+const ALWAYS_CLOSES = /[»”’]/;
 
 // A quotation may only open at the start of the string or after whitespace or an
 // opening bracket; anywhere else the mark is closing a quotation.
@@ -48,10 +49,14 @@ const OPENS_QUOTATION = /[\s([{—–/]/;
 const INLINE_TAG = /^<\/?(?:a|abbr|b|bdi|cite|code|em|i|q|s|small|span|strong|sub|sup|u)\b/i;
 
 // French sets its guillemets off with a space (« comme ceci »). Once the marks
-// become English ones that space is an orphan.
+// become English ones that space is an orphan. Before a word it is not: the mark
+// there is an apostrophe (JCDL ’26), and the space parts two words.
 const SPACE = '[ \\t\\u00A0\\u202F]+';
 const ORPHAN_AFTER_OPEN = new RegExp(`([${LEFT_DOUBLE}${LEFT_SINGLE}])${SPACE}`, 'g');
-const ORPHAN_BEFORE_CLOSE = new RegExp(`${SPACE}([${RIGHT_DOUBLE}${RIGHT_SINGLE}])`, 'g');
+const ORPHAN_BEFORE_CLOSE = new RegExp(
+	`${SPACE}([${RIGHT_DOUBLE}${RIGHT_SINGLE}])(?![\\p{L}\\p{N}])`,
+	'gu'
+);
 
 /**
  * Curl every quotation mark in a string, reading each mark's direction from its

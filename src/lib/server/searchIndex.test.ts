@@ -40,4 +40,20 @@ describe('the site search index', () => {
 		expect(index.search(work.doi!).map((hit) => hit.path)).toContain(`/publications/${work.id}`);
 		expect(index.search('binate').length).toBeGreaterThan(0);
 	});
+
+	it('finds "AI" where a record prints it, not in most of the site', () => {
+		const index = createSearchIndex(entries);
+		const printed = entries.filter((entry) =>
+			/(?<![\p{L}\p{N}])AIs?(?![\p{L}\p{N}])/iu.test(
+				[entry.title, entry.byline ?? '', entry.kind, ...entry.text].join('\n')
+			)
+		);
+		expect(printed.length).toBeGreaterThan(0);
+		expect(
+			index
+				.search('AI')
+				.map(({ path }) => path)
+				.sort()
+		).toEqual(printed.map(({ path }) => path).sort());
+	});
 });

@@ -38,7 +38,6 @@ ol {
 /* Set core body defaults */
 body {
 	min-height: 100vh;
-	scroll-behavior: smooth;
 	background-color: var(--color-background);
 	color: var(--color-text);
 	/* The reading default is the PROSE voice. typography.css restates this on
@@ -101,10 +100,4 @@ button,
 textarea,
 select {
 	font: inherit;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	html {
-		scroll-behavior: auto;
-	}
 }

@@ -1,7 +1,8 @@
-import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
+import { McpServer, ResourceNotFoundError, ResourceTemplate } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { findItem, loadApiDocument, loadCv, loadDataset, type Item } from './datasets.js';
 import {
+	RecordNotFoundError,
 	SEARCH_DEFAULT_LIMIT,
 	SEARCH_FIELDS,
 	resolveProjectName,
@@ -14,6 +15,7 @@ import {
 import { CITATION_STYLES, citationFor } from '#lib/utils/apiCitation.ts';
 import { CV_SECTIONS, DH_PROJECT_GROUPS, type DatasetName } from '#lib/apiContract.ts';
 import {
+	ACTIVITY_TYPES,
 	COMMUNICATION_TYPES,
 	PUBLICATION_TYPES,
 	cvOverview,
@@ -120,6 +122,22 @@ const recordUri = (dataset: DatasetName, id: string) =>
 	`website://${dataset}/${encodeURIComponent(id)}`;
 
 /**
+ * The record a `website://<dataset>/<id>` address names. One that names none, a
+ * malformed `%` escape included, is the protocol's "resource not found"; any
+ * other failure is the server's own, and stays an internal error.
+ */
+async function recordAt(uri: URL, dataset: DatasetName, encodedId: string): Promise<Item> {
+	try {
+		return await findItem(dataset, decodeURIComponent(encodedId));
+	} catch (error) {
+		if (error instanceof RecordNotFoundError)
+			throw new ResourceNotFoundError(uri.href, error.message);
+		if (error instanceof URIError) throw new ResourceNotFoundError(uri.href);
+		throw error;
+	}
+}
+
+/**
  * Run a search and shape the page: the structured rows, a readable summary
  * carrying every field of those rows (so a client that ignores
  * `structuredContent` loses nothing), and a `resource_link` per hit that
@@ -197,6 +215,7 @@ export function createWebsiteServer(): McpServer {
 				'server/discover': { ttlMs: CACHE_TTL_MS, cacheScope: 'public' },
 				'tools/list': { ttlMs: CACHE_TTL_MS, cacheScope: 'public' },
 				'resources/list': { ttlMs: CACHE_TTL_MS, cacheScope: 'public' },
+				'resources/templates/list': { ttlMs: CACHE_TTL_MS, cacheScope: 'public' },
 				'resources/read': { ttlMs: CACHE_TTL_MS, cacheScope: 'public' }
 			}
 		}
@@ -327,7 +346,7 @@ export function createWebsiteServer(): McpServer {
 			inputSchema: z
 				.object({
 					query: query(),
-					type: z.string().optional().describe("Activity type, e.g. 'workshop' or 'publication'."),
+					type: z.enum(ACTIVITY_TYPES).optional().describe('Kind of entry.'),
 					tag: z.string().optional(),
 					year_from: yearFrom,
 					year_to: yearTo,
@@ -565,7 +584,7 @@ export function createWebsiteServer(): McpServer {
 			},
 			async (resourceUri, variables) => {
 				const raw = Array.isArray(variables.id) ? variables.id[0] : variables.id;
-				const record = await findItem(dataset, decodeURIComponent(String(raw ?? '')));
+				const record = await recordAt(resourceUri, dataset, String(raw ?? ''));
 				return {
 					contents: [{ uri: resourceUri.href, mimeType: 'application/json', text: detail(record) }]
 				};

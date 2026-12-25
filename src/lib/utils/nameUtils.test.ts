@@ -3,6 +3,7 @@ import {
 	joinNames,
 	formatAuthorsCompact,
 	formatAuthorsWithEtAl,
+	parseAuthorName,
 	splitNames,
 	toLastFirstFormat
 } from './nameUtils';
@@ -208,5 +209,36 @@ describe('toLastFirstFormat', () => {
 
 	it('leaves single-word names untouched', () => {
 		expect(toLastFirstFormat('Sting')).toBe('Sting');
+	});
+
+	it('keeps a particle with the family name it belongs to', () => {
+		expect(toLastFirstFormat('Menno van Zaanen')).toBe('van Zaanen, Menno');
+		expect(toLastFirstFormat('Rakiya El Matine')).toBe('El Matine, Rakiya');
+		expect(toLastFirstFormat('Mirjam de Bruijn')).toBe('de Bruijn, Mirjam');
+	});
+
+	it('files under the last word when the middle one is a given name', () => {
+		expect(toLastFirstFormat('Mathias Boukary Savadogo')).toBe('Savadogo, Mathias Boukary');
+	});
+
+	it('never takes the first word for a particle', () => {
+		expect(toLastFirstFormat('El Hadji')).toBe('Hadji, El');
+	});
+
+	it('keeps a compound family name whole, on a contributor or in plain text', () => {
+		expect(toLastFirstFormat({ name: 'Emmanuel Ngue Um' })).toBe('Ngue Um, Emmanuel');
+		expect(toLastFirstFormat('Marc-Antoine Pérouse de Montclos')).toBe(
+			'Pérouse de Montclos, Marc-Antoine'
+		);
+		expect(parseAuthorName('Louis Audet Gosselin')).toEqual({
+			first: 'Louis',
+			last: 'Audet Gosselin'
+		});
+	});
+
+	it('leaves an organisation as it is named', () => {
+		expect(toLastFirstFormat({ name: 'Zentrum Moderner Orient', kind: 'organisation' })).toBe(
+			'Zentrum Moderner Orient'
+		);
 	});
 });

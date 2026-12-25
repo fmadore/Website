@@ -146,6 +146,12 @@
 		text-decoration: underline;
 	}
 
+	@media (--reduced-motion) {
+		:global(.doi-link) {
+			transition: none;
+		}
+	}
+
 	/* 16px, the size every other inline mark on the sheet renders at (the contact
 	 * stack's five, the ORCID mark). Sized absolutely rather than in `em`: the
 	 * identifier beside it is set at the 2xs mono step, so `1.25em` drew this

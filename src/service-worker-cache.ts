@@ -86,7 +86,11 @@ export function createCacheHandler(options: CacheOptions) {
 			}
 			try {
 				const preloaded = await preload?.catch(() => undefined);
-				return save(runtimeCache, preloaded ?? (await fetch(request)));
+				const fresh = preloaded ?? (await fetch(request));
+				// A page that arrived through a redirect is not kept. A browser refuses
+				// a redirected response for a navigation, so the stored copy would fail
+				// offline, when it was needed (`precacheAsset` avoids the same trap).
+				return fresh.redirected ? fresh : save(runtimeCache, fresh);
 			} catch (error) {
 				const cached = await match(cacheKey);
 				if (cached) return cached;

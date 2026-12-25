@@ -411,9 +411,9 @@
 			min-height: 44px;
 		}
 
-		/* Eight rows at 44px overflow a phone, so the plate takes half the viewport
+		/* Eight rows at 44px overflow a phone, so the list takes half the viewport
 		 * and scrolls — still the whole facet, still nothing displaced below it. */
-		.facet-combobox-panel {
+		.facet-combobox-list {
 			max-height: 50vh;
 		}
 

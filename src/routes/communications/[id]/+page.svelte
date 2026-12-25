@@ -125,7 +125,7 @@
 	// maplibre-gl (~267 KiB JS) plus ~2 MB of Carto tiles dominate LCP/TBT, and
 	// the map sits at the very bottom of the page — well below the fold — so
 	// eagerly importing it on mount tanked PageSpeed for no visible benefit.
-	// The gate itself is `use:inView` (src/lib/actions/inView.ts), the one
+	// The gate itself is `inView` (src/lib/attachments/inView.ts), the one
 	// 400px observer every heavy plate on the site now hangs on.
 	let MapVisualization:
 		typeof import('#lib/components/visualisations/MapVisualization.svelte').default | null =

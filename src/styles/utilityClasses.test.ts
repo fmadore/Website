@@ -15,8 +15,10 @@ import { fileURLToPath } from 'node:url';
  *
  * Two assertions keep it from growing back:
  *
- * 1. every class a `styles/utilities/` sheet defines has a consumer in the
- *    markup, so a utility goes when its last use does (as CSS-README.md asks);
+ * 1. every class a sheet under `styles/` defines has a consumer in the markup,
+ *    so a class goes when its last use does (as CSS-README.md asks). It read the
+ *    utility sheets alone until December 2026, while 33 of typography.css's 49
+ *    classes had no use at all, inlined into every page;
  * 2. no markup class is shaped like a utility (`mt-1`, `px-4`, `text-sm`,
  *    `sm:flex-row`, …) unless some stylesheet actually defines it.
  */
@@ -24,7 +26,9 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 const read = (file: string) => readFileSync(`${root}/${file}`, 'utf8');
-const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+/** Without comments, or addresses: an embedded SVG names `www.w3.org`. */
+const strip = (css: string) =>
+	css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, '');
 
 /** Class names a stylesheet defines, with Tailwind-style `\:` escapes undone. */
 function definedClasses(css: string): Set<string> {
@@ -35,8 +39,15 @@ function definedClasses(css: string): Set<string> {
 	return names;
 }
 
-const utilitySheets = globSync('styles/utilities/*.css', { cwd: root });
-const utilityClasses = new Set(utilitySheets.flatMap((file) => [...definedClasses(read(file))]));
+const sheets = globSync('styles/**/*.css', { cwd: root });
+/** MapLibre's own classes are styled here and written by the library. */
+const sheetClasses = new Map(
+	sheets.flatMap((file) =>
+		[...definedClasses(read(file))]
+			.filter((name) => /^[a-zA-Z]/.test(name) && !name.startsWith('maplibregl-'))
+			.map((name) => [name, file] as const)
+	)
+);
 
 /** Every class defined anywhere: global sheets and component `<style>` blocks. */
 const allDefined = new Set(
@@ -60,9 +71,32 @@ function code(file: string): string {
 		.replace(/^\s*\/\/.*$/gm, '');
 }
 
+/** The expression of every `class={…}`: an array, an object, a conditional. */
+function classExpressions(text: string): string[] {
+	return [...text.matchAll(/\bclass=\{/g)].map((match) => {
+		const start = match.index + match[0].length;
+		let end = start;
+		for (let depth = 1; end < text.length; end++) {
+			if (text[end] === '{') depth++;
+			else if (text[end] === '}' && --depth === 0) break;
+		}
+		return text.slice(start, end);
+	});
+}
+
+/** The class names an expression can yield: its strings, and an object's keys. */
+function expressionClasses(expression: string): string[] {
+	const names: string[] = [];
+	for (const [, , string] of expression.matchAll(/(['"`])((?:(?!\1)[^\\\n])*)\1/g)) {
+		names.push(...string!.replace(/\$?\{[^}]*\}/g, ' ').split(/\s+/));
+	}
+	for (const [, key] of expression.matchAll(/[{,]\s*([a-zA-Z_]\w*)\s*:/g)) names.push(key!);
+	return names;
+}
+
 /**
  * Class tokens in markup: static `class="…"` tokens (interpolations dropped)
- * and `class:name` directives — what the undefined-utility check reads.
+ * and those of a `class={…}` expression — what the undefined-utility check reads.
  */
 function markupClasses(): Map<string, string> {
 	const found = new Map<string, string>();
@@ -72,7 +106,7 @@ function markupClasses(): Map<string, string> {
 		for (const m of text.matchAll(/class="([^"]*)"/g)) {
 			tokens.push(...m[1]!.replace(/\{[^}]*\}/g, ' ').split(/\s+/));
 		}
-		for (const m of text.matchAll(/class:([a-zA-Z0-9_:-]+)/g)) tokens.push(m[1]!);
+		for (const expression of classExpressions(text)) tokens.push(...expressionClasses(expression));
 		for (const token of tokens) if (token && !found.has(token)) found.set(token, file);
 	}
 	return found;
@@ -96,6 +130,8 @@ function reachableClasses(): Set<string> {
 
 const used = markupClasses();
 const reachable = reachableClasses();
+/** `btn-${variant}` leaves `btn-` behind, and may be any class that starts so. */
+const stems = [...reachable].filter((token) => /^[a-z][\w-]*-$/.test(token));
 
 /** The Tailwind shapes: spacing and sizing steps, type steps, variant prefixes. */
 const UTILITY_SHAPE =
@@ -103,13 +139,23 @@ const UTILITY_SHAPE =
 
 describe('utility classes', () => {
 	it('reads real sheets and markup', () => {
-		expect(utilitySheets.length).toBeGreaterThan(0);
-		expect(utilityClasses).toContain('py-8');
+		expect(sheets.length).toBeGreaterThan(10);
+		expect(sheetClasses.get('py-8')).toMatch(/spacing\.css$/);
 		expect(used.size).toBeGreaterThan(500);
 	});
 
-	it('defines no utility that nothing uses', () => {
-		const orphans = [...utilityClasses].filter((name) => !reachable.has(name));
+	it('reads the classes of an expression', () => {
+		const [array, conditional] = classExpressions(
+			"<a class={['chip mt-1', { 'chip--on': on, open }, { active: a === b }]}><b class={x ? 'p-1' : `p-${n} q`}>"
+		).map(expressionClasses);
+		expect(array).toEqual(['chip', 'mt-1', 'chip--on', 'active']);
+		expect(conditional).toEqual(['p-1', 'p-', 'q']);
+	});
+
+	it('defines no shared class that nothing uses', () => {
+		const orphans = [...sheetClasses]
+			.filter(([name]) => !reachable.has(name) && !stems.some((stem) => name.startsWith(stem)))
+			.map(([name, file]) => `${file}: ${name}`);
 		expect(orphans).toEqual([]);
 	});
 

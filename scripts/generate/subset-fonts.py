@@ -223,6 +223,11 @@ def check_css() -> list[str]:
     problems: list[str] = []
     html = APP_HTML.read_text(encoding="utf8")
     for partition, ranges in declared_ranges(html).items():
+        if not ranges:
+            problems.append(
+                f"{APP_HTML.relative_to(ROOT)} declares no unicode-range for {partition}: "
+                "its @font-face rules are gone, or are no longer written as this script reads them"
+            )
         expected = css_unicode_range(partition)
         for declared in sorted(ranges):
             if declared != expected:

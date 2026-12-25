@@ -75,7 +75,7 @@ import {
 import { cleanTitle } from '../lib/citation-text.mjs';
 import { optionValue } from '../lib/cli-args.mjs';
 import { fetchJson } from '../lib/fetch-json.mjs';
-import { normDoi, normTitle } from '../lib/work-keys.mjs';
+import { normDoi, titleKey } from '../lib/work-keys.mjs';
 import { hasFindings, renderCitationReport } from './citation-report.mjs';
 import { assessCoverage, localDois, normWorkId, orFilters } from './openalex-coverage.mjs';
 import {
@@ -407,15 +407,18 @@ const workId = (work) =>
 const newCitations = []; // { publication, citing[] }
 const excluded = new Set(); // EXCLUDED_CITATIONS entries that actually fired
 // Every work matched to the site, whichever route found it: a work OpenAlex has
-// detached from the author still has its citations followed.
-const cited = indexedWorks
-	.filter((w) => w.cited_by_count > 0)
-	.sort((a, b) => b.cited_by_count - a.cited_by_count);
+// detached from the author still has its citations followed. OpenAlex can hold
+// two records of one publication, whose citations are then read together: apart,
+// the publication was listed twice, with any work that cites both under each.
+// Unmatched works are handled by pass 2.
+const citedRecords = Map.groupBy(
+	indexedWorks
+		.filter((w) => w.cited_by_count > 0 && matchOf.has(w))
+		.sort((a, b) => b.cited_by_count - a.cited_by_count),
+	(w) => matchOf.get(w)
+);
 
-for (const work of cited) {
-	const match = matchOf.get(work);
-	if (!match) continue; // unmatched works are handled by pass 2
-
+for (const [match, works] of citedRecords) {
 	// Match a recorded citation on its DOI before its title. Titles are the
 	// weaker key by far: OpenAlex files the short form a publisher supplied
 	// while the bibliography here carries the full one ("The Modernity of Islam
@@ -427,22 +430,23 @@ for (const work of cited) {
 	// volume's record aggregates its chapters' references, so it "cites"
 	// whatever any chapter cites.
 	const recorded = recordedIndex(match.record.citedBy);
-	const openAlexId = workId(work);
 
-	let citing;
-	try {
-		citing = await allWorks(
-			`cites:${openAlexId}`,
-			'id,doi,title,type,publication_year,authorships,primary_location,referenced_works'
-		);
-	} catch (err) {
-		lookupFailed(`citations (${openAlexId}, “${match.record.title}”)`, err);
-		continue;
+	const citing = new Map(); // bare work id → work
+	for (const openAlexId of works.map(workId)) {
+		try {
+			const found = await allWorks(
+				`cites:${openAlexId}`,
+				'id,doi,title,type,publication_year,authorships,primary_location,referenced_works'
+			);
+			for (const work of found) citing.set(workId(work), work);
+		} catch (err) {
+			lookupFailed(`citations (${openAlexId}, “${match.record.title}”)`, err);
+		}
 	}
 
-	const candidates = citing
+	const candidates = [...citing.values()]
 		.filter((c) => c.title)
-		.filter((c) => !MATTER.has(normTitle(c.title)))
+		.filter((c) => !MATTER.has(titleKey(c.title)))
 		// OpenAlex's own designation for front and back matter, which catches
 		// what MATTER's title list cannot enumerate ("List of contributors").
 		.filter((c) => c.type !== 'paratext')
@@ -582,7 +586,7 @@ for (const { record } of publications) {
 	for (const c of record.citedBy ?? []) {
 		const doi = normDoi(c.url);
 		if (doi.startsWith('10.')) allKnownDois.add(doi);
-		const title = normTitle(c.title);
+		const title = titleKey(c.title);
 		if (title) allKnownTitles.add(title);
 		// Wikipedia mentions carry no DOI and share titles across languages, so
 		// the article URL is what marks one as already recorded.
@@ -593,13 +597,13 @@ for (const { record } of publications) {
 /** The author's own output, in every spelling the discovery sources might file it under. */
 const localTitles = new Set();
 for (const { record } of publications) {
-	const title = normTitle(record.title);
+	const title = titleKey(record.title);
 	if (title) localTitles.add(title);
 }
 // OpenAlex often holds a translated or short-form title for the same work, and
 // Google Books indexes whichever one the publisher used.
 for (const w of indexedWorks) {
-	const title = normTitle(cleanTitle(w.title));
+	const title = titleKey(w.title);
 	if (title) localTitles.add(title);
 }
 const localIsbns = new Set(
@@ -788,7 +792,7 @@ const recordQids = publications.map(({ record }) => record.wikidataId).filter(Bo
 const wikidataRows = [];
 for (const endpoint of skipWikidata ? [] : WIKIDATA_ENDPOINTS) {
 	try {
-		const res = await fetch(endpoint, {
+		const { results } = await fetchJson(endpoint, {
 			method: 'POST',
 			headers: {
 				Accept: 'application/sparql-results+json',
@@ -796,10 +800,10 @@ for (const endpoint of skipWikidata ? [] : WIKIDATA_ENDPOINTS) {
 				'User-Agent': 'frederickmadore.com citation-watch (https://www.frederickmadore.com/)'
 			},
 			body: new URLSearchParams({ query: citationQuery(recordQids) }).toString(),
-			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS * 2)
+			timeoutMs: REQUEST_TIMEOUT_MS * 2,
+			label: 'check-citations'
 		});
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		wikidataRows.push(...citationRows((await res.json()).results.bindings));
+		wikidataRows.push(...citationRows(results.bindings));
 	} catch (err) {
 		wikidataErrors.push({ label: new URL(endpoint).hostname, message: err.message });
 	}
@@ -821,7 +825,7 @@ if (wikidataComplete)
 console.log(
 	skipWikidata
 		? '[check-citations] Wikidata skipped (--skip-wikidata)'
-		: `[check-citations] Wikidata: ${wikidataRows.length} citation link(s) → ${wikidata.unknown.length} not on the site, ` +
+		: `[check-citations] Wikidata${wikidataComplete ? '' : ' (incomplete)'}: ${wikidataRows.length} citation link(s) → ${wikidata.unknown.length} not on the site, ` +
 				`${wikidataUnlinked.length} recorded but not linked; ${wikidata.entries - wikidata.withoutQid} of ${wikidata.entries} entries carry a QID`
 );
 
@@ -867,7 +871,10 @@ const report = renderCitationReport({
 		wikidata: {
 			withQid: wikidata.entries - wikidata.withoutQid,
 			entries: wikidata.entries,
-			links: skipWikidata ? null : new Set(wikidataRows.map((r) => `${r.citing}>${r.cited}`)).size
+			// One graph of the two is not a total.
+			links: wikidataComplete
+				? new Set(wikidataRows.map((r) => `${r.citing}>${r.cited}`)).size
+				: null
 		}
 	}
 });

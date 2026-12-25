@@ -38,7 +38,10 @@ export function summariseAll(items: Item[], total: number, offset = 0): string {
 	return [header, '', ...items.map(summarise)].join('\n');
 }
 
-/** Full record, pretty-printed. */
+/**
+ * A whole record or listing as JSON. Not indented: the text repeats the
+ * structured content, and the reader is a model that pays for the whitespace.
+ */
 export function detail(value: unknown): string {
-	return JSON.stringify(value, null, 2);
+	return JSON.stringify(value);
 }

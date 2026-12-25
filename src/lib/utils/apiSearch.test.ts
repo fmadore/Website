@@ -3,6 +3,7 @@ import {
 	NO_MATCH_HINT,
 	SEARCH_FIELDS,
 	SEARCH_DEFAULT_LIMIT,
+	RecordNotFoundError,
 	findRecord,
 	normalise,
 	resolveProjectName,
@@ -148,6 +149,32 @@ describe('search', () => {
 		]);
 	});
 
+	it('refuses an inverted year range, which would only look like a gap', () => {
+		expect(() => run({ yearFrom: 2025, yearTo: 2020 })).toThrow('on or before');
+	});
+
+	it('matches a short word whole, in the query and in a filter', () => {
+		const works: Item[] = [
+			{ id: 'ai', title: 'AI and the archive', tags: ['Artificial Intelligence'] },
+			{ id: 'faith', title: 'Maintaining good relations', tags: ['Interfaith Relations'] }
+		];
+		const ids = (options: Partial<Parameters<typeof search>[1]>) =>
+			search(works, { fields, ...options }).hits.map((item) => item.id);
+		expect(ids({ query: 'AI' })).toEqual(['ai']);
+		// The tag is asked for by a name the records no longer carry.
+		expect(ids({ filters: { tags: 'AI' } })).toEqual(['ai']);
+		expect(ids({ filters: { tags: 'ai' } })).toEqual(['ai']);
+	});
+
+	it('takes an alias as another name for a tag, not as the only one', () => {
+		const works: Item[] = [
+			{ id: 'one', tags: ['Universities'] },
+			{ id: 'two', tags: ['University Campuses'] }
+		];
+		const hits = search(works, { fields, filters: { tags: 'University' } }).hits;
+		expect(hits.map((item) => item.id)).toEqual(['one', 'two']);
+	});
+
 	it('reports the full match count alongside a truncated page', () => {
 		const { hits, total } = run({ limit: 1 });
 		expect(hits).toHaveLength(1);
@@ -251,8 +278,7 @@ describe('resolveProjectName', () => {
 	it('accepts the title, the projectName and the id of every project', () => {
 		for (const project of allResearchProjects) {
 			for (const name of [project.title, project.projectName, project.id]) {
-				const resolved = normalise(resolveProjectName(projects, name));
-				expect(normalise(project.projectName), name).toContain(resolved);
+				expect(resolveProjectName(projects, name), name).toBe(project.projectName);
 			}
 		}
 	});
@@ -278,5 +304,9 @@ describe('findRecord', () => {
 		expect(() => findRecord(items, 'research', 'nothing-like-it')).toThrow(
 			'Use the matching search or list tool'
 		);
+	});
+
+	it('says that the record is missing, not that reading failed', () => {
+		expect(() => findRecord(items, 'research', 'nothing-like-it')).toThrow(RecordNotFoundError);
 	});
 });

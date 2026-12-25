@@ -14,7 +14,8 @@ import {
 	communicationSummariesByCountry as communicationsByCountry
 } from './summaries';
 import { author as siteAuthor } from '#lib/data/siteConfig.ts';
-import { EntityFilterSystem, tagAlias } from '#lib/utils/entityFilterSystem.svelte.ts';
+import { tagAlias } from '#lib/data/tagVocabulary.ts';
+import { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
 import { buildPersonFacet, type Credit } from '#lib/utils/personFacet.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
 import {

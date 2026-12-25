@@ -8,7 +8,9 @@
 
 	let { framed = false }: { framed?: boolean } = $props();
 
-	const current = $derived(page.url.pathname === resolve('/search'));
+	// By route, not address: `resolve()` returns a relative path while
+	// prerendering, which matches no pathname.
+	const current = $derived(page.route.id === '/search');
 </script>
 
 <a

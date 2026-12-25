@@ -1,5 +1,6 @@
 /*
- * Map chrome — the MapLibre controls and attribution, printed on-register.
+ * Map chrome — the MapLibre controls, attribution and popups, printed
+ * on-register.
  *
  * Shared by `MapVisualization` and `LocationMap`, which put `.map-chrome` on
  * their map container. MapLibre's own sheet draws its controls as white
@@ -171,6 +172,37 @@
 	box-shadow: none;
 	outline: var(--focus-outline);
 	outline-offset: var(--focus-outline-offset);
+}
+
+/* Popups: a flat archival card, square and hairline. Each map sets the padding
+ * its own content needs. The library paints the tip white on whichever side the
+ * popup opens from, so the tip takes the card's ground on all four. */
+.map-chrome .maplibregl-popup .maplibregl-popup-content {
+	background-color: var(--color-surface-elevated);
+	color: var(--color-text);
+	border: var(--border-width-thin) solid var(--color-border);
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.map-chrome .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.map-chrome .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.map-chrome .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+	border-bottom-color: var(--color-surface-elevated);
+}
+
+.map-chrome .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.map-chrome .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.map-chrome .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+	border-top-color: var(--color-surface-elevated);
+}
+
+.map-chrome .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+	border-right-color: var(--color-surface-elevated);
+}
+
+.map-chrome .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+	border-left-color: var(--color-surface-elevated);
 }
 
 /* The Touch Floor Rule: the map's own controls take 44px under a coarse

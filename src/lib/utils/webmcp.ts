@@ -33,6 +33,7 @@ import {
 	type DatasetName
 } from '#lib/apiContract.ts';
 import {
+	ACTIVITY_TYPES,
 	COMMUNICATION_TYPES,
 	PUBLICATION_TYPES,
 	cvOverview,
@@ -41,6 +42,7 @@ import {
 	researchProjectList
 } from '#lib/utils/apiViews.ts';
 import { author, website } from '#lib/data/siteConfig.ts';
+import { tagAlias } from '#lib/data/tagVocabulary.ts';
 import { CITATION_STYLES, citationFor } from '#lib/utils/apiCitation.ts';
 import { createDocumentLoader } from '#lib/utils/apiDocumentLoader.ts';
 import {
@@ -49,6 +51,7 @@ import {
 	resolveProjectName,
 	SEARCH_MAX_LIMIT,
 	WEIGHTED_FIELDS,
+	assertYearRange,
 	findRecord,
 	normalise,
 	search,
@@ -170,8 +173,7 @@ const YEAR_MAX = 2200;
 function yearRange(args: Args): { yearFrom?: number; yearTo?: number } {
 	const yearFrom = integer(args, 'year_from', YEAR_MIN, YEAR_MAX);
 	const yearTo = integer(args, 'year_to', YEAR_MIN, YEAR_MAX);
-	if (yearFrom !== undefined && yearTo !== undefined && yearFrom > yearTo)
-		throw new InputError('"year_from" must be on or before "year_to".');
+	assertYearRange(yearFrom, yearTo);
 	return { yearFrom, yearTo };
 }
 
@@ -255,11 +257,6 @@ const PUBLICATION_FILTERS = {
 const PUBLICATION_SORTS = ['date', 'title', 'citations'] as const;
 
 /**
- * `show_publications` takes the search filters plus the two the index adds:
- * a co-author (its `Co-authors` facet) and the sort row. Kept apart from
- * PUBLICATION_FILTERS, which `search_publications` shares with the MCP server.
- */
-/**
  * The publications index's filter parameters, as its dimensions declare them
  * (`data/publications/filters.svelte.ts`; `indexFilters.test.svelte.ts` holds
  * the two in step). Listed here rather than imported: that module carries the
@@ -274,6 +271,11 @@ export const PUBLICATION_URL_DIMENSIONS: readonly UrlFilterDimension[] = [
 	{ key: 'tags', param: 'tag' }
 ];
 
+/**
+ * `show_publications` takes the search filters plus the two the index adds:
+ * a co-author (its `Co-authors` facet) and the sort row. Kept apart from
+ * PUBLICATION_FILTERS, which `search_publications` shares with the MCP server.
+ */
 const SHOW_PUBLICATION_FILTERS = {
 	...PUBLICATION_FILTERS,
 	author: {
@@ -543,10 +545,7 @@ function buildTools({ navigate, fetch }: WebMcpOptions): WebMcpTool[] {
 			description: `Search ${author.name}'s news and activity log: new publications, grants, workshops, visits and other milestones. Free text matches titles, summaries, the full body text and tags, so this is the tool for what he has been doing lately. Returns one compact row per match, newest first unless a query ranks them; pass an id to get_activity to read the entry.`,
 			inputSchema: schema({
 				query: QUERY,
-				type: {
-					type: 'string',
-					description: 'Activity type, e.g. "publication", "workshop" or "grant".'
-				},
+				type: { type: 'string', enum: ACTIVITY_TYPES, description: 'Kind of entry.' },
 				tag: { type: 'string', description: 'A subject tag the entry carries.' },
 				year_from: YEAR_FROM,
 				year_to: YEAR_TO,
@@ -555,7 +554,12 @@ function buildTools({ navigate, fetch }: WebMcpOptions): WebMcpTool[] {
 			}),
 			outputSchema: SEARCH_OUTPUT,
 			run: (args) =>
-				searchDataset('activities', args, { tags: text(args, 'tag') }, { type: text(args, 'type') })
+				searchDataset(
+					'activities',
+					args,
+					{ tags: text(args, 'tag') },
+					{ type: choice(args, 'type', ACTIVITY_TYPES) }
+				)
 		}),
 		tool({
 			name: 'get_activity',
@@ -673,7 +677,11 @@ function buildTools({ navigate, fetch }: WebMcpOptions): WebMcpTool[] {
 				outputSchema: SHOW_OUTPUT,
 				annotations: { readOnlyHint: false, consequentialHint: false },
 				async run(args, signal) {
-					const filters = publicationsView(args, await loadDataset('publications'));
+					const filters = publicationsView(
+						args,
+						await loadDataset('publications'),
+						text(args, 'project') ? await loadDataset('research') : []
+					);
 					const query = text(args, 'query') ?? '';
 					const sort = choice(args, 'sort', PUBLICATION_SORTS) ?? 'date';
 					// The default order is no parameter, as the index writes it.
@@ -714,17 +722,19 @@ const values = (value: unknown): string[] =>
 /**
  * Resolve an agent's value to the facet value the index uses, or say which
  * values exist. The index filters by exact value, so "islam" has to become
- * "Islam" before it goes in the URL, or the page would show nothing.
+ * "Islam" before it goes in the URL, or the page would show nothing. `resolve`
+ * turns another name for the value into the one records carry.
  */
 function facetValue(
 	args: Args,
 	key: string,
 	label: string,
-	vocabulary: string[]
+	vocabulary: string[],
+	resolve: (wanted: string) => string = (wanted) => wanted
 ): string[] | undefined {
 	const wanted = text(args, key);
 	if (wanted === undefined) return undefined;
-	const target = normalise(wanted);
+	const target = normalise(resolve(wanted));
 	const exact = vocabulary.find((value) => normalise(value) === target);
 	if (exact) return [exact];
 	const near = vocabulary.filter((value) => {
@@ -758,13 +768,18 @@ function creditedNames(item: ApiItem): string[] {
 	);
 }
 
-function publicationsView(args: Args, items: ApiItem[]): UrlSyncableFilters {
+function publicationsView(args: Args, items: ApiItem[], projects: ApiItem[]): UrlSyncableFilters {
 	const vocabulary = (pick: (item: ApiItem) => string[]) =>
 		[...new Set(items.flatMap(pick))].sort((a, b) => a.localeCompare(b));
 
 	const type = choice(args, 'type', PUBLICATION_TYPES);
 	const { yearFrom, yearTo } = yearRange(args);
 	const years = items.map((item) => item.year).filter((year) => typeof year === 'number');
+	const [first, last] = [Math.min(...years), Math.max(...years)];
+	if ((yearFrom ?? first) > last || (yearTo ?? last) < first)
+		throw new InputError(
+			`No publication is from those years. The index runs from ${first} to ${last}.`
+		);
 
 	return {
 		...(type ? { types: [type] } : {}),
@@ -772,7 +787,8 @@ function publicationsView(args: Args, items: ApiItem[]): UrlSyncableFilters {
 			args,
 			'tag',
 			'tag',
-			vocabulary((item) => values(item.tags))
+			vocabulary((item) => values(item.tags)),
+			tagAlias
 		),
 		countries: facetValue(
 			args,
@@ -784,7 +800,8 @@ function publicationsView(args: Args, items: ApiItem[]): UrlSyncableFilters {
 			args,
 			'project',
 			'project',
-			vocabulary((item) => values(item.project))
+			vocabulary((item) => values(item.project)),
+			(wanted) => resolveProjectName(projects, wanted)
 		),
 		languages: facetValue(
 			args,
@@ -797,8 +814,8 @@ function publicationsView(args: Args, items: ApiItem[]): UrlSyncableFilters {
 		...(yearFrom !== undefined || yearTo !== undefined
 			? {
 					yearRange: {
-						min: yearFrom ?? Math.min(...years),
-						max: yearTo ?? Math.max(...years)
+						min: yearFrom ?? first,
+						max: yearTo ?? last
 					}
 				}
 			: {})

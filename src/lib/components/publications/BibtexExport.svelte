@@ -16,16 +16,19 @@
 	let { ids, filtered }: Props = $props();
 
 	const href = $derived(resolve('/publications.bib'));
-	let failed = $state(false);
+	/** The selection whose download failed: another one has yet to be tried. */
+	let failedIds = $state.raw<string[] | null>(null);
+	const failed = $derived(filtered && failedIds === ids);
 
 	async function downloadSelection(event: MouseEvent) {
 		if (!filtered) return;
 		event.preventDefault();
-		failed = false;
+		const requested = ids;
+		failedIds = null;
 		try {
 			const response = await fetch(href);
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			const selection = selectBibtexEntries(await response.text(), ids);
+			const selection = selectBibtexEntries(await response.text(), requested);
 			const url = URL.createObjectURL(
 				new Blob([selection], { type: 'application/x-bibtex;charset=utf-8' })
 			);
@@ -36,7 +39,7 @@
 			// Revoked on a later task: the download has read the URL by then.
 			setTimeout(() => URL.revokeObjectURL(url), 10_000);
 		} catch (error) {
-			failed = true;
+			failedIds = requested;
 			if (import.meta.env.DEV) console.error('BibTeX export failed:', error);
 		}
 	}

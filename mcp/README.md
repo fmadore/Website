@@ -92,10 +92,13 @@ publication (page and how it is cited), `bibliography-only`, or `unread`; the re
 Teaching is the CV's `teaching` section: the courses taught, with descriptions and syllabi,
 and the guest lectures, including the talks given as teaching (each linked to its talk).
 
-Search matches accent-insensitively, so `cote d'ivoire` reaches `Côte d'Ivoire`. `type` is
-a closed list (the schema enumerates it, so `thesis` is refused rather than silently
-matching nothing) and `country` matches a whole value (`Niger` does not reach `Nigeria`);
-`tag`, `project` and `language` match any part of one. Search results are paginated with
+Search matches accent-insensitively, so `cote d'ivoire` reaches `Côte d'Ivoire`. A term
+matches anywhere in a word, except that a two-letter word or an acronym (`AI`, `OCR`) has to
+be found whole. `type` is a closed list (the schema enumerates it, so `thesis` is refused
+rather than silently matching nothing) and `country` matches a whole value (`Niger` does not
+reach `Nigeria`); `tag`, `project` and `language` match any part of one, and a tag can be
+asked for by its acronym (`AI` for `Artificial Intelligence`). A span of years that ends
+before it starts is refused. Search results are paginated with
 `limit` (default 10, at most 50) and `offset`, say how to widen a search that matches
 nothing, and link every hit as a `resource_link` to its record resource. Every tool returns
 both a readable text block and schema-validated structured content; list tools return
@@ -137,14 +140,17 @@ machinery needed to avoid one. The next request after expiry picks up new conten
 
 `WEBSITE_API_TIMEOUT_MS` bounds the complete fetch, including the response body (default
 10,000 ms). `WEBSITE_API_CACHE_TTL_MS` sets the cache lifetime (default 300,000 ms). Both
-accept milliseconds: the timeout must be positive; a zero TTL disables persistent caching. Incompatible API versions and malformed documents are
-rejected before caching.
+accept milliseconds: the timeout must be positive; a zero TTL disables persistent caching.
+Incompatible API versions and malformed documents are rejected before caching. A setting
+passed as an empty string counts as unset, here and for the HTTP server below.
 
 The server uses the stable TypeScript SDK v2. `serveStdio()` and `createMcpHandler()` serve
 both the stateless `2026-07-28` protocol and legacy 2025-era clients from the same server
 factory, so the tool and resource surfaces cannot diverge between transports. Modern
-`tools/list`, `resources/list`, and `resources/read` responses advertise a one-hour public
-cache hint, as do the record templates.
+`tools/list`, `resources/list`, `resources/templates/list` and `resources/read` responses
+advertise a one-hour public cache hint. Reading a record that does not exist is the
+protocol's "resource not found" (`-32602` with the `uri`), so a client can tell it from a
+site that did not answer.
 
 ### Streamable HTTP
 
@@ -166,6 +172,9 @@ are trusted; add comma-separated hostnames (without scheme or port) through
 hostname-based; ports on those trusted hosts are not restricted. Native clients
 without Origin are accepted; untrusted, malformed, and null origins are rejected.
 Forwarded headers do not override these guards; configure the proxy's actual Host.
+A page on a trusted origin can call the endpoint from the browser: the server answers its
+CORS preflight and names that origin, never `*`, in `Access-Control-Allow-Origin`. A proxy
+in front of it should not add the header a second time.
 
 `get_citation` is not reimplemented here — the build aliases `#lib` and bundles the site's
 own `bibtexGenerator` and `citationFormatter`, so the BibTeX this returns is byte-identical
@@ -202,15 +211,35 @@ there.
 
 ### Releasing
 
-Push a tag, or use Actions → **Release MCP bundle** → Run workflow:
+Release from a branch, and merge it once it holds the release's registry entry. The unit
+tests require [`server.json`](server.json) to describe the version `package.json` is at, and
+the entry records the SHA-256 of a bundle that exists only after the release, so a version
+bump on `main` would fail CI, and hold up the site's deployment, until the entry followed.
 
-```bash
-git tag mcp-v0.4.0 && git push origin mcp-v0.4.0
-```
+1. On a new branch, set the version (a plain `x.y.z`) and commit both files it changes:
 
-The workflow type-checks, builds the site, builds and smoke-tests the bundle against real
-API documents, and only then publishes it as a release asset. Nothing ships that has not
-booted.
+   ```bash
+   npm version <version> -w mcp --no-git-tag-version
+   git commit -m "Bump the MCP server to <version>" mcp/package.json package-lock.json
+   ```
+
+2. Push the branch and release from it: push a tag, or use Actions → **Release MCP bundle**
+   → Run workflow and choose the branch.
+
+   ```bash
+   git tag mcp-v<version> && git push origin HEAD mcp-v<version>
+   ```
+
+   The workflow type-checks, builds the site, builds and smoke-tests the bundle against
+   real API documents, and only then publishes it as a release asset. Nothing ships that has
+   not booted.
+
+3. Fetch the entry the workflow stamped for that bundle, commit it to the branch, and merge:
+
+   ```bash
+   gh release download mcp-v<version> --repo fmadore/Website --pattern server.json --dir mcp --clobber
+   git commit -m "Record the <version> registry entry" mcp/server.json
+   ```
 
 ### Publishing to the MCP Registry
 
@@ -218,28 +247,20 @@ booted.
 [MCP Registry](https://modelcontextprotocol.io/registry/about) (in preview), as
 `io.github.fmadore/frederickmadore-website`. The registry stores metadata only: the entry
 points at the release's `.mcpb` and records its SHA-256, which clients check before
-installing. The committed file describes the latest release, `0.3.0`.
+installing. The committed file describes the latest release.
 
 The hash must be the hash of the uploaded file. The bundle is a zip with build timestamps,
 so a local rebuild of the same commit hashes differently. The release workflow therefore
 stamps `server.json` for the bundle it publishes (`scripts/release/stamp-mcp-registry.mjs`) and
-attaches it to the same release. Publishing stays manual, and needs a GitHub sign-in as
-`fmadore`:
+attaches it to the same release, from which step 3 above commits it. Publishing stays
+manual, and needs a GitHub sign-in as `fmadore`:
 
-1. Release as above, then fetch that release's entry (here `0.3.0`):
-
-   ```bash
-   gh release download mcp-v0.3.0 --repo fmadore/Website --pattern server.json --dir mcp --clobber
-   ```
-
-   To republish `0.3.0`, skip this step: the committed file is already its entry.
-
-2. Install `mcp-publisher` from the
+1. Install `mcp-publisher` from the
    [registry's releases](https://github.com/modelcontextprotocol/registry/releases) (the
    [quickstart](https://modelcontextprotocol.io/registry/quickstart) has one-line installs
    for each platform, including Windows on ARM).
 
-3. From `mcp/`, check the entry, sign in, and publish:
+2. From `mcp/`, check the entry, sign in, and publish:
 
    ```bash
    mcp-publisher validate
@@ -252,8 +273,7 @@ attaches it to the same release. Publishing stays manual, and needs a GitHub sig
    `login` stores expires within minutes, so run `publish` straight after it; a
    `401 … token is expired` means log in again.
 
-4. Confirm the listing, then commit the fetched `server.json`, so the repo records what was
-   published:
+3. Confirm the listing:
 
    ```bash
    curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.fmadore/frederickmadore-website"

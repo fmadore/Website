@@ -52,6 +52,37 @@ test('mobile navigation is usable without horizontal overflow', async ({ page, i
 	}
 });
 
+test('the timeline keeps its key and its record card on a phone screen', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Covered by the mobile Chromium project');
+	await page.goto('/cv/timeline');
+	await ready(page);
+	const width = page.viewportSize()!.width;
+	const inside = async (selector: string) => {
+		const box = (await page.locator(selector).boundingBox())!;
+		expect(box.x, `${selector} starts on screen`).toBeGreaterThanOrEqual(0);
+		expect(box.x + box.width, `${selector} ends on screen`).toBeLessThanOrEqual(width);
+	};
+	// The plate opens scrolled to the recent years; nothing below it goes along.
+	expect(await page.locator('.plate-scroller').evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+	await inside('.timeline-key');
+
+	await page.locator('.mark:has(.timeline-point)').last().tap();
+	const card = page.getByRole('region', { name: 'Selected record' });
+	await expect(card).toBeInViewport();
+	await inside('.detail-card');
+	for (const name of ['Previous record', 'Next record', 'Close record details']) {
+		const box = (await card.getByRole('button', { name }).boundingBox())!;
+		expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(TOUCH_FLOOR);
+	}
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBeLessThanOrEqual(1);
+});
+
 /**
  * The second tier. Every sweep of the touch floor used to reach the index and
  * record templates and stop at the plate chrome one click away: toolbars at
@@ -110,5 +141,39 @@ for (const [path, controls] of Object.entries(vizChrome)) {
 			);
 			expect(undersized, `${selector} on ${path}`).toEqual([]);
 		}
+	});
+}
+
+/**
+ * Printing: anything wider than the sheet makes the browser shrink every page
+ * to fit it, and the tables still lost their totals at the edge. That includes
+ * what is hidden from the eye: a table for screen readers once did it.
+ */
+for (const path of ['/publications/visualisations', '/conference-activity/visualisations']) {
+	test(`${path} prints on A4 at full size, without its controls`, async ({ page, isMobile }) => {
+		test.skip(isMobile, 'paper is one size');
+		// A4 less 12mm margins, in CSS pixels.
+		await page.setViewportSize({ width: 703, height: 1000 });
+		await page.goto(path);
+		await ready(page);
+		await expect(page.locator('.matrix-svg')).toBeAttached();
+		await page.emulateMedia({ media: 'print' });
+		const { wide, controls } = await page.evaluate(() => {
+			const name = (el: Element) => `${el.tagName.toLowerCase()}.${el.classList[0] ?? ''}`;
+			const elements = [...document.querySelectorAll('body *')];
+			const drawn = elements.filter((el) => el.getClientRects().length > 0);
+			return {
+				wide: drawn
+					// Inside a visually hidden box the box does the clipping.
+					.filter((el) => !el.parentElement?.closest('.sr-only'))
+					.filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+					.map(name),
+				controls: drawn
+					.filter((el) => el.matches('.chart-toolbar, .network-controls, .viz-zoom-controls'))
+					.map(name)
+			};
+		});
+		expect(wide).toEqual([]);
+		expect(controls).toEqual([]);
 	});
 }

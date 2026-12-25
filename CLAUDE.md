@@ -29,7 +29,8 @@ npm run compare:visual # Screenshots of twelve pages, this build against origin/
 Checks that read the **build output** (run `npm run build` first):
 
 ```bash
-npm run check:build     # bundle budget + prerender coverage + structured data (all run in CI)
+npm run check:build     # image variants, bundle budget, prerender coverage, structured
+                        # data and document budgets (all run in CI)
 npm run check:bundle    # heavy libs stay dynamically imported; entry/route size budgets;
                         # no dataset in the app shell (entry + root layout); no route
                         # downloads a site module it never imports
@@ -332,7 +333,7 @@ Components in `src/lib/components/` follow atomic design:
 ### State Management
 
 - **Global state**: `globalState.svelte.ts` - module-level `$state()` with getter/setter pattern
-- **Filter state**: `entityFilterSystem.svelte.ts` - a runed `EntityFilterSystem` class per entity-index page (deep `$state` `activeFilters`, `$derived` `filteredItems`/`counts`), with URL sync via the `urlFilterSync` action. Pure logic (predicates, facet counts, active-filter count, toggle/range helpers, and the index pages' search matcher and year strip) lives in `entityFilterCore.ts` for testability.
+- **Filter state**: `entityFilterSystem.svelte.ts` - a runed `EntityFilterSystem` class per entity-index page (deep `$state` `activeFilters`, `$derived` `filteredItems`/`counts`), with URL sync via the `urlFilterSync` attachment. Pure logic (predicates, facet counts, active-filter count, toggle/range helpers, and the index pages' search matcher and year strip) lives in `entityFilterCore.ts` for testability.
 
 ### Routing Pattern
 
@@ -350,7 +351,7 @@ Modular system in `src/styles/` with import order: Base → Layout → Component
   - Max-width: `--xs-down`, `--sm-down`, `--md-down`, `--lg-down`, `--xl-down`
   - Interaction: `--can-hover`, `--touch`
   - Accessibility: `--reduced-motion`, `--high-contrast`, `--dark-mode`
-- **Ink + Signal idioms**: ruled sections, ledger rows, flat chips, plates — see `src/styles/components/ink-signal.css`. No `.glass-*` class survives; the flat surface utilities are `.surface-*` in `utilities/surfaces.css`.
+- **Ink + Signal idioms**: ruled sections, ledger rows, flat chips, plates — see `src/styles/components/ink-signal.css`. No `.glass-*` or `.surface-*` utility survives: a component that needs a ground sets it from the `--color-surface*` tokens.
 - See `src/styles/CSS-README.md` for comprehensive documentation
 
 ## Svelte 5 Patterns (Required)
@@ -522,11 +523,11 @@ Entity-index pages instantiate `new EntityFilterSystem(config)` from `#lib/utils
 
 ### Site search
 
-`/search` is the one page that searches every section. Its index, `/search.json`, is prerendered from the full datasets by `#lib/server/searchIndex.ts` (plain text, one entry per record; a new content type needs a mapper there and a section in `SEARCH_SECTIONS`) and downloaded only when the page opens. Matching, ranking and snippets are pure, in `utils/siteSearch.ts`, over the same query rules as the index pages (`searchText.ts`). The page is `noindex`, absent from the sitemap and has no Markdown twin.
+`/search` is the one page that searches every section. Its index, `/search.json`, is prerendered from the full datasets by `#lib/server/searchIndex.ts` (plain text, one entry per record; a new content type needs a mapper there and a section in `SEARCH_SECTIONS`) and downloaded only when the page opens. Matching, ranking and snippets are pure, in `utils/siteSearch.ts`, over the same query rules as the index pages and the agent tools (`searchText.ts`): a term matches anywhere, except that a two-letter word or an acronym ("AI", "OCR") has to be found whole. The page is `noindex`, absent from the sitemap and has no Markdown twin.
 
 ### Citation/Bibliography
 
-Two modules, both pure (their only imports are types plus `nameUtils`, `date-formatter` and `publicationTypeLabels`), so `mcp/` bundles them rather than reimplementing them:
+Two modules, both pure (they import types and other pure helpers from `utils/`, no data), so `mcp/` bundles them rather than reimplementing them:
 
 - `bibtexGenerator.ts` — `generateBibtex()`, the only export format the site produces; also prerendered per record as `/publications/<id>.bib` (`routes/publications/[id].bib`)
 - `citationFormatter.ts` — `formatCitation()`, which builds the **display** reference as HTML, not an export format; `formatReferenceHtml()`, the whole reference as one HTML string (host italic from `formatCitation`, title italic only for a book — the same rule the CV sets by), which the record rail prints; and `formatReferenceText()`, that HTML stripped to plain text — what the index row's `Cite` button and the record rail's "Copy reference" put on the clipboard (via `utils/clipboard.svelte.ts`, whose `createCopyFeedback` owns the three-state control), and what `utils/apiCitation.ts` hands to assistants (the MCP server and the WebMCP tools). One formatter, three products: page, clipboard and agent can never disagree about the same work.

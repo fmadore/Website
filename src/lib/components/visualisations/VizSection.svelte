@@ -36,7 +36,7 @@ carry a unique one.
 	import type { Snippet } from 'svelte';
 	import VizChartCard from './VizChartCard.svelte';
 
-	type Variant = 'stacked' | 'network' | 'arc' | 'matrix' | 'bubble' | 'map';
+	type Variant = 'stacked' | 'network' | 'arc' | 'matrix' | 'map';
 
 	let {
 		no,
@@ -145,6 +145,13 @@ carry a unique one.
 			display: block;
 			margin-inline-start: 0;
 			margin-top: var(--space-1);
+		}
+	}
+
+	/* A plate prints on the sheet its own head is on. */
+	@media print {
+		.viz-section:has(:global(.chart-wrapper), :global(.year-columns)) {
+			break-inside: avoid;
 		}
 	}
 </style>

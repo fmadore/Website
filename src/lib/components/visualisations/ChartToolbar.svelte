@@ -32,22 +32,20 @@ fullscreen. Each plate exports itself, through `downloadSvgAsImage`, from the
 		if (!fullscreenTarget) return;
 
 		try {
-			if (!document.fullscreenElement) {
-				await fullscreenTarget.requestFullscreen();
-				isFullscreen = true;
-			} else {
-				await document.exitFullscreen();
-				isFullscreen = false;
-			}
+			if (isFullscreen) await document.exitFullscreen();
+			else await fullscreenTarget.requestFullscreen();
 		} catch {
 			// Fullscreen not supported or denied
 		}
 	}
 
 	$effect(() => {
-		// Track the state when the reader leaves fullscreen with Escape.
+		// The one place the state is set: the button, Escape and the browser's own
+		// controls all arrive here. The page has several plates, and only the one
+		// on screen is in fullscreen.
 		function onFullscreenChange() {
-			isFullscreen = !!document.fullscreenElement;
+			isFullscreen =
+				fullscreenTarget !== undefined && document.fullscreenElement === fullscreenTarget;
 		}
 
 		document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -176,6 +174,12 @@ fullscreen. Each plate exports itself, through `downloadSvgAsImage`, from the
 		.toolbar-btn {
 			width: var(--space-11);
 			height: var(--space-11);
+		}
+	}
+
+	@media print {
+		.chart-toolbar {
+			display: none;
 		}
 	}
 </style>

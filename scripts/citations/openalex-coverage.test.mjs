@@ -89,6 +89,12 @@ describe('matchPublication', () => {
 		expect(matchPublication(record, publications)).toBe(thesis);
 	});
 
+	it('reads past the markup a publisher files a title with', () => {
+		const record = work('W8', { title: 'Islam, politique &amp; <i>sphère publique</i>' });
+		const site = pub('site', { title: 'Islam, politique & sphère publique' });
+		expect(matchPublication(record, [chapter, site])).toBe(site);
+	});
+
 	it('matches nothing it cannot key', () => {
 		expect(
 			matchPublication(work('W9', { title: 'Someone else entirely' }), publications)

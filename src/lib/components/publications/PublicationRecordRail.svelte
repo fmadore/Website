@@ -69,12 +69,21 @@ The other half of the old <PublicationAside> — tags and key terms — is
 			push('Issue', publication.issue);
 		}
 
-		// Book / chapter host fields.
-		if (publication.type === 'chapter') {
-			push('In', publication.book);
+		// Host fields: the book a chapter is in, the proceedings a paper is in.
+		const isChapter = publication.type === 'chapter';
+		const isProceedings = publication.type === 'conference-proceedings';
+		if (isChapter) push('In', publication.book);
+		if (isProceedings) push('Proceedings', publication.proceedingsTitle);
+		if (isChapter || isProceedings) {
 			push(
 				'Editors',
 				Array.isArray(publication.editors) ? publication.editors.join(', ') : publication.editors
+			);
+		}
+		if (isProceedings) {
+			push(
+				'Conference',
+				[publication.conferenceName, publication.conferenceLocation].filter(Boolean).join(', ')
 			);
 		}
 		if (publication.type === 'encyclopedia') {

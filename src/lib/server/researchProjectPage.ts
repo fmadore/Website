@@ -15,6 +15,7 @@ import { researchProject } from '#lib/data/research/index.ts';
 import type { CommunicationSummary, Grant, PublicationSummary } from '#lib/types/index.ts';
 import { getContributorNames } from '#lib/utils/contributor.ts';
 import { formatGrantAmount, projectFunder, projectGrants } from '#lib/utils/grants.ts';
+import { titleLangAttr } from '#lib/utils/languageUtils.ts';
 import { formatAuthorsCompact } from '#lib/utils/nameUtils.ts';
 import {
 	panelRows,
@@ -47,6 +48,7 @@ function outputRow(
 	return {
 		id: record.id,
 		title: record.title,
+		titleLang: titleLangAttr(record.language),
 		date: record.date,
 		type,
 		typeLabel,

@@ -36,11 +36,6 @@ const extractDoiFromUrl = (href: string): string => {
 };
 
 /**
- * Extracts text from an HTML element, preserving URL links and basic formatting (italic/bold).
- * Returns an array of TextFragments suitable for rich text rendering.
- * Normalizes whitespace (collapses newlines and tabs to single spaces).
- */
-/**
  * The text a sighted reader sees: drops screen-reader-only spans (the
  * " (opens in new tab)" notice on external links), `aria-hidden` glyphs
  * (the ↗ marker) and anything already excluded from the PDF.
@@ -53,6 +48,18 @@ export const visibleText = (el: Element): string => {
 	return (clone.textContent || '').replace(/\s+/g, ' ').trim();
 };
 
+/** Lay an enclosing element's style over the fragments inside it. */
+const withStyle = (fragments: TextFragment[], style: TextFragment['style']): TextFragment[] =>
+	fragments.map((frag) => {
+		if (style === 'normal' || frag.style === style) return { ...frag };
+		return { ...frag, style: frag.style === 'normal' ? style : 'bolditalic' };
+	});
+
+/**
+ * Extracts text from an HTML element, preserving URL links and basic formatting (italic/bold).
+ * Returns an array of TextFragments suitable for rich text rendering.
+ * Normalizes whitespace (collapses newlines and tabs to single spaces).
+ */
 export const extractRichText = (node: Element | ChildNode): TextFragment[] => {
 	const fragments: TextFragment[] = [];
 
@@ -115,9 +122,6 @@ export const extractRichText = (node: Element | ChildNode): TextFragment[] => {
 		// Handle links
 		if (tagName === 'A') {
 			const href = el.getAttribute('href') || '';
-			// The link's visible text: its own `.sr-only` " (opens in new tab)"
-			// notice would otherwise print inline, since this branch reads the
-			// anchor whole instead of recursing past the skip above.
 			const linkText = visibleText(el);
 			// Honor the title class on the <a> itself (grant and award titles
 			// render as <a class="cv-title">). Without this, linked entries
@@ -130,51 +134,31 @@ export const extractRichText = (node: Element | ChildNode): TextFragment[] => {
 					? 'italic'
 					: 'normal';
 
-			// Handle special links logic (similar to originalPdfGenerator)
-			if (!linkText || el.classList.contains('doi-link')) {
-				// DOI badge links: show "DOI: identifier" as clickable link
-				if (el.classList.contains('doi-link') && isValidDoiUrl(href)) {
-					const doi = extractDoiFromUrl(href);
-					fragments.push({ text: `DOI: ${doi}`, style: linkStyle, href });
-				} else {
-					fragments.push({ text: linkText, style: linkStyle });
-				}
-			} else if (isValidDoiUrl(href)) {
-				// Other DOI links: just show the text as clickable
-				fragments.push({ text: linkText, style: linkStyle, href });
-			} else if (href.startsWith('http') || href.startsWith('mailto:')) {
-				const isGenericLinkText = /^\[?(link|listen|view|read|download|here|click)\]?$/i.test(
-					linkText
-				);
-				if (isGenericLinkText) {
-					// Generic text: keep short label as clickable link (URL is in the href)
-					fragments.push({
-						text: `[${linkText.replace(/[[\]]/g, '') || 'Link'}]`,
-						style: linkStyle,
-						href
-					});
-				} else {
-					// Descriptive text: make it a clickable link without appending the URL
-					fragments.push({ text: linkText, style: linkStyle, href });
-				}
-			} else {
-				fragments.push({ text: linkText, style: linkStyle });
+			// DOI badge links: show "DOI: identifier" as clickable link
+			if (el.classList.contains('doi-link') && isValidDoiUrl(href)) {
+				return [{ text: `DOI: ${extractDoiFromUrl(href)}`, style: linkStyle, href }];
 			}
-			return fragments;
+			// Generic text: keep short label as clickable link (URL is in the href)
+			const leavesTheSite = href.startsWith('http') || href.startsWith('mailto:');
+			if (
+				leavesTheSite &&
+				!isValidDoiUrl(href) &&
+				/^\[?(link|listen|view|read|download|here|click)\]?$/i.test(linkText)
+			) {
+				return [{ text: `[${linkText.replace(/[[\]]/g, '')}]`, style: linkStyle, href }];
+			}
+			// Any other text prints as it is set, its own italics included: the
+			// journal title inside a linked review is a title there too. A path
+			// within the site means nothing on paper, so it is not made a link.
+			const inside = trimFragments([...el.childNodes].flatMap(extractRichText));
+			return withStyle(inside, linkStyle).map(({ text, style }) =>
+				leavesTheSite ? { text, style, href } : { text, style }
+			);
 		}
 
 		// Recurse for children
 		el.childNodes.forEach((child) => {
-			const childFragments = extractRichText(child);
-			childFragments.forEach((frag) => {
-				const newFrag = { ...frag };
-				if (style !== 'normal') {
-					if (newFrag.style === 'normal') newFrag.style = style;
-					else if (newFrag.style === 'italic' && style === 'bold') newFrag.style = 'bolditalic';
-					else if (newFrag.style === 'bold' && style === 'italic') newFrag.style = 'bolditalic';
-				}
-				fragments.push(newFrag);
-			});
+			fragments.push(...withStyle(extractRichText(child), style));
 		});
 	}
 

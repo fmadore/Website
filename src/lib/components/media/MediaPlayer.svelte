@@ -87,7 +87,10 @@ recording is; the strip only plays it.
 	const togglePlayPause = () => {
 		const el = mediaElement;
 		if (!el) return;
-		void (isPlaying ? el.pause() : el.play());
+		if (isPlaying) el.pause();
+		// A refused or interrupted start leaves the player paused, which its
+		// button already says; a file that will not load fires `error`.
+		else el.play().catch(() => {});
 	};
 
 	// Seek to specific time
@@ -101,11 +104,17 @@ recording is; the strip only plays it.
 		currentTime = clamped;
 	};
 
-	// Toggle mute
+	/** What unmuting comes back to when the slider was left at zero. */
+	const RESTORED_VOLUME = 0.5;
+
+	// Toggle mute. A player turned down to zero is as silent as a muted one, so
+	// the same button brings its sound back.
 	const toggleMute = () => {
 		const el = mediaElement;
 		if (!el) return;
-		isMuted = !isMuted;
+		const silent = isMuted || volume === 0;
+		if (volume === 0) el.volume = volume = RESTORED_VOLUME;
+		isMuted = !silent;
 		el.muted = isMuted;
 	};
 

@@ -43,6 +43,7 @@ const serialise = (project: DigitalHumanitiesProject) =>
 		embeddableContent: project.embeddableContent?.map((embed) =>
 			compact({
 				...embed,
+				description: embed.description && apiHtml(embed.description),
 				src: absoluteUrl(embed.src),
 				linkUrl: embed.type === 'image' && embed.linkUrl ? absoluteUrl(embed.linkUrl) : undefined
 			})

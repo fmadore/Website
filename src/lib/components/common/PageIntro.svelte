@@ -4,16 +4,14 @@
 	let {
 		children,
 		variant = 'default',
-		surface = '',
 		additionalClasses = ''
 	}: {
 		children: Snippet;
 		variant?: 'default' | 'compact' | 'emphasized' | 'featured';
-		surface?: '' | 'surface-light' | 'surface-medium' | 'surface-panel-light';
 		additionalClasses?: string;
 	} = $props();
 
-	// Combine classes based on variant, surface, and additional classes
+	// Combine classes based on variant and additional classes
 	const baseClasses = 'page-intro ';
 	const variantClasses = {
 		default: 'page-intro--default',
@@ -23,7 +21,7 @@
 	};
 
 	const combinedClasses = $derived(
-		`${baseClasses} ${variantClasses[variant]} ${surface} ${additionalClasses}`.trim()
+		`${baseClasses} ${variantClasses[variant]} ${additionalClasses}`.trim()
 	);
 </script>
 

@@ -40,7 +40,8 @@ export const normTitle = (value) =>
 /**
  * `normTitle` for a title as another database holds it: publisher markup is
  * stripped first, and compatibility forms (ligatures, full-width) fold
- * together.
+ * together. Key the site's own title the same way when comparing the two: the
+ * keys of one title can differ between the two functions.
  */
 export const titleKey = (value) =>
 	cleanTitle(value)

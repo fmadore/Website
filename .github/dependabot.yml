@@ -35,6 +35,11 @@ updates:
           - 'playwright'
           - '@playwright/*'
           - '@axe-core/playwright'
+      # The MCP SDK's packages are released together and depend on one another,
+      # majors included, like the test runners above.
+      mcp-sdk:
+        patterns:
+          - '@modelcontextprotocol/*'
       # Linting, formatting, types
       dev-tooling:
         patterns:

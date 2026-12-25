@@ -11,17 +11,9 @@
  * against unpublished content.
  */
 
-const DEFAULT_BASE = 'https://www.frederickmadore.com';
-
-/**
- * Trailing slashes would produce `//api/...` on join. An empty value counts as
- * unset: the MCPB bundle substitutes `${user_config.api_base}` into the
- * environment, which yields `''` when the user leaves that setting blank.
- */
-const apiBase = (process.env.WEBSITE_API_BASE?.trim() || DEFAULT_BASE).replace(/\/+$/, '');
-
 import { createDocumentLoader } from '#lib/utils/apiDocumentLoader.ts';
 import { findRecord } from '#lib/utils/apiSearch.ts';
+import { setting } from './env.js';
 import type {
 	DatasetName,
 	ApiDocumentName,
@@ -31,10 +23,13 @@ import type {
 } from '#lib/apiContract.ts';
 export type { DatasetName, ApiDocumentName, Item, CvPayload };
 
+const DEFAULT_BASE = 'https://www.frederickmadore.com';
+
 const fetchDocument = createDocumentLoader({
-	base: apiBase,
-	timeoutMs: Number(process.env.WEBSITE_API_TIMEOUT_MS ?? 10000),
-	ttlMs: Number(process.env.WEBSITE_API_CACHE_TTL_MS ?? 300000)
+	// Trailing slashes would produce `//api/...` on join.
+	base: (setting('WEBSITE_API_BASE') ?? DEFAULT_BASE).replace(/\/+$/, ''),
+	timeoutMs: Number(setting('WEBSITE_API_TIMEOUT_MS') ?? 10000),
+	ttlMs: Number(setting('WEBSITE_API_CACHE_TTL_MS') ?? 300000)
 });
 
 /** Load one complete API document for exposure as an MCP resource. */

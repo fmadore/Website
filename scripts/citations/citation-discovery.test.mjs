@@ -11,7 +11,7 @@ import {
 	markdownHref,
 	normUrl
 } from './citation-discovery.mjs';
-import { normTitle } from '../lib/work-keys.mjs';
+import { titleKey } from '../lib/work-keys.mjs';
 
 /**
  * Fixtures mirror the payload shapes these three APIs actually return — Solr
@@ -208,7 +208,7 @@ describe('isOwnWork', () => {
 				},
 				{
 					...context,
-					localTitles: new Set([normTitle("Les acteurs religieux africains à l'ère du numérique")])
+					localTitles: new Set([titleKey("Les acteurs religieux africains à l'ère du numérique")])
 				}
 			)
 		).toBe(true);

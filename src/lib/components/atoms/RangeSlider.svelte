@@ -51,6 +51,8 @@
 
 	let trackElement: HTMLDivElement;
 	let dragging = $state<RangeHandle | null>(null);
+	/** The drag began with both handles on one value: its direction picks which one moves. */
+	let undecided = false;
 	let showFloats = $state({ min: false, max: false });
 
 	// Calculate positions as percentages
@@ -93,11 +95,22 @@
 		if (event.button !== 0) return;
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		dragging = type;
+		undecided = !single && values[0] === values[1];
 		showFloats[type] = float;
 	}
 
-	function handlePointerMove(event: PointerEvent, type: RangeHandle) {
-		if (dragging === type) updateValue(type, getValueFromPosition(event.clientX));
+	// Handles on one value lie one over the other, so the press always lands on the
+	// upper: held to that handle, a drag towards the other side would never move.
+	function handlePointerMove(event: PointerEvent) {
+		if (!dragging) return;
+		const newValue = getValueFromPosition(event.clientX);
+		if (undecided && newValue !== values[0]) {
+			undecided = false;
+			showFloats[dragging] = false;
+			dragging = targetHandle(newValue, values);
+			showFloats[dragging] = float;
+		}
+		updateValue(dragging, newValue);
 	}
 
 	function endDrag() {
@@ -167,7 +180,7 @@
 			aria-valuetext={minAriaValueText}
 			onmousedown={(e) => e.preventDefault()}
 			onpointerdown={(e) => handlePointerDown(e, 'min')}
-			onpointermove={(e) => handlePointerMove(e, 'min')}
+			onpointermove={handlePointerMove}
 			onlostpointercapture={endDrag}
 			onkeydown={(e) => handleKeyDown(e, 'min')}
 			onfocus={() => (showFloats.min = float)}
@@ -192,7 +205,7 @@
 		aria-valuetext={ariaValueText}
 		onmousedown={(e) => e.preventDefault()}
 		onpointerdown={(e) => handlePointerDown(e, 'max')}
-		onpointermove={(e) => handlePointerMove(e, 'max')}
+		onpointermove={handlePointerMove}
 		onlostpointercapture={endDrag}
 		onkeydown={(e) => handleKeyDown(e, 'max')}
 		onfocus={() => (showFloats.max = float)}

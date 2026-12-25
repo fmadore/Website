@@ -21,13 +21,10 @@
  * chips, year-bars, key-terms, drop cap, plates, pagination. */
 @import './styles/components/ink-signal.css';
 
-/* Page-specific component CSS is imported by the components that own it
- * (code-split per route) rather than bundled here, to keep the render-blocking
- * global stylesheet small:
- *   - components/activity-list.css → /activities routes
- */
+/* The other sheets in components/ are imported by the routes and components
+ * that use them, so they split per route and keep this one small. CSS-README.md
+ * says which is whose. */
 
 /* Utilities */
 @import './styles/utilities/spacing.css';
 @import './styles/utilities/layout.css';
-@import './styles/utilities/surfaces.css';

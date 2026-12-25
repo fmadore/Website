@@ -120,6 +120,8 @@ export function classifyContactLink(
 		};
 	if (isHost('github.com')) return { displayLabel: 'GitHub:', displayValue: pathValue || label };
 	if (isHost('orcid.org')) return { displayLabel: 'ORCID:', displayValue: pathValue || label };
+	if (isHost('openalex.org'))
+		return { displayLabel: 'OpenAlex:', displayValue: pathValue || label };
 	return null;
 }
 
@@ -132,6 +134,8 @@ export class CvPdfLayout {
 	readonly pageHeight: number;
 	readonly contentWidth: number;
 	y: number;
+	/** Heads waiting for the row they open, each with the space it takes. */
+	private heads: { height: number; set: () => void }[] = [];
 
 	constructor(
 		private readonly pdf: JsPdf,
@@ -151,11 +155,22 @@ export class CvPdfLayout {
 		this.y = this.margin;
 	}
 
-	/** Start a new page when fewer than `requiredSpace` mm remain. */
+	/**
+	 * Start a new page when fewer than `requiredSpace` mm remain, then set the
+	 * heads that were waiting for whatever comes next. They are counted in, so a
+	 * head is never the last thing on a page. Each used to reserve a fixed space
+	 * for its first row instead, and a taller row left it behind.
+	 */
 	checkPageBreak(requiredSpace: number = 15): void {
-		if (this.y > this.pageHeight - this.margin - requiredSpace) {
-			this.newPage();
-		}
+		const heads = this.heads.splice(0);
+		const needed = heads.reduce((sum, head) => sum + head.height, requiredSpace);
+		if (this.y > this.pageHeight - this.margin - needed) this.newPage();
+		for (const head of heads) head.set();
+	}
+
+	/** Space under a head, before its first row: set with the head. */
+	addHeadSpace(height: number): void {
+		this.heads.push({ height, set: () => (this.y += height) });
 	}
 
 	/**
@@ -203,14 +218,20 @@ export class CvPdfLayout {
 	 * while RULE.SECTION and SPACING.SECTION_RULE_GAP — defined here for
 	 * exactly this — went unused. Rule weight is how this system says what
 	 * opens what.
+	 *
+	 * Set with the row that follows it: see `checkPageBreak`.
 	 */
 	addSection(title: string): void {
+		const height =
+			SPACING.SECTION_TOP +
+			SPACING.SECTION_RULE_GAP +
+			FONT_SIZE.SECTION_HEADING * PT_TO_MM +
+			SPACING.SECTION_BOTTOM;
+		this.heads.push({ height, set: () => this.setSection(title) });
+	}
+
+	private setSection(title: string): void {
 		const { pdf } = this;
-		// Keep the head with what it opens: section top spacing + rule + head +
-		// section bottom spacing (19mm), a subsection label (7.5mm) and one
-		// three-line row (18mm). It reserved 60mm, a fifth of the sheet, and
-		// sent a section to the next page with room for five rows under it.
-		this.checkPageBreak(45);
 		this.y += SPACING.SECTION_TOP;
 
 		this.rule(RULE.SECTION, COLORS.PRIMARY);
@@ -234,14 +255,16 @@ export class CvPdfLayout {
 	/**
 	 * Subsection label — the DATA voice: mono, uppercase and letterspaced
 	 * (e.g. "DEGREES", "BOOKS"). A grouping key, not a heading, so it never
-	 * competes with the Archivo section head above it.
+	 * competes with the Archivo section head above it. Set with the row that
+	 * follows it: see `checkPageBreak`.
 	 */
 	addSubsectionLabel(label: string): void {
+		const height = SPACING.SUBSECTION_TOP + SPACING.SUBSECTION_BOTTOM;
+		this.heads.push({ height, set: () => this.setSubsectionLabel(label) });
+	}
+
+	private setSubsectionLabel(label: string): void {
 		const { pdf } = this;
-		// Keep the label with its first row: the label (7.5mm) and one four-line
-		// row (22mm). It reserved 50mm, which ended most pages of Publications
-		// a quarter empty.
-		this.checkPageBreak(30);
 		this.y += SPACING.SUBSECTION_TOP;
 
 		pdf.setFontSize(FONT_SIZE.SUBSECTION);
@@ -276,11 +299,27 @@ export class CvPdfLayout {
 		current: boolean = false
 	): number {
 		const { pdf } = this;
+		// Leaves the pen in the key's face, at the size it is set at.
+		const lines = this.wrapKey(label, columnWidth - (x - this.margin));
+		pdf.setTextColor(...(current ? COLORS.ACCENT : COLORS.TEXT_MUTED));
+		for (const [i, line] of lines.entries()) {
+			pdf.text(line, x, y + i * SPACING.LINE_HEIGHT_TIGHT);
+		}
+		pdf.setTextColor(...COLORS.TEXT);
+		pdf.setFont(this.voices.SERIF, 'normal');
+		pdf.setFontSize(FONT_SIZE.BODY); // reset for following body text
+		// One line below the key's last, where `renderRichText` also leaves off,
+		// so that a multi-line key can hold the row open past a one-line entry.
+		return y + lines.length * SPACING.LINE_HEIGHT_TIGHT;
+	}
+
+	/** The lines a hanging key takes in a column of `width` mm. */
+	private wrapKey(label: string, width: number): string[] {
+		const { pdf } = this;
 		pdf.setFont(this.voices.MONO, 'normal');
 		pdf.setFontSize(FONT_SIZE.YEAR);
-		// Available width = column minus the x inset minus a ~1mm gutter
-		// before the content column.
-		const maxWidth = columnWidth - (x - this.margin) - 1;
+		// Less a ~1mm gutter before the content column.
+		const maxWidth = width - 1;
 		const text = label.toUpperCase();
 		// A key wider than its column wraps at its spaces, as the web key does —
 		// "2024, 2015, 2014" becomes two lines. Only a single unbreakable word
@@ -303,18 +342,7 @@ export class CvPdfLayout {
 			}
 		}
 		if (line) lines.push(line);
-		pdf.setTextColor(...(current ? COLORS.ACCENT : COLORS.TEXT_MUTED));
-		let lineY = y;
-		for (const [i, l] of lines.entries()) {
-			lineY = y + i * SPACING.LINE_HEIGHT_TIGHT;
-			pdf.text(l, x, lineY);
-		}
-		pdf.setTextColor(...COLORS.TEXT);
-		pdf.setFont(this.voices.SERIF, 'normal');
-		pdf.setFontSize(FONT_SIZE.BODY); // reset for following body text
-		// The baseline of the key's last line, so a multi-line key can hold the
-		// row open past a one-line content column.
-		return lineY;
+		return lines;
 	}
 
 	/**
@@ -391,6 +419,10 @@ export class CvPdfLayout {
 				) + SPACING.PARAGRAPH_GAP;
 		});
 
+		// The row is as tall as the longer of its two columns.
+		const keyHeight = this.wrapKey(year, currentColumnWidth).length * SPACING.LINE_HEIGHT_TIGHT;
+		estimatedHeight = Math.max(estimatedHeight, keyHeight);
+
 		// The hairline and the space between it and the row's first baseline are
 		// part of the row for page-break purposes. The estimate is the row's real
 		// advance and no more: it used to add a spare line per block, so a row
@@ -407,8 +439,8 @@ export class CvPdfLayout {
 		this.y += SPACING.ENTRY_PAD_TOP + SPACING.LINE_HEIGHT_TIGHT;
 
 		// Year/Category column (wraps a multi-year key; shrinks only an
-		// unbreakable word like "Forthcoming"). Its last baseline holds the row
-		// open when the key runs longer than the content beside it.
+		// unbreakable word like "Forthcoming"). It holds the row open when the
+		// key runs longer than the content beside it.
 		// The key hangs flush with the rules and heads, as it does on screen.
 		const keyBottom = this.drawYearLabel(year, this.margin, this.y, currentColumnWidth, isCurrent);
 

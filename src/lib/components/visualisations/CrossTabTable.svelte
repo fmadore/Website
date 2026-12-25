@@ -181,7 +181,9 @@ string: a screen reader reads it as what it is.
 	}
 
 	@media print {
-		.crosstab {
+		.crosstab,
+		.crosstab .crosstab-row,
+		.crosstab .crosstab-col {
 			min-width: 0;
 		}
 	}

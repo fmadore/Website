@@ -15,7 +15,6 @@
 	import { pageTitle } from '#lib/utils/siteHelpers.ts';
 	import {
 		createSearchIndex,
-		showMatches,
 		type SearchDocument,
 		type SearchIndex
 	} from '#lib/utils/siteSearch.ts';
@@ -182,7 +181,7 @@
 				</div>
 				<ol class="ledger ledger--ruled search-list">
 					{#each rows as entry, i (`${entry.path}-${i}`)}
-						{const hit = $derived(showMatches(entry, term))}
+						{const hit = $derived(index!.show(entry, term))}
 						<li class="ledger-row">
 							<span class="ledger-key">{hit.entry.when}</span>
 							<div class="ledger-content">
@@ -226,7 +225,7 @@
 	{/if}
 
 	<noscript>
-		<p class="section-note">The search needs JavaScript. Each section below lists its records.</p>
+		<p class="section-note">The search needs JavaScript. Each section above lists its records.</p>
 	</noscript>
 </div>
 

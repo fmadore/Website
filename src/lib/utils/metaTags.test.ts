@@ -3,8 +3,8 @@ import {
 	buildHeadTags,
 	buildCoins,
 	createCoinsParams,
-	createConditionalTag,
 	createAuthorTags,
+	creditedPeople,
 	getFullUrl,
 	deduplicateAndFilterTags,
 	type HeadTagEntry
@@ -102,6 +102,27 @@ describe('buildHeadTags', () => {
 	});
 });
 
+describe('creditedPeople', () => {
+	const siteAuthor = 'Frédérick Madore';
+
+	it('names everyone credited, in order, whoever comes first', () => {
+		expect(
+			creditedPeople([{ name: 'Jane Doe', personId: 'jane-doe' }, siteAuthor], siteAuthor)
+		).toEqual(['Doe, Jane', 'Madore, Frédérick']);
+	});
+
+	it('keeps the site author on a record credited to an organisation alone', () => {
+		expect(creditedPeople([{ name: 'CIRAM', kind: 'organisation' }], siteAuthor)).toEqual([
+			'Madore, Frédérick'
+		]);
+	});
+
+	it('falls back to the site author when nobody is credited', () => {
+		expect(creditedPeople(undefined, siteAuthor)).toEqual(['Madore, Frédérick']);
+		expect(creditedPeople([], siteAuthor)).toEqual(['Madore, Frédérick']);
+	});
+});
+
 describe('buildCoins', () => {
 	it('seeds the scaffold params with the default rfr_id in canonical order', () => {
 		expect(buildCoins([])).toBe(
@@ -171,12 +192,6 @@ describe('buildCoins', () => {
 });
 
 describe('existing helpers still behave (regression)', () => {
-	it('createConditionalTag returns [] for missing content or false condition', () => {
-		expect(createConditionalTag('x', undefined)).toEqual([]);
-		expect(createConditionalTag('x', 'y', false)).toEqual([]);
-		expect(createConditionalTag('x', 'y')).toEqual([{ name: 'x', content: 'y' }]);
-	});
-
 	it('createCoinsParams seeds scaffold in canonical order', () => {
 		expect(createCoinsParams().toString()).toBe(
 			'url_ver=Z39.88-2004&ctx_ver=Z39.88-2004&rfr_id=info%3Asid%2Ffrederickmadore.com'

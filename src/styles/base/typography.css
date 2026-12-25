@@ -202,7 +202,6 @@ a:hover:not(:where(.btn)) {
 		.page-intro,
 		.record-prose,
 		.project-prose,
-		.abstract,
 		.apparatus-text,
 		.section-note,
 		.embed-desc
@@ -223,7 +222,6 @@ a:hover:not(:where(.btn)) {
 		.page-intro,
 		.record-prose,
 		.project-prose,
-		.abstract,
 		.apparatus-text,
 		.section-note,
 		.embed-desc
@@ -242,7 +240,6 @@ a:hover:not(:where(.btn)) {
 			.page-intro,
 			.record-prose,
 			.project-prose,
-			.abstract,
 			.apparatus-text,
 			.section-note,
 			.embed-desc
@@ -330,23 +327,9 @@ small {
 	font-size: var(--font-size-sm);
 }
 
-/* Typography utilities retained because they are used in component markup. */
-.text-xs {
-	font-size: var(--font-size-xs);
-}
-
+/* The opt-out from the prose underline, for an apparatus link inside prose. */
 .no-underline {
 	text-decoration: none;
-}
-
-.italic {
-	font-style: italic;
-}
-
-.truncate {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 /* Prose typography for long-form content */
@@ -367,13 +350,7 @@ small {
 .content-body h3,
 .content-body h4,
 .content-body h5,
-.content-body h6,
-.content-text h1,
-.content-text h2,
-.content-text h3,
-.content-text h4,
-.content-text h5,
-.content-text h6 {
+.content-body h6 {
 	font-family: var(--font-family-serif);
 	color: var(--color-text-emphasis);
 }
@@ -385,10 +362,7 @@ small {
 .prose h3,
 .content-body h1,
 .content-body h2,
-.content-body h3,
-.content-text h1,
-.content-text h2,
-.content-text h3 {
+.content-body h3 {
 	font-family: var(--font-family-display);
 }
 
@@ -397,35 +371,29 @@ small {
  * component-scoped titles don't inherit a 48 px offset; prose wrappers opt
  * back in here. The first heading in the flow never contributes a gap. */
 .prose h2,
-.content-body h2,
-.content-text h2 {
+.content-body h2 {
 	margin-top: var(--space-2xl);
 }
 
 .prose h3,
-.content-body h3,
-.content-text h3 {
+.content-body h3 {
 	margin-top: var(--space-xl);
 }
 
 .prose h4,
-.content-body h4,
-.content-text h4 {
+.content-body h4 {
 	margin-top: var(--space-lg);
 }
 
 .prose h5,
 .content-body h5,
-.content-text h5,
 .prose h6,
-.content-body h6,
-.content-text h6 {
+.content-body h6 {
 	margin-top: var(--space-md);
 }
 
 .prose > :first-child,
-.content-body > :first-child,
-.content-text > :first-child {
+.content-body > :first-child {
 	margin-top: 0;
 }
 
@@ -449,55 +417,6 @@ small {
 
 .prose li {
 	margin-bottom: var(--space-sm);
-}
-
-/* Academic-specific elements.
- *
- * An inline citation is a prose link with a softer rule, not a pine word: it
- * takes ink text like the sentence it sits in, and pine arrives on hover the
- * way it does for any cross-reference. It used to read `var(--color-citation)`,
- * which aliased the accent, so every citation in a paragraph was a pine word —
- * and `ReferenceLink` (the component that actually renders one) said the same
- * thing a second time. That token is gone: once this rule stopped using it,
- * nothing did, and a named alias with no consumer is a second way to spell the
- * accent waiting to drift from it. */
-.citation {
-	color: var(--color-primary);
-	font-style: italic;
-	transition: color var(--duration-moderate) var(--ease-in-out);
-}
-
-.citation:hover,
-.citation:focus-visible {
-	color: var(--color-accent);
-}
-
-/*
- * Abstract — a serif-italic standfirst, no box. Reads as the lead of a
- * typeset article; a drop cap (.drop-cap from the idiom sheet) may open it.
- */
-.abstract {
-	font-family: var(--font-family-serif);
-	font-style: italic;
-	font-size: var(--font-size-lg);
-	line-height: var(--line-height-relaxed);
-	color: var(--color-text-soft);
-	margin: var(--space-lg) 0;
-}
-
-.keywords {
-	font-size: var(--font-size-sm);
-	color: var(--color-text-muted);
-	font-weight: var(--font-weight-medium);
-}
-
-.keywords span {
-	background-color: var(--color-surface-alt);
-	padding: var(--space-2xs) var(--space-xs);
-	border-radius: var(--border-radius-sm);
-	margin-right: var(--space-xs);
-	display: inline-block;
-	margin-bottom: var(--space-2xs);
 }
 
 /* Enhanced code blocks */
@@ -646,117 +565,7 @@ th {
  *   RelatedItemsList.svelte      — rows only, no index link
  *   SlideDeckEmbed.svelte        — the cover slide as a plate, with its address
  *   DhProjectRail.svelte         — the one address printed when its button is not
+ *   visualisations/, count-table.css, network-viz.css, map-chrome.css
+ *                                — no controls; a chart whole, with its head, and
+ *                                  no wider than the sheet
  */
-
-/* Responsive typography utilities */
-@media (--sm) {
-	.sm\:text-left {
-		text-align: left;
-	}
-
-	.sm\:text-center {
-		text-align: center;
-	}
-
-	.sm\:text-right {
-		text-align: right;
-	}
-
-	.sm\:text-base {
-		font-size: var(--font-size-body);
-	}
-
-	.sm\:text-lg {
-		font-size: var(--font-size-lg);
-	}
-
-	.sm\:text-xl {
-		font-size: var(--font-size-xl);
-	}
-
-	.sm\:text-2xl {
-		font-size: var(--font-size-2xl);
-	}
-
-	.sm\:italic {
-		font-style: italic;
-	}
-
-	.sm\:not-italic {
-		font-style: normal;
-	}
-}
-
-@media (--md) {
-	.md\:text-left {
-		text-align: left;
-	}
-
-	.md\:text-center {
-		text-align: center;
-	}
-
-	.md\:text-right {
-		text-align: right;
-	}
-
-	.md\:text-lg {
-		font-size: var(--font-size-lg);
-	}
-
-	.md\:text-xl {
-		font-size: var(--font-size-xl);
-	}
-
-	.md\:text-2xl {
-		font-size: var(--font-size-2xl);
-	}
-
-	.md\:text-3xl {
-		font-size: var(--font-size-3xl);
-	}
-
-	.md\:italic {
-		font-style: italic;
-	}
-
-	.md\:not-italic {
-		font-style: normal;
-	}
-}
-
-@media (--lg) {
-	.lg\:text-xl {
-		font-size: var(--font-size-xl);
-	}
-
-	.lg\:text-2xl {
-		font-size: var(--font-size-2xl);
-	}
-
-	.lg\:text-3xl {
-		font-size: var(--font-size-3xl);
-	}
-
-	.lg\:text-4xl {
-		font-size: var(--font-size-4xl);
-	}
-
-	.lg\:italic {
-		font-style: italic;
-	}
-
-	.lg\:not-italic {
-		font-style: normal;
-	}
-}
-
-@media (--xl) {
-	.xl\:italic {
-		font-style: italic;
-	}
-
-	.xl\:not-italic {
-		font-style: normal;
-	}
-}

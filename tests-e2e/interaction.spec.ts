@@ -150,6 +150,77 @@ test('raising the volume of a muted recording unmutes it', async ({ page }) => {
 	expect(await muted()).toBe(false);
 });
 
+test('unmuting a recording turned down to zero brings its sound back', async ({ page }) => {
+	await page.goto('/research/religious-activism-campuses-togo-benin');
+	await ready(page);
+	const slider = page.getByRole('slider', { name: 'Volume' });
+	await slider.press('Home');
+	await expect(slider).toHaveAttribute('aria-valuetext', '0%');
+	await page.getByRole('button', { name: 'Unmute', exact: true }).click();
+	await expect(slider).toHaveAttribute('aria-valuetext', '50%');
+	const state = await page
+		.locator('audio')
+		.evaluate(({ muted, volume }: HTMLAudioElement) => ({ muted, volume }));
+	expect(state).toEqual({ muted: false, volume: 0.5 });
+});
+
+test('leaving a chart mark for blank paper clears its tooltip', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'a finger does not hover');
+	await page.goto('/publications/visualisations');
+	await ready(page);
+	const tooltip = page.getByRole('tooltip');
+
+	const matrix = page.locator('svg.matrix-svg');
+	await matrix.scrollIntoViewIfNeeded();
+	await matrix.locator('.matrix-cell').first().hover();
+	await expect(tooltip).toBeVisible();
+	// The corner between the two sets of labels: inside the drawing, on no mark.
+	await matrix.hover({ position: { x: 4, y: 4 } });
+	await expect(tooltip).toHaveCount(0);
+	await expect(matrix.locator('.matrix-cell--dim')).toHaveCount(0);
+
+	// Each term answers over both of its labels.
+	const label = matrix.locator('.label-hit[aria-hidden="true"]').first();
+	await label.hover();
+	await expect(tooltip).toContainText(/Publications: \d+/);
+
+	// This plate is drawn once its section is near the screen.
+	await page.locator('#per-year').scrollIntoViewIfNeeded();
+	const years = page.locator('svg.stack-svg');
+	await years.locator('.stack-hit').last().hover();
+	await expect(tooltip).toBeVisible();
+	await years.hover({ position: { x: 2, y: 2 } });
+	await expect(tooltip).toHaveCount(0);
+});
+
+test('the credits of a talk’s map say they open in a new tab', async ({ page }) => {
+	const credit = '<a href="https://example.org/" target="_blank">Example Basemap</a>';
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({
+			json: {
+				version: 8,
+				sources: {
+					land: {
+						type: 'geojson',
+						data: { type: 'FeatureCollection', features: [] },
+						attribution: credit
+					}
+				},
+				layers: [{ id: 'land', type: 'fill', source: 'land' }]
+			}
+		})
+	);
+	// Tall enough for the whole of the pinned rail the map sits in.
+	await page.setViewportSize({ width: 1280, height: 1800 });
+	await page.goto('/communications/responsible-ai-access-mcp-server-2026');
+	await ready(page);
+	const map = page.locator('.comm-map');
+	await map.scrollIntoViewIfNeeded();
+	await expect(map.getByRole('link', { name: 'Example Basemap (opens in new tab)' })).toBeVisible({
+		timeout: 15_000
+	});
+});
+
 test('a country’s map popup opens every talk it counts', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
@@ -171,4 +242,50 @@ test('a country’s map popup opens every talk it counts', async ({ page }) => {
 	await expect(links).toHaveCount(count);
 	for (const link of await links.all()) await expect(link).toBeVisible();
 	await expect(popup).toContainText(`${count} talks`);
+});
+
+test('map markers and popups keep the site’s type and ground', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+	);
+	await page.goto('/conference-activity/visualisations');
+	await ready(page);
+	const section = page.locator('#venue-locations');
+	await section.scrollIntoViewIfNeeded();
+	const marker = section.locator('.location-marker[aria-label^="Germany:"]');
+	await expect(marker).toBeVisible();
+	await expect(marker.locator('text')).toHaveCSS('font-family', /^"?Spline Sans Mono/);
+
+	await marker.press('Enter');
+	const popup = section.locator('.maplibregl-popup');
+	await expect(popup).toBeVisible();
+	// MapLibre picks the side as it opens; every side must match the card.
+	const tips = await popup.evaluate((el) => {
+		const card = getComputedStyle(el.querySelector('.maplibregl-popup-content')!).backgroundColor;
+		const tip = el.querySelector('.maplibregl-popup-tip')!;
+		const anchors = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+		return Object.entries(anchors).map(([anchor, side]) => {
+			el.setAttribute('class', `maplibregl-popup maplibregl-popup-anchor-${anchor}`);
+			return getComputedStyle(tip).getPropertyValue(`border-${side}-color`) === card;
+		});
+	});
+	expect(tips).toEqual([true, true, true, true]);
+});
+
+test('closing a timeline record returns focus to its mark', async ({ page }) => {
+	await page.goto('/cv/timeline');
+	await ready(page);
+	const mark = page.locator('.mark[data-mark="25"]');
+	await mark.press('Enter');
+	const close = page.getByRole('button', { name: 'Close record details' });
+	await close.press('Enter');
+	await expect(close).toHaveCount(0);
+	await expect(mark).toBeFocused();
+
+	// Closed with the mouse, the pointer is elsewhere: no tooltip opens for it.
+	await mark.press('Enter');
+	await close.click();
+	await expect(mark).toBeFocused();
+	await expect(page.locator('.tooltip-card')).toHaveCount(0);
 });

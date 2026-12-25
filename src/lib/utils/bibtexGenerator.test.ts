@@ -167,6 +167,29 @@ describe('generateBibtex', () => {
 		expect(bib).toContain('author = {Jane Doe and John Smith}');
 	});
 
+	it('names each editor of an edited book credited in one string', () => {
+		const bib = generateBibtex(
+			pub({ authors: [], editors: 'Jane Doe, John Smith and Ann Lee', isEditedVolume: true })
+		);
+		expect(bib).toContain('editor = {Jane Doe and John Smith and Ann Lee}');
+	});
+
+	it('writes a family name of several words last-first, and no other', () => {
+		const bib = generateBibtex(
+			pub({
+				authors: [{ name: 'Emmanuel Ngue Um' }, 'Rakiya El Matine', 'Frédérick Madore']
+			})
+		);
+		expect(bib).toContain(
+			'author = {Ngue Um, Emmanuel and El Matine, Rakiya and Frédérick Madore}'
+		);
+	});
+
+	it('prints an abstract without its inline markup', () => {
+		const bib = generateBibtex(pub({ abstract: 'The <i>hadj</i> &\nits <em>politics</em>.' }));
+		expect(bib).toContain('abstract = {The hadj \\& its politics.}');
+	});
+
 	it('derives the year from dateISO, preferring it over the year field', () => {
 		const bib = generateBibtex(pub({ dateISO: '2019-06-01', year: 2024 }));
 		expect(bib).toContain('year = {2019}');

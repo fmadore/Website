@@ -33,6 +33,21 @@ export function classifyNetworkError(error) {
 }
 
 /**
+ * The DOI in a `doi.org` address, without the punctuation of the sentence it
+ * ended. One with a broken escape is kept as written: it is a bad link to
+ * report, not a reason to stop the sweep.
+ */
+export function doiFromPath(path) {
+	let doi = path;
+	try {
+		doi = decodeURIComponent(path);
+	} catch {
+		// not percent-encoded
+	}
+	return doi.replace(/[.,;)]+$/, '');
+}
+
+/**
  * The exit code of a whole sweep: 1 when a link is dead, 0 when enough of them
  * answered to call the site clean, 2 when fewer than half did. An hour without a
  * network finds no dead link either, and the workflow closes its issue on a 0.

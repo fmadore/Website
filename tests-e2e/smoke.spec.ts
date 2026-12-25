@@ -108,7 +108,7 @@ test('the co-occurrence matrix renders a labelled, seriated grid', async ({ page
 	await expect(section.locator('svg.matrix-svg .matrix-label').first()).toBeVisible();
 
 	// The accessible reading of a matrix is a table.
-	await expect(section.locator('table.sr-only tbody tr').first()).toBeAttached();
+	await expect(section.locator('.sr-only table tbody tr').first()).toBeAttached();
 
 	// Dispatch directly to a readable half-matrix cell. The SVG can be scaled
 	// below a one-pixel physical hit area in headless browsers, making a
@@ -458,6 +458,23 @@ test('a publication detail page injects JSON-LD structured data', async ({ page 
 	// At least one JSON-LD block (layout-level site schema + the page's own).
 	const jsonLd = page.locator('script[type="application/ld+json"]');
 	await expect(jsonLd.first()).toBeAttached({ timeout: 15_000 });
+});
+
+test('a co-authored talk credits everyone to reference managers and Google Scholar', async ({
+	page
+}) => {
+	await page.goto('/communications/responsible-ai-access-mcp-server-2026');
+	const contents = (name: string) =>
+		page
+			.locator(`meta[name="${name}"]`)
+			.evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')));
+	const authors = await contents('citation_author');
+	expect(authors.length).toBeGreaterThan(1);
+	expect(authors).toContain('Madore, Frédérick');
+	expect(await contents('citation_presenter')).toEqual(authors);
+	expect(await contents('DC.creator')).toEqual(authors);
+	const coins = new URLSearchParams((await page.locator('.Z3988').getAttribute('title'))!);
+	expect(coins.getAll('rft.creator')).toEqual(authors);
 });
 
 test('the Content Security Policy allows no inline script but hashed ones', async ({

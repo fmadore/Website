@@ -70,7 +70,7 @@ than waiting for a review:
   and the PWA icon script all trace to the tokens
 - `src/styles/customProperties.test.ts` — every bare `var(--x)` names a
   declared property (twice a dead token silently deleted a focus ring)
-- `src/styles/utilityClasses.test.ts` — no utility without a consumer, and no
+- `src/styles/utilityClasses.test.ts` — no shared class without a consumer, and no
   utility-shaped class in markup that no stylesheet defines
 - `src/styles/printRegister.test.ts` — the "never add" rules: no shadow,
   glass, radius, gradient, `rgba`/`hsla` or raw hex, keyframes, resting

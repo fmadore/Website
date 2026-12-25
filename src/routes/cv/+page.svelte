@@ -357,10 +357,7 @@
 			background: var(--color-print-ground) !important;
 		}
 
-		/* Drop the surface tints; the stock is the ground. */
-		:global(.surface),
-		:global(.surface-card),
-		:global(.surface-panel),
+		/* The stock is the ground. */
 		:global(.cv-section-wrapper) {
 			background: var(--color-print-ground) !important;
 		}

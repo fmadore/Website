@@ -3,6 +3,7 @@
  * Provides common meta tag creation, author name formatting, and tag validation.
  */
 
+import { isPersonContributor } from '#lib/utils/contributor.ts';
 import { toLastFirstFormat } from '#lib/utils/nameUtils.ts';
 import type { Contributor } from '#lib/types/contributor.ts';
 
@@ -13,18 +14,6 @@ export { toLastFirstFormat, splitNames, parseAuthorName } from '#lib/utils/nameU
 export interface MetaTag {
 	name: string;
 	content: string;
-}
-
-/**
- * Creates a meta tag only if content exists and condition is met.
- */
-export function createConditionalTag(
-	name: string,
-	content: string | undefined,
-	condition: boolean = true
-): MetaTag[] {
-	if (!content || !condition) return [];
-	return [{ name, content }];
 }
 
 /**
@@ -39,6 +28,21 @@ export function createAuthorTags(
 		name: tagName,
 		content: toLastFirstFormat(author)
 	}));
+}
+
+/**
+ * The people a talk is credited to, in order, as citation managers file a name.
+ *
+ * A record credited to an organisation alone falls back to `siteAuthor`: CIRAM
+ * convened the round table, and the site's author spoke at it, which is why the
+ * record is here.
+ */
+export function creditedPeople(
+	authors: readonly Contributor[] | undefined,
+	siteAuthor: string
+): string[] {
+	const people = authors?.filter(isPersonContributor) ?? [];
+	return (people.length > 0 ? people : [siteAuthor]).map(toLastFirstFormat);
 }
 
 /**
@@ -81,8 +85,7 @@ export function deduplicateAndFilterTags(tags: MetaTag[]): MetaTag[] {
 /**
  * One entry in a declarative head-tag list consumed by {@link buildHeadTags}.
  *
- * - `content` may be `undefined`/empty — the entry is then skipped, mirroring
- *   the old `createConditionalTag` behaviour.
+ * - `content` may be `undefined`/empty — the entry is then skipped.
  * - `when` (default `true`) gates the entry on a type-specific condition
  *   (e.g. "only journal-shaped publications carry `citation_volume`").
  */
