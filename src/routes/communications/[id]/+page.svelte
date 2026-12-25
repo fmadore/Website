@@ -449,13 +449,17 @@
 	}
 
 	/* ── Map plate ─────────────────────────────────────────────────────────── */
-	/* A plain block, not a flex box: `--map-height` gives MapVisualization the
-	   wrapper's height, and a flex main axis would leave it at content height.
+	/* A grid of one cell, which `--map-height` gives MapVisualization whole. A
+	   flex main axis would leave the map at content height, and in a plain block
+	   WebKit draws a child's 100% taller than the inside of a bordered box sized
+	   by its ratio, which cut 3px off the map's foot.
 	   The height comes from the ratio rather than a figure, because the plate
 	   now takes the rail's 380px above --lg and the whole column below it, and
 	   a fixed height would be wrong at one of the two. */
 	.comm-map {
 		--map-height: 100%;
+		display: grid;
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		background: var(--color-background-muted);

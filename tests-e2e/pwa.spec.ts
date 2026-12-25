@@ -107,6 +107,40 @@ test('client-side visits to an index and detail page survive offline reloads', a
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(title!);
 });
 
+/* Firefox can put a busy page under its very first worker before that worker
+ * reports `installed`, and a page opened beside another can find it waiting. */
+for (const order of ['in charge', 'waiting'] as const) {
+	test(`a first visit offers no update when its worker is already ${order}`, async ({ page }) => {
+		await page.addInitScript((order) => {
+			const worker = Object.assign(new EventTarget(), { state: 'installing' });
+			const manager = Object.assign(new EventTarget(), { controller: null as object | null });
+			const registration = Object.assign(new EventTarget(), {
+				installing: order === 'in charge' ? worker : null,
+				waiting: order === 'waiting' ? worker : null
+			});
+			const register = async () => {
+				// After the page has its registration, and listens.
+				setTimeout(() => {
+					if (order === 'in charge') manager.controller = worker;
+					worker.state = 'installed';
+					worker.dispatchEvent(new Event('statechange'));
+					document.documentElement.dataset.workerReported = 'true';
+				});
+				return registration;
+			};
+			Object.assign(manager, { register });
+			Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: manager });
+		}, order);
+		await page.goto('/');
+		await ready(page);
+		await expect(page.locator('html')).toHaveAttribute('data-worker-reported', 'true');
+		await page.evaluate(
+			() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+		);
+		await expect(page.getByRole('heading', { name: 'Update available' })).toHaveCount(0);
+	});
+}
+
 /** Exercise the update prompt deterministically; caching itself uses a real worker above. */
 async function waitingUpdate(page: import('@playwright/test').Page) {
 	await page.addInitScript(() => {

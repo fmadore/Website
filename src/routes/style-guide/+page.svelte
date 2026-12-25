@@ -1399,8 +1399,8 @@
 			A title is taken in at a glance rather than read line after line, so its cap is set for the
 			shape of the headline: <span class="data-voice">--measure-title</span>, {resolved[
 				'--measure-title'
-			] ?? ''} of the display face, which <span class="data-voice">PageHeader</span> gives every page
-			title. The specimen below is held to it.
+			] ?? ''}, which <span class="data-voice">PageHeader</span> gives every page title. The specimen
+			below is held to it.
 		</p>
 		<figure class="specimen">
 			<figcaption class="specimen-label">Specimen: a page title at the title measure</figcaption>
@@ -3328,6 +3328,18 @@
 		font-size: var(--font-size-2xs);
 		letter-spacing: var(--tracking-figures);
 		color: var(--color-text-light);
+	}
+
+	/* The key goes above its bar on a narrow phone, as in every ledger. */
+	@media (--xs-down) {
+		.space-spec {
+			grid-template-columns: auto 1fr;
+			gap: var(--space-1) var(--space-md);
+		}
+
+		.space-token {
+			grid-column: 1 / -1;
+		}
 	}
 
 	.space-bar {

@@ -17,3 +17,23 @@ test('core content and an embedded project render across browser engines', async
 	await expect(iframe).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
 	await expect(iframe).toHaveAttribute('sandbox', /allow-scripts/);
 });
+
+test('what fills a framed box is no taller than the inside of it', async ({ page }) => {
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+	);
+	// WebKit's own arithmetic for a bordered box sized by its ratio cut both of
+	// these at the foot, by 2px and 3px.
+	for (const [path, frame] of [
+		['/digital-humanities/iwac-sentiment-analysis', '.iframe-frame'],
+		['/communications/ai-archives-humanistica-2025', '.comm-map']
+	] as const) {
+		await page.goto(path);
+		await ready(page);
+		const difference = await page
+			.locator(frame)
+			.first()
+			.evaluate((el) => el.firstElementChild!.getBoundingClientRect().height - el.clientHeight);
+		expect(Math.abs(difference), path).toBeLessThan(1);
+	}
+});
