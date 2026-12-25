@@ -50,10 +50,8 @@
 		if (clamped === page) return;
 		onchange(clamped);
 		if (scrollTargetId && typeof document !== 'undefined') {
-			// No `behavior: 'smooth'`: that is a script overriding the reader's
-			// stated preference, since a JS scroll behaviour ignores
-			// `prefers-reduced-motion` while `scroll-behavior` in CSS honours it.
-			// Leaving it to CSS means the page scrolls the way the reader asked.
+			// No `behavior: 'smooth'`: a page of the list replaces another at once,
+			// and a script's own scroll would ignore `prefers-reduced-motion`.
 			document.getElementById(scrollTargetId)?.scrollIntoView({ block: 'start' });
 		}
 	}

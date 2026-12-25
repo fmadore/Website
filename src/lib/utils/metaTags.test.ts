@@ -3,7 +3,6 @@ import {
 	buildHeadTags,
 	buildCoins,
 	createCoinsParams,
-	createConditionalTag,
 	createAuthorTags,
 	creditedPeople,
 	getFullUrl,
@@ -193,12 +192,6 @@ describe('buildCoins', () => {
 });
 
 describe('existing helpers still behave (regression)', () => {
-	it('createConditionalTag returns [] for missing content or false condition', () => {
-		expect(createConditionalTag('x', undefined)).toEqual([]);
-		expect(createConditionalTag('x', 'y', false)).toEqual([]);
-		expect(createConditionalTag('x', 'y')).toEqual([{ name: 'x', content: 'y' }]);
-	});
-
 	it('createCoinsParams seeds scaffold in canonical order', () => {
 		expect(createCoinsParams().toString()).toBe(
 			'url_ver=Z39.88-2004&ctx_ver=Z39.88-2004&rfr_id=info%3Asid%2Ffrederickmadore.com'

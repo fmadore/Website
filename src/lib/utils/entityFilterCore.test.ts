@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
 	filterEntityItems,
-	computeFacetCounts,
 	computeDisjunctiveFacets,
 	countActiveFilters,
 	matchesSearchTerms,
@@ -185,9 +184,12 @@ describe('filterEntityItems', () => {
 	});
 });
 
-describe('computeFacetCounts', () => {
+describe('computeDisjunctiveFacets: what is counted', () => {
+	const countsOf = (list: TestItem[]) =>
+		computeDisjunctiveFacets(list, emptyFilters(), dimensions, () => true).counts;
+
 	it('counts every dimension over the given items', () => {
-		const counts = computeFacetCounts(items, dimensions);
+		const counts = countsOf(items);
 		expect(Object.keys(counts).sort()).toEqual([...KEYS].sort());
 		expect(counts.types).toEqual({ book: 1, article: 2, chapter: 1 });
 		expect(counts.tags).toEqual({ Islam: 2, Benin: 1 });
@@ -202,7 +204,7 @@ describe('computeFacetCounts', () => {
 			{ id: 'x1', type: '', year: 2000 },
 			{ id: 'x2', type: 'book', year: 2001, tags: ['', 'valid'] }
 		];
-		const counts = computeFacetCounts(sparse, dimensions);
+		const counts = countsOf(sparse);
 		expect(counts.types).toEqual({ book: 1 });
 		expect(counts.tags).toEqual({ valid: 1 });
 		expect(counts.projects).toEqual({});
@@ -445,7 +447,6 @@ it('extracts each eligible facet once while calculating counts and totals togeth
 	const filters = emptyFilters();
 	const result = computeDisjunctiveFacets(items, filters, instrumented, () => true);
 	expect(calls).toBe(items.length * KEYS.length);
-	expect(result.counts).toEqual(computeFacetCounts(items, dimensions));
 	expect(Object.values(result.totals)).toEqual(KEYS.map(() => items.length));
 });
 

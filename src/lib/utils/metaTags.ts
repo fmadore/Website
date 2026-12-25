@@ -17,18 +17,6 @@ export interface MetaTag {
 }
 
 /**
- * Creates a meta tag only if content exists and condition is met.
- */
-export function createConditionalTag(
-	name: string,
-	content: string | undefined,
-	condition: boolean = true
-): MetaTag[] {
-	if (!content || !condition) return [];
-	return [{ name, content }];
-}
-
-/**
  * Creates meta tags for authors/editors with "Last, First" formatting.
  */
 export function createAuthorTags(
@@ -97,8 +85,7 @@ export function deduplicateAndFilterTags(tags: MetaTag[]): MetaTag[] {
 /**
  * One entry in a declarative head-tag list consumed by {@link buildHeadTags}.
  *
- * - `content` may be `undefined`/empty — the entry is then skipped, mirroring
- *   the old `createConditionalTag` behaviour.
+ * - `content` may be `undefined`/empty — the entry is then skipped.
  * - `when` (default `true`) gates the entry on a type-specific condition
  *   (e.g. "only journal-shaped publications carry `citation_volume`").
  */

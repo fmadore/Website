@@ -133,18 +133,7 @@ export function filterEntityItems<TItem, K extends string>(
 	return items.filter((item) => admits(item, filters, dimensions, matchesYearRange, predicate));
 }
 
-/** Per-dimension value counts over the given (already filtered) items. */
-export function computeFacetCounts<TItem, K extends string>(
-	items: TItem[],
-	dimensions: Dimensions<TItem, K>
-): Record<K, Record<string, number>> {
-	const result = {} as Record<K, Record<string, number>>;
-	for (const dimension of dimensions) {
-		result[dimension.key] = countDimension(items, dimension.countExtractor);
-	}
-	return result;
-}
-
+/** How many of the items carry each value of one dimension. */
 function countDimension<T>(
 	items: T[],
 	extractor: EntityDimension<T>['countExtractor']
