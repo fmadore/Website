@@ -6,7 +6,10 @@ import {
 	type DhProjectGroup
 } from '#lib/apiContract.ts';
 import { PUBLICATION_TYPE_BADGE_LABELS } from '#lib/utils/publicationTypeLabels.ts';
-import { COMMUNICATION_TYPE_BADGE_LABELS } from '#lib/utils/typeUtils.ts';
+import {
+	ACTIVITY_TYPE_BADGE_LABELS,
+	COMMUNICATION_TYPE_BADGE_LABELS
+} from '#lib/utils/typeUtils.ts';
 
 /**
  * The shapes the two agent surfaces cut from the static API documents: the MCP
@@ -26,6 +29,7 @@ export const COMMUNICATION_TYPES = Object.keys(COMMUNICATION_TYPE_BADGE_LABELS) 
 	string,
 	...string[]
 ];
+export const ACTIVITY_TYPES = Object.keys(ACTIVITY_TYPE_BADGE_LABELS) as [string, ...string[]];
 
 /** A list tool's result: one object, so `count` travels with the rows. */
 export interface ListResult<T> {

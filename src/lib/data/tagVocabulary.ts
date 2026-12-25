@@ -24,6 +24,7 @@
  * Merge only true synonyms here. A broader/narrower pair (Entity Linking and
  * Entity Disambiguation, Decoloniality and Decolonisation) is two concepts.
  */
+import { foldedAliasLookup } from '#lib/utils/filterSerialization.ts';
 import { normalizeSearchText } from '#lib/utils/searchText.ts';
 
 /** Tag alias → canonical tag. */
@@ -91,6 +92,13 @@ function lookup(aliases: Readonly<Record<string, string>>, value: string): strin
 export function canonicalTag(tag: string): string {
 	return lookup(TAG_ALIASES, tag);
 }
+
+/**
+ * The canonical form of a tag as a reader, an old link or an agent writes it:
+ * `canonicalTag`, ignoring case and accents (`ai` → `Artificial Intelligence`).
+ * The records are held to the exact form; a question is not.
+ */
+export const tagAlias = foldedAliasLookup(TAG_ALIASES);
 
 /** The canonical form of a DH skill (the skill itself when it is not an alias). */
 export function canonicalSkill(skill: string): string {

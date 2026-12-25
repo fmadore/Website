@@ -5,13 +5,18 @@
  * `/search.json` is built from the datasets (`#lib/server/searchIndex.ts`) and
  * downloaded by the search page alone. Queries follow the index pages' rule
  * (`searchText.ts`): every word must occur, quoted words are one phrase, case
- * and accents do not count.
+ * and accents do not count, and a short word ("AI") is matched whole.
  */
 import {
+	countNeedle,
 	haystackMatches,
+	indexOfNeedle,
 	normalizeSearchText,
 	parseSearchQuery,
-	searchHaystack
+	searchHaystack,
+	shortWordsIn,
+	toNeedles,
+	type Needle
 } from './searchText.ts';
 
 /** The sections a result is filed under, in the order the page prints them. */
@@ -65,8 +70,14 @@ export interface SearchHit {
 
 export interface SearchIndex {
 	size: number;
-	/** The matching records, best first; `showMatches` marks up one for display. */
+	/** The matching records, best first. */
 	search: (query: string) => SearchEntry[];
+	/**
+	 * A result as its row prints it, the query's words marked. Finding a passage
+	 * folds the record's text character by character, some thirty times the cost
+	 * of ranking it, so this is for the rows on screen, never the whole result.
+	 */
+	show: (entry: SearchEntry, query: string) => SearchHit;
 }
 
 /** Characters of context printed either side of a match. */
@@ -74,31 +85,43 @@ const SNIPPET_BEFORE = 70;
 const SNIPPET_AFTER = 130;
 
 /**
- * The text folded for comparison, with the position in the original of each
- * folded character: folding can lengthen a string (`œ` → `oe`) or shorten it,
- * so a match's offsets are not the original's.
+ * The text folded for comparison, with the span in the original of each folded
+ * character: folding can lengthen a string (`œ` → `oe`) or shorten it, so a
+ * match's offsets are not the original's.
  */
-function foldWithPositions(text: string): { folded: string; at: number[] } {
+function foldWithPositions(text: string): { folded: string; starts: number[]; ends: number[] } {
 	let folded = '';
-	const at: number[] = [];
+	const starts: number[] = [];
+	const ends: number[] = [];
 	let index = 0;
 	for (const character of text) {
 		const form = normalizeSearchText(character);
 		folded += form;
-		for (let i = 0; i < form.length; i++) at.push(index);
-		index += character.length;
+		const end = index + character.length;
+		for (let i = 0; i < form.length; i++) {
+			starts.push(index);
+			ends.push(end);
+		}
+		// A mark that folds away (a combining accent) stays with its letter.
+		if (form === '' && ends.length > 0) ends[ends.length - 1] = end;
+		index = end;
 	}
-	at.push(text.length);
-	return { folded, at };
+	return { folded, starts, ends };
 }
 
 /** Where the needles occur in the text, as merged `[start, end)` spans. */
-function matchSpans(text: string, needles: readonly string[]): [number, number][] {
-	const { folded, at } = foldWithPositions(text);
+function matchSpans(text: string, needles: readonly Needle[]): [number, number][] {
+	const { folded, starts, ends } = foldWithPositions(text);
 	const spans: [number, number][] = [];
 	for (const needle of needles) {
-		for (let i = folded.indexOf(needle); i !== -1; i = folded.indexOf(needle, i + needle.length)) {
-			spans.push([at[i]!, at[i + needle.length]!]);
+		const { length } = needle.text;
+		// Half a ligature marks the whole of it: "o" is in "œ", which has no half.
+		for (
+			let i = indexOfNeedle(folded, needle);
+			i !== -1;
+			i = indexOfNeedle(folded, needle, i + length)
+		) {
+			spans.push([starts[i]!, ends[i + length - 1]!]);
 		}
 	}
 	spans.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -112,7 +135,7 @@ function matchSpans(text: string, needles: readonly string[]): [number, number][
 }
 
 /** The text cut into plain and matching runs. */
-export function markMatches(text: string, needles: readonly string[]): TextRun[] {
+export function markMatches(text: string, needles: readonly Needle[]): TextRun[] {
 	const runs: TextRun[] = [];
 	let last = 0;
 	for (const [start, end] of matchSpans(text, needles)) {
@@ -125,7 +148,7 @@ export function markMatches(text: string, needles: readonly string[]): TextRun[]
 }
 
 /** The first field holding a needle, cut to a line around it at word boundaries. */
-function snippetFor(entry: SearchEntry, needles: readonly string[]): TextRun[] {
+function snippetFor(entry: SearchEntry, needles: readonly Needle[]): TextRun[] {
 	for (const field of entry.text) {
 		const first = matchSpans(field, needles)[0];
 		if (!first) continue;
@@ -146,56 +169,62 @@ function snippetFor(entry: SearchEntry, needles: readonly string[]): TextRun[] {
 }
 
 /**
- * A result as its row prints it, the query's words marked. Finding a passage
- * folds the record's text character by character, some thirty times the cost of
- * ranking it, so this is for the rows on screen, never for the whole result.
- */
-export function showMatches(entry: SearchEntry, query: string): SearchHit {
-	const needles = parseSearchQuery(query);
-	const shown = searchHaystack([entry.title, entry.byline ?? '']);
-	return {
-		entry,
-		title: markMatches(entry.title, needles),
-		byline: markMatches(entry.byline ?? '', needles),
-		snippet: haystackMatches(shown, needles) ? [] : snippetFor(entry, needles)
-	};
-}
-
-function countIn(text: string, needle: string): number {
-	return text.split(needle).length - 1;
-}
-
-/**
  * Folds the index once, then answers queries over it. Results come best first:
  * titles holding the whole query as typed, then titles holding every word, then
  * by how often the words occur; ties keep the index's order, newest first.
  */
 export function createSearchIndex(entries: readonly SearchEntry[]): SearchIndex {
+	const printed = (entry: SearchEntry) => [
+		entry.title,
+		entry.byline ?? '',
+		entry.when,
+		entry.kind,
+		...entry.text
+	];
 	const rows = entries.map((entry) => ({
 		entry,
 		title: searchHaystack([entry.title]),
-		all: searchHaystack([entry.title, entry.byline ?? '', entry.when, entry.kind, ...entry.text])
+		all: searchHaystack(printed(entry))
 	}));
+	let shortWords: ReadonlySet<string> | undefined;
+	const needlesOf = (query: string) =>
+		toNeedles(
+			parseSearchQuery(query),
+			() => (shortWords ??= shortWordsIn(entries.flatMap(printed)))
+		);
 
 	return {
 		size: rows.length,
 		search(query) {
-			const needles = parseSearchQuery(query);
+			const needles = needlesOf(query);
 			if (needles.length === 0) return [];
-			const phrase = needles.join(' ');
+			const phrase = needles.map(({ text }) => text).join(' ');
 			return rows
 				.filter(({ all }) => haystackMatches(all, needles))
 				.map((row, order) => {
-					const inTitle = needles.filter((needle) => row.title.includes(needle)).length;
-					const tier = row.title.includes(phrase) ? 2 : inTitle === needles.length ? 1 : 0;
+					const inTitle = needles.filter(
+						(needle) => indexOfNeedle(row.title, needle) !== -1
+					).length;
+					const wholeQuery = needles.length === 1 || row.title.includes(phrase);
+					const tier = inTitle < needles.length ? 0 : wholeQuery ? 2 : 1;
 					const score = needles.reduce(
-						(sum, needle) => sum + countIn(row.all, needle),
+						(sum, needle) => sum + countNeedle(row.all, needle),
 						inTitle * 5
 					);
 					return { entry: row.entry, tier, score, order };
 				})
 				.sort((a, b) => b.tier - a.tier || b.score - a.score || a.order - b.order)
 				.map(({ entry }) => entry);
+		},
+		show(entry, query) {
+			const needles = needlesOf(query);
+			const shown = searchHaystack([entry.title, entry.byline ?? '']);
+			return {
+				entry,
+				title: markMatches(entry.title, needles),
+				byline: markMatches(entry.byline ?? '', needles),
+				snippet: haystackMatches(shown, needles) ? [] : snippetFor(entry, needles)
+			};
 		}
 	};
 }

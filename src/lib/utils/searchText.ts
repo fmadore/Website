@@ -52,12 +52,88 @@ export function searchHaystack(fields: readonly string[]): string {
 		.join('\n');
 }
 
+/** A term or phrase of a query, folded, and how it must stand in the text. */
+export interface Needle {
+	text: string;
+	/** A short word counts only as a word of its own; anything else matches anywhere. */
+	wholeWord: boolean;
+}
+
+const inWord = (character: string | undefined) =>
+	character !== undefined && /[\p{L}\p{N}]/u.test(character);
+
+/** Whether `[start, end)` is a word of its own, or that word's plural ("LLMs"). */
+function standsAlone(text: string, start: number, end: number): boolean {
+	if (inWord(text[start - 1])) return false;
+	return !inWord(text[end]) || (text[end] === 's' && !inWord(text[end + 1]));
+}
+
+/** Where the needle next occurs in folded text, or -1. */
+export function indexOfNeedle(text: string, needle: Needle, from = 0): number {
+	let at = text.indexOf(needle.text, from);
+	while (needle.wholeWord && at !== -1 && !standsAlone(text, at, at + needle.text.length)) {
+		at = text.indexOf(needle.text, at + 1);
+	}
+	return at;
+}
+
+/** How often the needle occurs in folded text. */
+export function countNeedle(text: string, needle: Needle): number {
+	let count = 0;
+	for (
+		let at = indexOfNeedle(text, needle);
+		at !== -1;
+		at = indexOfNeedle(text, needle, at + needle.text.length)
+	) {
+		count += 1;
+	}
+	return count;
+}
+
+/**
+ * The short words the texts hold, folded, that a query has to find whole: every
+ * word of two letters, and those of three printed mostly in capitals (`ocr`,
+ * `zmo`). Of three, the acronyms alone: "art" and "mus" are also the start of
+ * the longer word a reader is still typing.
+ */
+export function shortWordsIn(texts: Iterable<string>): Set<string> {
+	const found = new Set<string>();
+	const capitals = new Map<string, number>();
+	for (const text of texts) {
+		for (const [word] of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+			if (word.length < 2 || word.length > 3) continue;
+			const folded = normalizeSearchText(word);
+			if (word.length === 2) found.add(folded);
+			else capitals.set(folded, (capitals.get(folded) ?? 0) + (/^\p{Lu}+$/u.test(word) ? 1 : -1));
+		}
+	}
+	for (const [word, balance] of capitals) if (balance > 0) found.add(word);
+	return found;
+}
+
+/**
+ * The query's terms, each marked with how it must stand. A few letters turn up
+ * inside ordinary words: read anywhere, "AI" was in "maintain" and
+ * "contemporain", and matched 188 of the 229 records. `shortWords` is read only
+ * for a term short enough to be one.
+ */
+export function toNeedles(
+	terms: readonly string[],
+	shortWords: () => ReadonlySet<string>
+): Needle[] {
+	return terms.map((text) => ({
+		text,
+		wholeWord: /^\p{L}{2,3}$/u.test(text) && shortWords().has(text)
+	}));
+}
+
 /** Every needle of the query occurs in the haystack (AND); a blank query matches all. */
-export function haystackMatches(haystack: string, needles: readonly string[]): boolean {
-	return needles.every((needle) => haystack.includes(needle));
+export function haystackMatches(haystack: string, needles: readonly Needle[]): boolean {
+	return needles.every((needle) => indexOfNeedle(haystack, needle) !== -1);
 }
 
 /** Every query term (or quoted phrase) must occur somewhere in the searchable fields. */
 export function matchesSearchTerms(fields: readonly string[], query: string): boolean {
-	return haystackMatches(searchHaystack(fields), parseSearchQuery(query));
+	const needles = toNeedles(parseSearchQuery(query), () => shortWordsIn(fields));
+	return haystackMatches(searchHaystack(fields), needles);
 }

@@ -11,7 +11,8 @@ import {
 	activitySummariesByDate as activitiesByDate,
 	activitySummariesByYear as activitiesByYear
 } from './summaries';
-import { EntityFilterSystem, tagAlias } from '#lib/utils/entityFilterSystem.svelte.ts';
+import { tagAlias } from '#lib/data/tagVocabulary.ts';
+import { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
 import { ACTIVITY_TYPE_BADGE_LABELS } from '#lib/utils/typeUtils.ts';
 
 // --- Vocabularies ---

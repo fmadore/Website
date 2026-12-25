@@ -115,7 +115,7 @@ async function exercise(entry) {
 		);
 		check(
 			'type filters are closed vocabularies',
-			['search_publications', 'search_communications'].every((name) =>
+			['search_publications', 'search_communications', 'search_activities'].every((name) =>
 				Array.isArray(tools.find((tool) => tool.name === name)?.inputSchema.properties.type?.enum)
 			)
 		);
@@ -188,6 +188,26 @@ async function exercise(entry) {
 			arguments: { type: 'thesis' }
 		});
 		check('an unknown publication type is refused, not silently empty', badType.isError === true);
+		const inverted = await client.callTool({
+			name: 'search_publications',
+			arguments: { year_from: 2025, year_to: 2020 }
+		});
+		check(
+			'an inverted year range is refused, not silently empty',
+			inverted.isError === true && /on or before/.test(text(inverted))
+		);
+		const byAcronym = await client.callTool({
+			name: 'search_publications',
+			arguments: { tag: 'AI', limit: 50 }
+		});
+		const onAi = publications.items.filter((item) =>
+			item.tags?.includes('Artificial Intelligence')
+		);
+		check(
+			'a tag is found by its acronym, not by letters inside another',
+			onAi.length > 0 && byAcronym.structuredContent?.total === onAi.length,
+			`${byAcronym.structuredContent?.total} of ${onAi.length}`
+		);
 
 		// The corpus is francophone; a query without diacritics must still reach it.
 		const accentless = await client.callTool({

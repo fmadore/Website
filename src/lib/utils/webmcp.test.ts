@@ -295,6 +295,16 @@ describe('publication tools', () => {
 		expect(await count('dh-ai-african-studies')).toBeGreaterThan(0);
 	});
 
+	it('finds a tag by its acronym, and not by letters inside another', async () => {
+		const { tools } = register();
+		const tagged = (tag: string) =>
+			docs.publications.filter((pub) => (pub.tags as string[] | undefined)?.includes(tag));
+		const expected = tagged('Artificial Intelligence');
+		expect(expected.length).toBeGreaterThan(0);
+		const page = await ok<SearchPage>(tools, 'search_publications', { tag: 'AI', limit: 50 });
+		expect(page.items.map((row) => row.id)).toEqual(expected.map((pub) => pub.id));
+	});
+
 	it('cites in both of the site’s formats', async () => {
 		const { tools } = register();
 		for (const pub of docs.publications) {
@@ -339,6 +349,15 @@ describe('talk and activity tools', () => {
 		expect(page.items.map((row) => row.id)).toContain(talk.id);
 		expect(await ok(tools, 'get_communication', { id: talk.id })).toEqual(talk);
 		expect(await fails(tools, 'get_communication', { id: 42 })).toContain('string');
+	});
+
+	it('filters the activity log by a kind of entry, and names the kinds', async () => {
+		const { tools } = register();
+		const type = docs.activities.find((item) => item.type)!.type!;
+		const expected = docs.activities.filter((item) => item.type === type);
+		const page = await ok<SearchPage>(tools, 'search_activities', { type, limit: 50 });
+		expect(page.total).toBe(expected.length);
+		expect(await fails(tools, 'search_activities', { type: 'talk' })).toContain(String(type));
 	});
 
 	it('searches activity bodies and returns the full entry', async () => {
@@ -483,7 +502,32 @@ describe('show_publications', () => {
 		const error = await fails(tools, 'show_publications', { country: 'Atlantis' });
 		expect(error).toContain('Atlantis');
 		expect(error).toContain('Benin');
+		const years = docs.publications.map((item) => item.year!).filter(Boolean);
+		for (const range of [{ year_from: 2150 }, { year_to: 1950 }]) {
+			const outside = await fails(tools, 'show_publications', range);
+			expect(outside).toContain(String(Math.min(...years)));
+			expect(outside).toContain(String(Math.max(...years)));
+		}
 		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	it('takes a project by its title or id, and a tag by its acronym', async () => {
+		const navigate = vi.fn(async (_path: string) => {});
+		const { tools } = register(undefined, { fetch: apiFetch, navigate });
+		const filed = new Set(docs.publications.flatMap((pub) => pub.project as string | string[]));
+		const projects = docs.research.filter((project) => filed.has(String(project.projectName)));
+		expect(projects.length).toBeGreaterThan(0);
+		for (const project of projects) {
+			for (const name of [project.id, project.title, project.projectName]) {
+				await ok(tools, 'show_publications', { project: name });
+				const [path] = navigate.mock.lastCall!;
+				expect(new URLSearchParams(path.split('?')[1]).getAll('project'), String(name)).toEqual([
+					project.projectName
+				]);
+			}
+		}
+		await ok(tools, 'show_publications', { tag: 'ai' });
+		expect(navigate).toHaveBeenLastCalledWith('/publications?tag=Artificial+Intelligence');
 	});
 });
 

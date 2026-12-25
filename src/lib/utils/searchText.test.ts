@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest';
 import {
+	shortWordsIn,
+	countNeedle,
 	haystackMatches,
 	matchesSearchTerms,
 	normalizeSearchText,
 	parseSearchQuery,
 	searchHaystack,
-	searchTerms
+	searchTerms,
+	toNeedles
 } from './searchText';
 import { foldFacetText } from '#lib/components/entity-index/facetSearch.ts';
 import { normalise } from './apiSearch';
@@ -54,4 +57,38 @@ it('spells out the ligatures NFD leaves whole, and leaves umlauts to NFD', () =>
 	expect(normalizeSearchText('Œuvre Cæsar Straße')).toBe('oeuvre caesar strasse');
 	expect(matchesSearchTerms(['Une œuvre'], 'oeuvre')).toBe(true);
 	expect(matchesSearchTerms(['Schönfeld'], 'schonfeld')).toBe(true);
+});
+
+it('lists the short words to match whole: all of two letters, acronyms of three', () => {
+	const words = shortWordsIn([
+		'AI and OCR: how LLMs maintain an art of the archive',
+		'L’IA à l’écoute, at the ZMO (zmo.de) of the ZMO',
+		'ART, art, the art of GPT4'
+	]);
+	expect([...words].sort()).toEqual(['ai', 'an', 'at', 'de', 'ia', 'ocr', 'of', 'zmo']);
+});
+
+it('matches a short word as a word of its own, and any other term anywhere', () => {
+	const shortWords = () => new Set(['ai', 'llm']);
+	const count = (text: string, query: string) =>
+		toNeedles(parseSearchQuery(query), shortWords).map((needle) =>
+			countNeedle(normalizeSearchText(text), needle)
+		);
+	expect(count('AI-assisted, “AI” and AI', 'ai')).toEqual([3]);
+	expect(count('Maintaining a contemporain Bahraini archive', 'AI')).toEqual([0]);
+	expect(count('Two LLMs and one LLM, but no LLMops', 'llm')).toEqual([2]);
+	expect(count('Muslims and a museum', 'mu')).toEqual([2]);
+	expect(count('responsible AI in practice', '"responsible ai"')).toEqual([1]);
+});
+
+it('reads the texts for short words only when a term could be one', () => {
+	let read = 0;
+	const shortWords = () => {
+		read += 1;
+		return new Set<string>();
+	};
+	toNeedles(['islam', 'cote d’ivoire', 'a', '19'], shortWords);
+	expect(read).toBe(0);
+	toNeedles(['ai'], shortWords);
+	expect(read).toBe(1);
 });

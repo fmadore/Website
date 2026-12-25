@@ -34,22 +34,16 @@ import {
 	type EntityIndexFilters,
 	type EntityIndexFilterOptions
 } from './entityFilterCore';
+import { canonicalizeFacetValues, type UrlFilterDimension } from './filterSerialization';
 import {
-	canonicalizeFacetValues,
-	foldedAliasLookup,
-	type UrlFilterDimension
-} from './filterSerialization';
-import { TAG_ALIASES } from '#lib/data/tagVocabulary.ts';
-import { haystackMatches, parseSearchQuery, searchHaystack } from './searchText';
+	haystackMatches,
+	parseSearchQuery,
+	searchHaystack,
+	shortWordsIn,
+	toNeedles
+} from './searchText';
 
 export type { EntityDimension, EntityIndexFilters, EntityIndexFilterOptions };
-
-/**
- * Retired tag spellings onto the current vocabulary, for links shared before a
- * rename (`?tag=AI` → `Artificial Intelligence`): the `alias` of every index's
- * tags dimension.
- */
-export const tagAlias = foldedAliasLookup(TAG_ALIASES);
 
 export interface EntityFilterConfig<TItem, K extends string> {
 	items: TItem[];
@@ -79,6 +73,8 @@ export class EntityFilterSystem<TItem, K extends string = string> {
 	private readonly searchFields?: (item: TItem) => readonly string[];
 	/** Each item's folded search text, built on the first search. */
 	private haystacks: Map<TItem, string> | undefined;
+	/** The short words the items hold, found on the first short search term. */
+	private shortWords: ReadonlySet<string> | undefined;
 	private readonly matchesYearRange: (item: TItem, range: YearRange) => boolean;
 	private readonly byKey: Map<K, EntityDimension<TItem, K>>;
 
@@ -89,7 +85,9 @@ export class EntityFilterSystem<TItem, K extends string = string> {
 	searchTerm = $state('');
 
 	/** The search's needles (terms and quoted phrases), folded. */
-	private readonly needles = $derived(parseSearchQuery(this.searchTerm));
+	private readonly needles = $derived(
+		toNeedles(parseSearchQuery(this.searchTerm), () => this.shortWordsPrinted())
+	);
 
 	/** The search as a predicate, or nothing when it narrows nothing. */
 	private readonly searchPredicate = $derived.by(() => {
@@ -186,6 +184,13 @@ export class EntityFilterSystem<TItem, K extends string = string> {
 				system.searchTerm = next;
 			}
 		};
+	}
+
+	private shortWordsPrinted(): ReadonlySet<string> {
+		this.shortWords ??= shortWordsIn(
+			this.items.flatMap((item) => [...(this.searchFields?.(item) ?? [])])
+		);
+		return this.shortWords;
 	}
 
 	private haystackOf(item: TItem): string {

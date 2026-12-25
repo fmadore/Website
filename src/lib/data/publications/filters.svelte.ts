@@ -14,7 +14,8 @@ import {
 	publicationSummariesByYear,
 	publicationSummaryTags
 } from './summaries';
-import { EntityFilterSystem, tagAlias } from '#lib/utils/entityFilterSystem.svelte.ts';
+import { tagAlias } from '#lib/data/tagVocabulary.ts';
+import { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
 import { buildPersonFacet, type Credit } from '#lib/utils/personFacet.ts';
 import {
 	PUBLICATION_TYPE_BADGE_LABELS,

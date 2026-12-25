@@ -14,6 +14,7 @@ import {
 import { CITATION_STYLES, citationFor } from '#lib/utils/apiCitation.ts';
 import { CV_SECTIONS, DH_PROJECT_GROUPS, type DatasetName } from '#lib/apiContract.ts';
 import {
+	ACTIVITY_TYPES,
 	COMMUNICATION_TYPES,
 	PUBLICATION_TYPES,
 	cvOverview,
@@ -327,7 +328,7 @@ export function createWebsiteServer(): McpServer {
 			inputSchema: z
 				.object({
 					query: query(),
-					type: z.string().optional().describe("Activity type, e.g. 'workshop' or 'publication'."),
+					type: z.enum(ACTIVITY_TYPES).optional().describe('Kind of entry.'),
 					tag: z.string().optional(),
 					year_from: yearFrom,
 					year_to: yearTo,

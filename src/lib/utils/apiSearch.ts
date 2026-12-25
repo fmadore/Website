@@ -15,7 +15,15 @@ import type { ApiItem as Item, DatasetName } from '#lib/apiContract.ts';
  * "Côte d'Ivoire".
  */
 
-import { normalizeSearchText as normalise, searchTerms } from '#lib/utils/searchText.ts';
+import { tagAlias } from '#lib/data/tagVocabulary.ts';
+import {
+	countNeedle,
+	indexOfNeedle,
+	normalizeSearchText as normalise,
+	searchTerms,
+	shortWordsIn,
+	toNeedles
+} from '#lib/utils/searchText.ts';
 export { normalise };
 
 /**
@@ -96,7 +104,11 @@ export interface SearchOptions {
 	fields: readonly string[];
 	/** Fields whose match counts double — normally the title. */
 	weighted?: readonly string[];
-	/** Loose filters: the item's field must contain the value ("activism" finds "Student Activism"). */
+	/**
+	 * Loose filters: the item's field must contain the value ("activism" finds
+	 * "Student Activism"). A tag may also be asked for by an alias: "AI" finds
+	 * "Artificial Intelligence".
+	 */
 	filters?: Record<string, string | undefined>;
 	/**
 	 * Exact filters: the item's field, or one element of it, must equal the
@@ -117,13 +129,20 @@ export interface SearchResult {
 	total: number;
 }
 
+/** An inverted range matches nothing, which would read as a gap in the record. */
+export function assertYearRange(yearFrom: number | undefined, yearTo: number | undefined): void {
+	if (yearFrom !== undefined && yearTo !== undefined && yearFrom > yearTo)
+		throw new Error('"year_from" must be on or before "year_to".');
+}
+
 /**
  * Filter and rank. When the query has more than one term, items whose weighted
  * fields hold the whole query as a phrase come first: someone who types a title
  * wants that work, not a longer record whose abstract repeats its words. Within
  * each tier, items are scored by how often the query terms occur, with hits in
  * the weighted fields counted twice; ties keep the dataset's own order, which is
- * already newest-first.
+ * already newest-first. A short word ("AI") has to be found whole, in the query
+ * and in a loose filter alike (`toNeedles`).
  */
 export function search(items: Item[], options: SearchOptions): SearchResult {
 	const {
@@ -137,8 +156,27 @@ export function search(items: Item[], options: SearchOptions): SearchResult {
 		limit = SEARCH_DEFAULT_LIMIT,
 		offset = 0
 	} = options;
+	assertYearRange(yearFrom, yearTo);
+
+	let shortWords: ReadonlySet<string> | undefined;
+	const read = [...new Set([...fields, ...Object.keys(filters)])];
+	const needlesOf = (terms: string[]) =>
+		toNeedles(
+			terms,
+			() =>
+				(shortWords ??= shortWordsIn(
+					items.flatMap((item) => read.map((field) => textOf(item[field])))
+				))
+		);
+
 	const terms = searchTerms(query ?? '');
+	const needles = needlesOf(terms);
 	const phrase = terms.length > 1 ? terms.join(' ') : '';
+	const loose = Object.entries(filters).flatMap(([field, wanted]) => {
+		if (wanted === undefined || wanted === '') return [];
+		const names = field === 'tags' ? [wanted, tagAlias(wanted)] : [wanted];
+		return [{ field, names: needlesOf(names.map(normalise)) }];
+	});
 
 	const scored: Array<{ item: Item; phrase: boolean; score: number; index: number }> = [];
 
@@ -148,9 +186,9 @@ export function search(items: Item[], options: SearchOptions): SearchResult {
 			if (yearTo !== undefined && item.year > yearTo) return;
 		}
 
-		for (const [field, wanted] of Object.entries(filters)) {
-			if (wanted === undefined || wanted === '') continue;
-			if (!haystack(item, [field]).includes(normalise(wanted))) return;
+		for (const { field, names } of loose) {
+			const text = haystack(item, [field]);
+			if (!names.some((name) => indexOfNeedle(text, name) !== -1)) return;
 		}
 
 		for (const [field, wanted] of Object.entries(exact)) {
@@ -159,7 +197,7 @@ export function search(items: Item[], options: SearchOptions): SearchResult {
 			if (!valuesOf(item[field]).some((value) => normalise(value) === target)) return;
 		}
 
-		if (terms.length === 0) {
+		if (needles.length === 0) {
 			scored.push({ item, phrase: false, score: 0, index });
 			return;
 		}
@@ -168,10 +206,10 @@ export function search(items: Item[], options: SearchOptions): SearchResult {
 		const title = haystack(item, weighted);
 
 		let score = 0;
-		for (const term of terms) {
-			const inBody = countOccurrences(body, term);
+		for (const needle of needles) {
+			const inBody = countNeedle(body, needle);
 			if (inBody === 0) return; // every term must appear
-			score += inBody + countOccurrences(title, term);
+			score += inBody + countNeedle(title, needle);
 		}
 		const inTitle = phrase !== '' && title.replace(/\s+/g, ' ').includes(phrase);
 		scored.push({ item, phrase: inTitle, score, index });
@@ -184,18 +222,6 @@ export function search(items: Item[], options: SearchOptions): SearchResult {
 		hits: scored.slice(offset, offset + limit).map((entry) => entry.item),
 		total: scored.length
 	};
-}
-
-function countOccurrences(text: string, term: string): number {
-	if (term.length === 0) return 0;
-	let count = 0;
-	let from = 0;
-	for (;;) {
-		const at = text.indexOf(term, from);
-		if (at === -1) return count;
-		count += 1;
-		from = at + term.length;
-	}
 }
 
 // ---------------------------------------------------------------------------
@@ -251,17 +277,26 @@ export function venueOfItem(item: Item): string | undefined {
  *
  * Publications and talks carry the project's `projectName`, which is not always
  * the title the project list shows ("… and AI in …" against "… and Artificial
- * Intelligence in …"). A name some record could match is passed on unchanged;
+ * Intelligence in …"). A project's whole title or id gives its `projectName`; a
+ * part of some `projectName`, which records could match, is passed on unchanged;
  * otherwise the project whose title or id contains it supplies its own.
  */
 export function resolveProjectName(projects: Item[], wanted: string): string {
 	const target = normalise(wanted.trim());
-	const holds = (value: unknown) => typeof value === 'string' && normalise(value).includes(target);
-	if (!target || projects.some((project) => holds(project.projectName))) return wanted;
-	const match = projects.find((project) =>
-		[project.title, project.shortTitle, project.id].some(holds)
+	if (!target) return wanted;
+	const named = (matches: (name: string) => boolean) =>
+		projects.find((project) =>
+			[project.title, project.shortTitle, project.id].some(
+				(name) => typeof name === 'string' && matches(normalise(name))
+			)
+		)?.projectName;
+	const partial = projects.some(({ projectName }) =>
+		normalise(String(projectName ?? '')).includes(target)
 	);
-	return typeof match?.projectName === 'string' ? match.projectName : wanted;
+	const name =
+		named((name) => name === target) ??
+		(partial ? undefined : named((name) => name.includes(target)));
+	return typeof name === 'string' ? name : wanted;
 }
 
 export function summariseStructured(

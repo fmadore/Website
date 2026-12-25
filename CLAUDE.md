@@ -522,7 +522,7 @@ Entity-index pages instantiate `new EntityFilterSystem(config)` from `#lib/utils
 
 ### Site search
 
-`/search` is the one page that searches every section. Its index, `/search.json`, is prerendered from the full datasets by `#lib/server/searchIndex.ts` (plain text, one entry per record; a new content type needs a mapper there and a section in `SEARCH_SECTIONS`) and downloaded only when the page opens. Matching, ranking and snippets are pure, in `utils/siteSearch.ts`, over the same query rules as the index pages (`searchText.ts`). The page is `noindex`, absent from the sitemap and has no Markdown twin.
+`/search` is the one page that searches every section. Its index, `/search.json`, is prerendered from the full datasets by `#lib/server/searchIndex.ts` (plain text, one entry per record; a new content type needs a mapper there and a section in `SEARCH_SECTIONS`) and downloaded only when the page opens. Matching, ranking and snippets are pure, in `utils/siteSearch.ts`, over the same query rules as the index pages and the agent tools (`searchText.ts`): a term matches anywhere, except that a two-letter word or an acronym ("AI", "OCR") has to be found whole. The page is `noindex`, absent from the sitemap and has no Markdown twin.
 
 ### Citation/Bibliography
 
