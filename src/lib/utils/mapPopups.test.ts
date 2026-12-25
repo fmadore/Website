@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePopupContentMaxHeight, calculatePopupPan } from './mapPopups';
+import { calculatePopupContentMaxHeight, calculatePopupPan, calculatePopupRoom } from './mapPopups';
 
 const container = { left: 100, right: 500, top: 200, bottom: 500 };
 
@@ -20,6 +20,24 @@ describe('calculatePopupPan', () => {
 		expect(
 			calculatePopupPan(container, { left: 80, right: 260, top: 170, bottom: 400 }, 16)
 		).toEqual([-36, -46]);
+	});
+});
+
+describe('calculatePopupRoom', () => {
+	it('gives the side above the point when it is the roomier one', () => {
+		expect(calculatePopupRoom(422, 242, 20, 16)).toBe(206);
+	});
+
+	it('gives the side below when the point is high in the map', () => {
+		expect(calculatePopupRoom(422, 138, 20, 16)).toBe(248);
+	});
+
+	it('rounds down, so the card never stands a fraction past the edge', () => {
+		expect(calculatePopupRoom(422, 241.6, 20, 16)).toBe(205);
+	});
+
+	it('never asks for less than nothing', () => {
+		expect(calculatePopupRoom(40, 20, 12, 16)).toBe(0);
 	});
 });
 

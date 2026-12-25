@@ -111,6 +111,44 @@ test('the timeline keeps its key and its record card on a phone screen', async (
 	expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test('a map popup stays on its map, with its cross in reach, on a phone screen', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Covered by the mobile Chromium project');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+	);
+	await page.goto('/conference-activity/visualisations');
+	await ready(page);
+	const section = page.locator('#venue-locations');
+	await section.scrollIntoViewIfNeeded();
+	const popup = section.locator('.maplibregl-popup');
+	// The longest list, and the southernmost point, which leaves least room under it.
+	for (const country of ['Germany', 'South Africa']) {
+		const marker = section.locator(`.location-marker[aria-label^="${country}:"]`);
+		await expect(marker).toBeVisible({ timeout: 15_000 });
+		await marker.press('Enter');
+		await expect(popup).toBeVisible();
+		await expect
+			.poll(async () => {
+				const map = (await section.locator('.maplibregl-map').boundingBox())!;
+				const card = (await popup.boundingBox())!;
+				return (
+					card.x >= map.x &&
+					card.y >= map.y &&
+					card.x + card.width <= map.x + map.width &&
+					card.y + card.height <= map.y + map.height
+				);
+			})
+			.toBe(true);
+		// Playwright presses the cross only where no map button lies over it.
+		await popup.getByRole('button', { name: 'Close popup' }).tap({ timeout: 5000 });
+		await expect(popup).toHaveCount(0);
+	}
+});
+
 test('the year tables open on the recent years on a phone screen', async ({ page, isMobile }) => {
 	test.skip(!isMobile, 'Covered by the mobile Chromium project');
 	await page.goto('/publications/visualisations');

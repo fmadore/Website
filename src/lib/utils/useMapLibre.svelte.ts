@@ -95,6 +95,12 @@ export interface UseMapLibreOptions {
 	getMapOptions: () => Omit<MapOptions, 'container' | 'style'>;
 	/** Reactive theme getter; drives the light/dark basemap style swap. */
 	isDark: () => boolean;
+	/**
+	 * Zoom and full screen only, for a plate too small to carry all five buttons
+	 * at the touch floor. Such a map keeps north up, having no compass to turn it
+	 * back. Read once at init.
+	 */
+	compact?: boolean;
 	/** Called once right after construction (extra controls, event handlers). */
 	onInit?: (map: MapLibreMap, gl: MapLibreModule) => void;
 	/**
@@ -133,6 +139,7 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 		getContainer,
 		getMapOptions,
 		isDark,
+		compact = false,
 		onInit,
 		onStyleReady,
 		watchData,
@@ -216,10 +223,16 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 					MAP_STYLE_TIMEOUT_MS
 				);
 
-				mapInstance.addControl(new gl.NavigationControl(), 'top-right');
-				// Default to the mercator (flat) projection; the GlobeControl button
-				// lets visitors switch to globe if they want.
-				mapInstance.addControl(new gl.GlobeControl(), 'top-right');
+				mapInstance.addControl(new gl.NavigationControl({ showCompass: !compact }), 'top-right');
+				if (compact) {
+					mapInstance.dragRotate.disable();
+					mapInstance.touchZoomRotate.disableRotation();
+					mapInstance.keyboard.disableRotation();
+				} else {
+					// Default to the mercator (flat) projection; the GlobeControl button
+					// lets visitors switch to globe if they want.
+					mapInstance.addControl(new gl.GlobeControl(), 'top-right');
+				}
 				mapInstance.addControl(new gl.FullscreenControl(), 'top-right');
 
 				untrack(() => onInit?.(mapInstance, gl));

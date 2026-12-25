@@ -216,9 +216,10 @@ test('the credits of a talk’s map say they open in a new tab', async ({ page }
 	await ready(page);
 	const map = page.locator('.comm-map');
 	await map.scrollIntoViewIfNeeded();
-	await expect(map.getByRole('link', { name: 'Example Basemap (opens in new tab)' })).toBeVisible({
-		timeout: 15_000
-	});
+	const credits = map.getByRole('link', { name: 'Example Basemap (opens in new tab)' });
+	await expect(credits).toBeVisible({ timeout: 15_000 });
+	// The map is as tall as its plate, which would otherwise cut off its foot.
+	await expect(credits).toBeInViewport({ ratio: 1 });
 });
 
 test('a country’s map popup opens every talk it counts', async ({ page }) => {

@@ -559,6 +559,9 @@ shown as markers while preserving the reader's country-shading preference.
 		display: flex;
 		flex-direction: column;
 		position: relative;
+		/* One stack for the map, its buttons and the mode panel, so an open popup
+		 * lies over all of them. */
+		isolation: isolate;
 	}
 
 	.map-container {
@@ -568,8 +571,6 @@ shown as markers while preserving the reader's country-shading preference.
 		position: relative;
 		border-radius: 0;
 		overflow: hidden;
-		z-index: 1;
-		isolation: isolate;
 	}
 
 	.map-mode-panel {
@@ -713,8 +714,10 @@ shown as markers while preserving the reader's country-shading preference.
 			stroke var(--duration-fast) var(--ease-out);
 	}
 
-	:global(.location-marker:hover) {
-		z-index: var(--z-dropdown) !important;
+	/* Over its neighbours, under the map's buttons and an open popup. */
+	:global(.location-marker:hover),
+	:global(.location-marker:focus-visible) {
+		z-index: 1;
 	}
 
 	:global(.location-marker:hover circle),
@@ -723,30 +726,25 @@ shown as markers while preserving the reader's country-shading preference.
 		stroke: var(--color-primary);
 	}
 
-	/* The popup's card and tip are the shared `map-chrome.css`. */
+	/* The popup's card, tip and cross are the shared `map-chrome.css`. */
 	:global(.location-map-popup .maplibregl-popup-content) {
 		padding: var(--space-sm) var(--space-md);
-	}
-
-	:global(.location-map-popup .maplibregl-popup-close-button) {
-		color: var(--color-text-muted);
-		font-size: var(--font-size-lg);
-		padding: var(--space-1) var(--space-2);
-		right: 2px;
-		top: 2px;
-	}
-
-	:global(.location-map-popup .maplibregl-popup-close-button:hover) {
-		color: var(--color-text);
-		background-color: transparent;
 	}
 
 	/* MapLibre sets Helvetica on the whole map; the popup is the page's own
 	   voices: Archivo head, Newsreader text, mono counts. */
 	:global(.location-popup) {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-sm);
 		color: var(--color-text);
+	}
+
+	:global(.location-popup > strong),
+	:global(.location-popup > .item-count) {
+		padding-inline-end: calc(var(--popup-cross) - var(--space-md));
 	}
 
 	:global(.location-popup strong) {
@@ -768,24 +766,17 @@ shown as markers while preserving the reader's country-shading preference.
 	:global(.location-popup .item-list) {
 		list-style: none;
 		padding: 0;
-		margin: var(--space-xs) 0 0 0;
-		max-height: 200px;
+		margin: 0;
+		min-height: 0;
+		max-height: 15rem;
 		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-md);
-	}
-
-	/* A rule between entries, so it takes the rule pair rather than the box-edge
-	 * pair it was drawn in (as a raw 1px, at that). */
-	:global(.location-popup .item-list li) {
-		padding: var(--space-2xs) 0;
-		border-bottom: var(--rule-hairline) solid var(--color-hairline);
+		overscroll-behavior: contain;
 		font-size: var(--font-size-xs);
 	}
 
-	:global(.location-popup .item-list li:last-child) {
-		border-bottom: none;
+	:global(.location-popup .item-list > li) {
+		padding: var(--space-2) 0;
+		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
 	:global(.location-popup .item-link) {
@@ -806,12 +797,26 @@ shown as markers while preserving the reader's country-shading preference.
 	:global(.location-popup .item-title) {
 		display: block;
 		color: inherit;
+		text-wrap: pretty;
 	}
 
 	:global(.location-popup .item-subtitle) {
-		color: var(--color-text-muted);
+		color: var(--color-text-light);
 		font-style: italic;
-		font-size: var(--font-size-xs);
+	}
+
+	/* A publisher or venue and its count, as the facets set theirs. */
+	:global(.location-popup .item-group) {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--space-3);
+	}
+
+	:global(.location-popup .item-group-count) {
+		color: var(--color-text-light);
+		font-family: var(--font-family-mono);
+		font-variant-numeric: tabular-nums;
 	}
 
 	:global(.location-popup .collaborator-name) {
@@ -827,23 +832,15 @@ shown as markers while preserving the reader's country-shading preference.
 		color: var(--color-text);
 	}
 
-	:global(.location-popup .subtitle-group) {
-		margin-bottom: var(--space-xs);
-	}
-
 	:global(.location-popup .item-sublist) {
 		list-style: none;
 		padding-left: var(--space-sm);
-		margin: var(--space-2xs) 0 0 0;
+		margin: var(--space-1) 0 0;
 	}
 
 	:global(.location-popup .item-sublist li) {
-		border-bottom: none;
-		padding: var(--space-2xs) 0;
-	}
-
-	:global(.location-popup .item-sublist .item-link) {
-		font-size: var(--font-size-xs);
+		margin: 0;
+		padding: var(--space-1) 0;
 	}
 
 	:global(.location-popup .more-items > summary) {
@@ -867,6 +864,19 @@ shown as markers while preserving the reader's country-shading preference.
 	:global(.location-popup .more-items > .item-sublist) {
 		padding-left: 0;
 		margin-top: 0;
+	}
+
+	@media (--touch) {
+		:global(.location-popup .item-link) {
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			min-height: var(--space-11);
+		}
+
+		:global(.location-popup .more-items > summary) {
+			padding-block: var(--space-3);
+		}
 	}
 
 	@media (--sm-down) {

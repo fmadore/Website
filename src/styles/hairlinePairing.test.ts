@@ -117,8 +117,6 @@ describe('the hairline pairing', () => {
 			'lib/components/communications/SlideDeckEmbed.svelte — border-top: var(--border-width-thin) solid var(--color-border);',
 			// The preview card's image tile.
 			'lib/components/reference/ReferencePreviewCard.svelte — border-bottom: var(--border-width-thin) solid var(--color-border);',
-			// The map's own control surface.
-			'lib/components/visualisations/MapVisualization.svelte — border-bottom: var(--border-width-thin) solid var(--color-border);',
 			// A segmented control, MapLibre's own zoom cluster. The division between
 			// two segments is the enclosing box's edge continued inward, and meets
 			// it, so it is drawn in the same ink rather than dropping to the rule

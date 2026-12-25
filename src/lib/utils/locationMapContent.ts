@@ -1,4 +1,5 @@
 import { COUNTRY_COORDINATES, type LocationDatum, type LocationMapItem } from '#lib/data/geo.ts';
+import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
 type Coordinates = { lat: number; lng: number };
 
@@ -40,11 +41,9 @@ export function locationItemHref(item: LocationMapItem, base: string, basePath: 
 		: `${base}${basePath}/${encodeURIComponent(item.id)}`;
 }
 
-/** A title cut to `length` characters; the link's `title` holds the whole one. */
-const cutTitle = (title: string, length: number): string =>
-	title.length > length
-		? `${escapeMapText(title.substring(0, length))}&hellip;`
-		: escapeMapText(title);
+/** A string from the data as a popup prints it: typeset, then escaped. */
+export const popupText = (text: string): string =>
+	escapeMapText(typesetQuotes(text).replaceAll(' ·', '\u00a0·'));
 
 /** Titles printed per publisher or venue before the rest fold behind "+N more". */
 const GROUP_HEAD = 3;
@@ -67,9 +66,9 @@ export function countryPopupContent(
 		list = datum.items
 			.map(
 				(item) => `<li>
-				<a href="${href(item)}" class="item-link" title="${escapeMapText(item.title)}">
-					<span class="item-title">${cutTitle(item.title, 50)}</span>
-					${item.subtitle ? `<span class="item-subtitle">${escapeMapText(item.subtitle)}</span>` : ''}
+				<a href="${href(item)}" class="item-link">
+					<span class="item-title">${popupText(item.title)}</span>
+					${item.subtitle ? `<span class="item-subtitle">${popupText(item.subtitle)}</span>` : ''}
 				</a>
 			</li>`
 			)
@@ -81,7 +80,7 @@ export function countryPopupContent(
 			groups.set(key, [...(groups.get(key) ?? []), item]);
 		}
 		const row = (item: LocationMapItem) =>
-			`<li><a href="${href(item)}" class="item-link" title="${escapeMapText(item.title)}">${cutTitle(item.title, 40)}</a></li>`;
+			`<li><a href="${href(item)}" class="item-link"><span class="item-title">${popupText(item.title)}</span></a></li>`;
 		list = [...groups]
 			.sort(([, a], [, b]) => b.length - a.length)
 			.map(([subtitle, items]) => {
@@ -90,7 +89,7 @@ export function countryPopupContent(
 					? `<li><details class="more-items"><summary>+${rest.length} more</summary><ul class="item-sublist">${rest.map(row).join('')}</ul></details></li>`
 					: '';
 				return `<li class="subtitle-group">
-					<span class="item-subtitle">${escapeMapText(subtitle)}</span>: ${items.length}
+					<span class="item-group"><span class="item-subtitle">${popupText(subtitle)}</span> <span class="item-group-count">${items.length}</span></span>
 					<ul class="item-sublist">${items.slice(0, GROUP_HEAD).map(row).join('')}${more}</ul>
 				</li>`;
 			})
@@ -98,7 +97,7 @@ export function countryPopupContent(
 	}
 
 	return `<div class="location-popup">
-		<strong>${escapeMapText(datum.country)}</strong>
+		<strong>${popupText(datum.country)}</strong>
 		<div class="item-count">${countLabel}</div>
 		<ul class="item-list">${list}</ul>
 	</div>`;
@@ -117,11 +116,11 @@ export function collaboratorPopupContent(
 			const items = person.items
 				.map(
 					(item) =>
-						`<li><a class="item-link" href="${escapeMapText(locationItemHref(item, base, basePath))}">${escapeMapText(item.title)}</a></li>`
+						`<li><a class="item-link" href="${escapeMapText(locationItemHref(item, base, basePath))}"><span class="item-title">${popupText(item.title)}</span></a></li>`
 				)
 				.join('');
 			return `<li>
-				<span class="collaborator-name">${escapeMapText(person.name)}</span>
+				<span class="collaborator-name">${popupText(person.name)}</span>
 				${person.confidence === 'uncertain' ? '<span class="affiliation-uncertain">Uncertain affiliation</span>' : ''}
 				<ul class="item-sublist">${items}</ul>
 			</li>`;
@@ -129,8 +128,8 @@ export function collaboratorPopupContent(
 		.join('');
 
 	return `<div class="location-popup">
-		<strong>${escapeMapText(datum.label ?? datum.country)}</strong>
-		<div class="item-count">${countLabel} · ${escapeMapText(datum.country)}</div>
+		<strong>${popupText(datum.label ?? datum.country)}</strong>
+		<div class="item-count">${popupText(`${countLabel} · ${datum.country}`)}</div>
 		<ul class="item-list">${people}</ul>
 	</div>`;
 }
