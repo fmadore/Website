@@ -15,8 +15,8 @@ What is here and why. The conventions themselves live in the root files
   registries, and how an affiliation is recorded.
 - [`wikidata-publications.md`](wikidata-publications.md) — the workflow that
   reconciles publication records with Wikidata and writes QIDs back.
-- [`audits/2026-11-audit.md`](audits/2026-11-audit.md) — the open review; its
-  Status section says what has closed.
+- [`audits/2026-11-audit.md`](audits/2026-11-audit.md) — the November review; its Status section says
+  what has shipped since and the one refactor still open.
 - [`audits/2026-12-audit.md`](audits/2026-12-audit.md) — the December review:
   what changed since November, and where the open issues stand. Its Status
   section says what has closed.

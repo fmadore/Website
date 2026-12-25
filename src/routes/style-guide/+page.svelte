@@ -24,6 +24,7 @@
 	import { allCommunicationSummaries as allCommunications } from '#lib/data/communications/summaries.ts';
 	import { activitySummariesByDate as activitiesByDate } from '#lib/data/activities/summaries.ts';
 	import { tallyBy } from '#lib/utils/vizAggregation.ts';
+	import { BUILT_AT } from '#lib/utils/buildDate.ts';
 	/* The index pages' search field is documented in § 5, so the guide loads the
 	 * stylesheet that owns it rather than restating its declarations locally —
 	 * a restatement is exactly the drift this page exists to prevent. */
@@ -657,6 +658,9 @@
 		.sort((a, b) => a - b);
 	const firstYear = pubYears[0] ?? 0;
 	const lastYear = pubYears[pubYears.length - 1] ?? 0;
+	/* What pine marks below: the running year, or the latest before it with a
+	 * work, as on the indexes. The last year may hold forthcoming work alone. */
+	const currentYear = pubYears.findLast((year) => year <= BUILT_AT.getUTCFullYear()) ?? lastYear;
 	const yearRange =
 		pubYears.length > 0
 			? Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i)
@@ -664,7 +668,7 @@
 	const yearCounts = yearRange.map((year) => publicationsByYear[year]?.length ?? 0);
 	const maxYearCount = Math.max(...yearCounts);
 
-	/* Newest-first tallies for the year-meter demo in § 6 — the same publication
+	/* Newest-first tallies for the year-meter demo in the data section — the same publication
 	 * data the bar strip above it draws, read as a ledger instead of a strip. */
 	const meterYears = [...pubYears]
 		.reverse()
@@ -691,12 +695,12 @@
 				}));
 	})();
 
-	/* Spans rather than points, for the period-strip demo in § 6: the run of
+	/* Spans rather than points, for the period-strip demo in the data section: the run of
 	 * years each publication type covers, drawn over the same axis the bar strip
 	 * above it uses. Real data, and the shape the idiom is for — a strip of
 	 * Gantt bars answers "over which years" where the bar strip answers "how
-	 * many". A type whose newest work is the corpus's newest year is still
-	 * running, so it takes pine, which is what the accent means everywhere. */
+	 * many". A type that reaches the running year is still running, so it takes
+	 * pine, which is what the accent means everywhere. */
 	const typePeriods = (() => {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- build-time tally, not reactive state
 		const spans = new Map<string, { start: number; end: number }>();
@@ -715,7 +719,7 @@
 			.sort((a, b) => a[1].start - b[1].start || a[1].end - b[1].end)
 			.map(([label, span]) => ({
 				label,
-				current: span.end === lastYear,
+				current: span.end >= currentYear,
 				left: ((span.start - firstYear) / axis) * 100,
 				// A type with a single year is a point on the axis; the floor keeps
 				// it visible without overstating the span.
@@ -1249,9 +1253,9 @@
 			<em>opt-in by container</em>: the selector names
 			<span class="data-voice">.prose</span>, <span class="data-voice">.content-body</span>,
 			<span class="data-voice">.page-intro</span>, <span class="data-voice">.record-prose</span>,
-			<span class="data-voice">.project-prose</span>, <span class="data-voice">.abstract</span>,
+			<span class="data-voice">.project-prose</span>,
 			<span class="data-voice">.apparatus-text</span>,
-			<span class="data-voice">.audio-description</span> and
+			<span class="data-voice">.section-note</span> and
 			<span class="data-voice">.embed-desc</span>, and nothing else. Anything outside them (chips,
 			bibliography titles, plate links, breadcrumbs, ledger rows whose whole row is the anchor) owns
 			its own links, and a component that writes
@@ -2105,10 +2109,11 @@
 		</figure>
 		<p class="guide-caption">
 			No validation state is drawn here, and that is the honest reading: the site carries no form at
-			all, so there is no success colour.
-			<span class="data-voice">--color-danger</span>, swatched in § 1, is spent on status instead
-			(an offline banner, a media error), and
-			<span class="data-voice">.btn-danger</span> has no consumer.
+			all, so there is no success colour, and
+			<span class="data-voice">--color-danger</span>, swatched in § 1, is held for the day there is
+			one: <span class="data-voice">.btn-danger</span> has no consumer. A lost connection prints an
+			ink strip and a recording that fails a <span class="data-voice">.state-note</span>, neither of
+			them red.
 		</p>
 
 		{@render subhead('controls-pagination')}
@@ -2364,7 +2369,7 @@
 		{@render sectionHead(sec('data'))}
 		<p class="guide-note">
 			The only decoration permitted is real data made visible. These bars are the actual
-			publications-per-year distribution, {firstYear}–{lastYear}; the newest year carries the
+			publications-per-year distribution, {firstYear}–{lastYear}; the running year carries the
 			accent. If a flourish doesn't encode something true, it goes.
 		</p>
 
@@ -2373,7 +2378,7 @@
 				<div class="year-bars">
 					{#each yearRange as year, i (year)}
 						<div
-							class={['year-bar', { 'year-bar--current': year === lastYear }]}
+							class={['year-bar', { 'year-bar--current': year === currentYear }]}
 							style="height: {maxYearCount > 0
 								? Math.max(
 										((yearCounts[i] ?? 0) / maxYearCount) * 100,
@@ -2446,7 +2451,7 @@
 			The same distribution read as a ledger rather than a strip: a mono year, an
 			<span class="data-voice">.hbar</span> proportion bar, a tabular count. The bar is one of the
 			system's three sanctioned gradients: a hard stop whose position <em>is</em> the value, set
-			with <code>style="--pct: 62%"</code>, so it encodes rather than decorates. The newest row
+			with <code>style="--pct: 62%"</code>, so it encodes rather than decorates. The running year
 			takes pine on both key and bar, which is the accent's own definition. Use it wherever a list
 			of years would otherwise be a row of buttons that says only which years exist.
 		</p>
@@ -2454,11 +2459,13 @@
 			{#each meterYears as row (row.year)}
 				<li>
 					<div class="year-meter-row">
-						<span class={['year-meter-key', { 'year-meter-key--current': row.year === lastYear }]}>
+						<span
+							class={['year-meter-key', { 'year-meter-key--current': row.year === currentYear }]}
+						>
 							{row.year}
 						</span>
 						<span
-							class={['hbar', { 'hbar--current': row.year === lastYear }]}
+							class={['hbar', { 'hbar--current': row.year === currentYear }]}
 							style="--pct: {row.pct}%"
 							aria-hidden="true"
 						></span>
@@ -2547,8 +2554,8 @@
 			<span class="data-voice">--color-danger</span> is reserved for form validation, and a fetch
 			that failed is not the reader's mistake. The renderer's own message goes to the console. There
 			is no spinner and no shimmer anywhere in the system: the charts and maps load 400px before
-			they scroll into view (<span class="data-voice">use:inView</span>), so on an ordinary scroll
-			the pending note is never read at all.
+			they scroll into view (the <span class="data-voice">inView</span> attachment), so on an ordinary
+			scroll the pending note is never read at all.
 		</p>
 		<div class="state-demo">
 			<div class="viz-empty">
@@ -2621,9 +2628,9 @@
 
 		{@render subhead('plates-missing')}
 		<p class="guide-note">
-			When the bytes never arrive, <span class="data-voice">use:plateFallback</span> gives the
-			enclosing figure <span class="data-voice">.plate--missing</span>: the box stays, the image and
-			its numbered caption go, and a centred
+			When the bytes never arrive, the <span class="data-voice">plateFallback</span> attachment
+			gives the enclosing figure <span class="data-voice">.plate--missing</span>: the box stays, the
+			image and its numbered caption go, and a centred
 			<span class="data-voice">.plate--missing-note</span> states the fact in the data voice. A caption
 			describes a plate, and a broken-image glyph sitting under “Fig. 1. …” numbers a figure that is not
 			there.

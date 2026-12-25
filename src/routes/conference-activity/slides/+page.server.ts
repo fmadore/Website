@@ -23,7 +23,7 @@ function dateKey(isoDate: string, fallback: string) {
  * A deck whose poster has never been mirrored simply has no plate. That is a
  * known absence at build time, not a load failure, so it draws nothing rather
  * than an empty `.plate--missing` box — which is reserved for bytes that were
- * promised and never arrived, and is what `use:plateFallback` still puts up if
+ * promised and never arrived, and is what `plateFallback` still puts up if
  * a mirrored poster 404s at runtime.
  */
 export const load: PageServerLoad = () => ({

@@ -2,7 +2,7 @@
 LocationMapPlate — the map plate of a visualisation page's locations section.
 
 Draws the map once its chunk has arrived, imported only when the plate comes
-within the shared 400px of the viewport (`use:inView`): MapLibre is nearly a
+within the shared 400px of the viewport (`inView`): MapLibre is nearly a
 megabyte of JavaScript and a stack of vector tiles, for a plate a dozen
 viewports down at phone width. Until then, and if the chunk never arrives,
 the plate holds a `.state-note` in the box the section reserved, so the

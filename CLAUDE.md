@@ -29,7 +29,8 @@ npm run compare:visual # Screenshots of twelve pages, this build against origin/
 Checks that read the **build output** (run `npm run build` first):
 
 ```bash
-npm run check:build     # bundle budget + prerender coverage + structured data (all run in CI)
+npm run check:build     # image variants, bundle budget, prerender coverage, structured
+                        # data and document budgets (all run in CI)
 npm run check:bundle    # heavy libs stay dynamically imported; entry/route size budgets;
                         # no dataset in the app shell (entry + root layout); no route
                         # downloads a site module it never imports
@@ -332,7 +333,7 @@ Components in `src/lib/components/` follow atomic design:
 ### State Management
 
 - **Global state**: `globalState.svelte.ts` - module-level `$state()` with getter/setter pattern
-- **Filter state**: `entityFilterSystem.svelte.ts` - a runed `EntityFilterSystem` class per entity-index page (deep `$state` `activeFilters`, `$derived` `filteredItems`/`counts`), with URL sync via the `urlFilterSync` action. Pure logic (predicates, facet counts, active-filter count, toggle/range helpers, and the index pages' search matcher and year strip) lives in `entityFilterCore.ts` for testability.
+- **Filter state**: `entityFilterSystem.svelte.ts` - a runed `EntityFilterSystem` class per entity-index page (deep `$state` `activeFilters`, `$derived` `filteredItems`/`counts`), with URL sync via the `urlFilterSync` attachment. Pure logic (predicates, facet counts, active-filter count, toggle/range helpers, and the index pages' search matcher and year strip) lives in `entityFilterCore.ts` for testability.
 
 ### Routing Pattern
 

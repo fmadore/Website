@@ -21,7 +21,7 @@ src/
 The `src/app.css` file imports the global stylesheet in a fixed order so tokens are available before anything depends on them:
 
 - **Import order**: Base → Layout → Components → Utilities (mirrors the block comments inside `app.css`).
-- **Route-scoped CSS**: `components/activity-list.css` and `components/bibliography.css` are **not** imported globally — they are imported by the components that own them, so they code-split per route and keep the render-blocking global stylesheet small.
+- **Route-scoped CSS**: only `buttons.css`, `navigation-utilities.css` and `ink-signal.css` are global. Every other sheet in `components/` is imported by the routes and components that use it, so it code-splits per route and keeps the render-blocking global stylesheet small.
 - **Adding new modules**: Place new files under the appropriate directory, then add a matching `@import` in the same section of `app.css` (or import from the owning component if the styles are route-specific).
 - **Component overrides**: Prefer Svelte component-scoped styles for one-off tweaks; reach for global imports only when multiple pages need the change.
 
@@ -128,9 +128,8 @@ Midnight is **the microfilm negative** — the same printed page photographed as
 - **Links**: Ink text with a **static pine underline** in prose contexts (`text-decoration-color: var(--color-accent)`, 1px, offset 3px). Hover warms the text to pine and thickens the rule to 2px — nothing grows or sweeps. Outside prose, `.link-animated` gives a quiet hover-to-accent response without the underline
 - **Blockquotes**: Editorial indent — left margin, italic serif, softer colour. No background, no border stripe
 - **Emphasis**: `em`/`i`/`cite` are genuine Newsreader italics; inside h1–h3 they stay upright in the display face to avoid a voice collision
-- **Academic elements**: `.citation`, `.abstract` (a serif-italic standfirst, no box), `.keywords`
 - **Prose class**: `.prose` for long-form content (reading measure, relaxed leading, heading rhythm)
-- **Utilities**: Font family/size/weight, alignment, leading, transforms, truncation
+- **`.no-underline`**: the opt-out from the prose underline, for an apparatus link inside prose. There are no other type utilities
 - **Selection**: Translucent pine `::selection`
 - **Print optimizations** for CV and publication pages
 
@@ -146,15 +145,14 @@ PostCSS Custom Media definitions for responsive and capability-based queries:
 
 ### Reset (`base/reset.css`)
 
-Provides consistent styling across browsers: border-box sizing, margin/padding normalization, core body defaults, image normalization, form element improvements, and reduced-motion support.
+Provides consistent styling across browsers: border-box sizing, margin/padding normalization, core body defaults, image normalization and form elements that inherit the page's type.
 
 ## Layout Components
 
 ### Container (`layout/container.css`)
 
 - `.container`: Responsive container with max-widths at breakpoints (640px, 768px, 1024px, 1280px)
-- `.container-fluid`: Full-width container
-- `.section-sm`, `.section-lg`: Section padding variations (note: the bare `.section` class is owned by `ink-signal.css` as the ruled-section idiom)
+- `.section`: the block padding of a section; its rule and head are the idiom in `ink-signal.css`
 
 ## UI Components
 
@@ -191,7 +189,7 @@ The vocabulary of the design system, in one place. Every class belongs to exactl
 > inline), and the `NetworkMatrix` density-scale legend (a genuinely continuous
 > ramp). A gradient that encodes nothing remains banned.
 
-- **Pagination**: `.pager` / `.pager-item` (mono, square, ink fill on the current page)
+- **Pagination** is not an idiom sheet: `Pagination.svelte` owns it (mono, square, ink fill on the current page)
 
 ### Buttons (`components/buttons.css`)
 
@@ -224,7 +222,7 @@ The `/activities` page as a dated press column: mono log eyebrow over an Archivo
 
 ### Navigation Utilities (`components/navigation-utilities.css`)
 
-Shared utilities used across navigation components: `.sr-only`, focus-visible styles, reduced-motion and high-contrast support. Navigation itself (Header, DesktopNav, NavLink, DropdownMenu, MobileMenu, ThemeToggle, etc.) is styled with component-scoped CSS in the Svelte files.
+Shared utilities used across the site: `.sr-only`, the one focus ring and its high-contrast weight. Navigation itself (Header, DesktopNav, NavLink, DropdownMenu, MobileMenu, ThemeToggle, etc.) is styled with component-scoped CSS in the Svelte files.
 
 ### Motion
 
@@ -232,11 +230,11 @@ Page navigation uses one short Svelte opacity transition in the root layout. Com
 
 ## Page-Specific Styles
 
-There is intentionally no `styles/pages/` directory. Page-level design lives alongside its Svelte component so styles ship only where they are used. Shared presentation is centralized in the route-scoped modules above (`bibliography.css`, `activity-list.css`). The `ContentBody` and `PageHeader` components (`src/lib/components/common/`) centralize common content-area and page-header styling with component-scoped CSS.
+There is intentionally no `styles/pages/` directory. Page-level design lives alongside its Svelte component so styles ship only where they are used. Shared presentation is centralized in the route-scoped modules above. The `ContentBody` and `PageHeader` components (`src/lib/components/common/`) centralize common content-area and page-header styling with component-scoped CSS.
 
 ## Utilities
 
-The utility sheets are intentionally lean: each class exists because markup actually uses it. Add new utilities only alongside real usage, and delete them when the last usage goes. `src/styles/utilityClasses.test.ts` enforces both halves: a utility with no consumer fails, and so does a utility-shaped class in markup (`mt-1`, `text-sm`, `sm:flex-row`, …) that no stylesheet defines.
+The utility sheets are intentionally lean: each class exists because markup actually uses it. Add new utilities only alongside real usage, and delete them when the last usage goes. `src/styles/utilityClasses.test.ts` enforces both halves: a class of any sheet here with no consumer fails, and so does a utility-shaped class in markup (`mt-1`, `text-sm`, `sm:flex-row`, …) that no stylesheet defines.
 
 The utilities are not a design vocabulary. Records are set in the idioms (`.ledger`, `.section`, `.chip`, `.plate`, `.mono-action`), and a page's own text roles belong to that page: the CV's are `.cv-title`, `.cv-detail` and `.cv-note`, defined beside its other `#cv-content` rules in `routes/cv/+page.svelte`.
 
@@ -255,8 +253,7 @@ There is no z-index utility sheet; layer with the `--z-*` tokens (`--z-dropdown`
 ## Class Naming Convention
 
 - **Component**: `.component-name`; **element**: `.component-name-element`; **modifier**: `.component-name--modifier`
-- **Utility**: `.utility-value` (e.g., `.text-center`, `.p-8`)
-- **Responsive**: `.breakpoint:utility-value` (e.g., `.md:text-lg`)
+- **Utility**: `.utility-value` (e.g., `.p-8`). There are no breakpoint-prefixed variants: a component's own media query does that job
 
 ## Responsive Approach
 
@@ -284,7 +281,6 @@ Defined in `src/styles/base/media.css`: `--sm` 640px, `--md` 768px, `--lg` 1024p
 
 - **Base styles**: Designed for mobile first (no media query)
 - **Progressive enhancement**: `@media (--breakpoint)` for larger screens
-- **Utility responsiveness**: Some utilities have breakpoint-prefixed variants (e.g., `.sm:flex-row`); only variants with real usage are kept
 
 ## Best Practices
 
@@ -300,9 +296,8 @@ Defined in `src/styles/base/media.css`: `--sm` 640px, `--md` 768px, `--lg` 1024p
 
 ## Performance Considerations
 
-- **Modular imports**: The global stylesheet stays small; route-scoped CSS (`activity-list`, `bibliography`, `filters`) code-splits with its components
-- **Utility-first approach**: Reduces CSS bloat through reusable classes
+- **Modular imports**: The global stylesheet stays small; route-scoped CSS code-splits with its components
 - **CSS variables**: Enable theming without duplicate rule sets (dark mode is a token remap)
-- **Animation performance**: Entry animations use `transform`/`opacity` only; scroll effects are native CSS (`animation-timeline: view()`), no JavaScript observers
+- **Animation**: there are no entrance or scroll-driven animations to pay for (see Motion, above)
 - **Print optimization**: Print-specific styles for academic content
 - **Reduced motion support**: Respected globally

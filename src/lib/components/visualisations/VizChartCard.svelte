@@ -12,7 +12,7 @@
 	 * It is also the gate. A visualisation page once mounted seven canvases and
 	 * a map on load, and the reader waited several seconds of main thread for
 	 * plates fourteen viewports below them. The card holds its reserved box
-	 * empty until `use:inView` fires 400px ahead of the viewport, so the map
+	 * empty until `inView` fires 400px ahead of the viewport, so the map
 	 * costs its library only when it is about to be read. The stacked plate
 	 * waits there too: it draws to the box it measures, which the prerender
 	 * does not have, and its figures are already in the data table below it.

@@ -1589,9 +1589,9 @@
  * centred `Image unavailable.` in the data voice, the image dropped and the
  * caption suppressed, since a caption describes a plate and there is none.
  *
- * Applied by `use:plateFallback` (src/lib/actions/plateFallback.ts) on the
- * image's `error`; the action also inserts the note, so the string is real
- * text rather than CSS `content`.
+ * Applied by the `plateFallback` attachment (src/lib/attachments/plateFallback.ts)
+ * on the image's `error`; it also inserts the note, so the string is real text
+ * rather than CSS `content`.
  * =========================================================================== */
 
 .plate--missing {
