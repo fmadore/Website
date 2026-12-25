@@ -16,7 +16,7 @@ export const forWhomForWhatPurposeDhAiAfricanStudies2026: Publication = {
 		{ name: 'Britta Frede', personId: 'britta-frede' },
 		{ name: 'Cassandra Mark-Thiesen', personId: 'cassandra-mark-thiesen' },
 		{ name: 'Duncan Money', personId: 'duncan-money' },
-		{ name: 'Emmanuel Ngue Um', personId: 'emmanuel-ngue-um', familyName: 'Ngue Um' },
+		{ name: 'Emmanuel Ngue Um', personId: 'emmanuel-ngue-um' },
 		{ name: 'Érika Melek Delgado', personId: 'erika-melek-delgado' },
 		{ name: 'Fallou Ngom', personId: 'fallou-ngom' },
 		{ name: 'Fu’ad Lawal', personId: 'fuad-lawal' },

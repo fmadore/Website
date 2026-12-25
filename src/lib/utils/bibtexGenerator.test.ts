@@ -177,11 +177,7 @@ describe('generateBibtex', () => {
 	it('writes a family name of several words last-first, and no other', () => {
 		const bib = generateBibtex(
 			pub({
-				authors: [
-					{ name: 'Emmanuel Ngue Um', familyName: 'Ngue Um' },
-					'Rakiya El Matine',
-					'Frédérick Madore'
-				]
+				authors: [{ name: 'Emmanuel Ngue Um' }, 'Rakiya El Matine', 'Frédérick Madore']
 			})
 		);
 		expect(bib).toContain(

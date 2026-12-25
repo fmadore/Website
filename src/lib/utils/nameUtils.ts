@@ -17,6 +17,20 @@ import {
 const FAMILY_NAME_PARTICLE = /^(?:\p{Ll}[\p{L}'’-]*|El|Al)$/u;
 
 /**
+ * Family names of several words that look like a middle name and a last one.
+ * Each is here because the publishers of its bearer's work file it so. A list
+ * rather than a field on the record: the same people recur, and the editors of
+ * a book are plain text.
+ */
+const COMPOUND_FAMILY_NAMES = [
+	'Audet Gosselin',
+	'Bello Adamou',
+	'Ngue Um',
+	'Pérouse de Montclos',
+	'Thandayan Viswajith'
+];
+
+/**
  * Converts "First Last" to "Last, First" format for citation managers (Zotero).
  * Names already in "Last, First" format are returned as-is, and so is an
  * organisation's, which has no family name to file under.
@@ -159,8 +173,8 @@ export function formatAuthorsWithEtAl(
 
 /**
  * Parses an author name into first/last parts for COinS metadata.
- * Handles both "Last, First" and "First Last" formats. The family name is the
- * one recorded on the contributor, else the last word with its particles.
+ * Handles both "Last, First" and "First Last" formats. The family name is a
+ * listed compound one, else the last word with its particles.
  */
 export function parseAuthorName(contributor: Contributor): { first?: string; last?: string } {
 	const author = getContributorName(contributor).trim();
@@ -168,9 +182,9 @@ export function parseAuthorName(contributor: Contributor): { first?: string; las
 		const [last, first] = author.split(',').map((s) => s.trim());
 		return { first, last };
 	}
-	const recorded = typeof contributor === 'string' ? undefined : contributor.familyName;
-	if (recorded && author.endsWith(` ${recorded}`)) {
-		return { first: author.slice(0, -recorded.length).trim(), last: recorded };
+	const compound = COMPOUND_FAMILY_NAMES.find((family) => author.endsWith(` ${family}`));
+	if (compound) {
+		return { first: author.slice(0, -compound.length).trim(), last: compound };
 	}
 	const parts = author.split(/\s+/);
 	if (parts.length < 2) return { last: author };

@@ -155,8 +155,7 @@ export const communicationSummaries: CommunicationSummary[] = [
 			},
 			{
 				"name": "Emmanuel Ngue Um",
-				"personId": "emmanuel-ngue-um",
-				"familyName": "Ngue Um"
+				"personId": "emmanuel-ngue-um"
 			},
 			{
 				"name": "Menno van Zaanen",

@@ -225,10 +225,15 @@ describe('toLastFirstFormat', () => {
 		expect(toLastFirstFormat('El Hadji')).toBe('Hadji, El');
 	});
 
-	it('uses the family name a contributor records', () => {
-		const contributor = { name: 'Emmanuel Ngue Um', familyName: 'Ngue Um' };
-		expect(toLastFirstFormat(contributor)).toBe('Ngue Um, Emmanuel');
-		expect(parseAuthorName(contributor)).toEqual({ first: 'Emmanuel', last: 'Ngue Um' });
+	it('keeps a compound family name whole, on a contributor or in plain text', () => {
+		expect(toLastFirstFormat({ name: 'Emmanuel Ngue Um' })).toBe('Ngue Um, Emmanuel');
+		expect(toLastFirstFormat('Marc-Antoine Pérouse de Montclos')).toBe(
+			'Pérouse de Montclos, Marc-Antoine'
+		);
+		expect(parseAuthorName('Louis Audet Gosselin')).toEqual({
+			first: 'Louis',
+			last: 'Audet Gosselin'
+		});
 	});
 
 	it('leaves an organisation as it is named', () => {

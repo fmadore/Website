@@ -8,7 +8,7 @@ export const stiasDHAIAfricanStudiesWorkshop2026: Communication = {
 	authors: [
 		'Frédérick Madore',
 		{ name: 'Vincent Hiribarren', personId: 'vincent-hiribarren' },
-		{ name: 'Emmanuel Ngue Um', personId: 'emmanuel-ngue-um', familyName: 'Ngue Um' },
+		{ name: 'Emmanuel Ngue Um', personId: 'emmanuel-ngue-um' },
 		{ name: 'Menno van Zaanen', personId: 'menno-van-zaanen' }
 	],
 	date: '21–24 September 2026',
