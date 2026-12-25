@@ -115,8 +115,6 @@ describe('the hairline pairing', () => {
 			// Deck chrome: the embed frame's own edges.
 			'lib/components/communications/SlideDeckEmbed.svelte — border-bottom: var(--border-width-thin) solid var(--color-border);',
 			'lib/components/communications/SlideDeckEmbed.svelte — border-top: var(--border-width-thin) solid var(--color-border);',
-			// The preview card's image tile.
-			'lib/components/reference/ReferencePreviewCard.svelte — border-bottom: var(--border-width-thin) solid var(--color-border);',
 			// A segmented control, MapLibre's own zoom cluster. The division between
 			// two segments is the enclosing box's edge continued inward, and meets
 			// it, so it is drawn in the same ink rather than dropping to the rule
@@ -159,7 +157,7 @@ describe('the hairline pairing', () => {
 		 * to 12px would collapse the endpaper.
 		 */
 		const sanctioned = [
-			'lib/components/common/Footer.svelte — padding: var(--space-12) 0 var(--space-8) 0;'
+			'lib/components/common/Footer.svelte — padding: var(--space-12) 0 var(--space-16);'
 		];
 
 		const drifted: string[] = [];

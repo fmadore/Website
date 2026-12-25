@@ -294,6 +294,8 @@
 		// The roving tabindex follows the selection, so tabbing back into the
 		// plate returns to the record the card is showing.
 		focusIndex = index;
+		// The card says all the tooltip did, and may scroll its mark away.
+		hideTooltip();
 
 		// Bring the card into view on a phone, once it is drawn: the first record
 		// opened has no card yet. `scrollIntoView({ behavior: 'smooth' })` ignores

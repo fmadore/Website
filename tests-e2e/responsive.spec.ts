@@ -191,6 +191,21 @@ const vizChrome: Record<string, { selector: string; square?: boolean }[]> = {
 	]
 };
 
+for (const [path, links] of [
+	['/no-such-page', 8],
+	['/offline.html', 1]
+] as const) {
+	test(`${path}: the ways out take the 44px touch floor`, async ({ page, isMobile }) => {
+		test.skip(!isMobile, 'Covered by the mobile Chromium project');
+		await page.goto(path);
+		const heights = await page
+			.locator('main a')
+			.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+		expect(heights).toHaveLength(links);
+		expect(Math.min(...heights)).toBeGreaterThanOrEqual(TOUCH_FLOOR);
+	});
+}
+
 for (const [path, controls] of Object.entries(vizChrome)) {
 	test(`${path}: plate chrome takes the 44px touch floor`, async ({ page, isMobile }) => {
 		test.skip(!isMobile, 'Covered by the mobile Chromium project');

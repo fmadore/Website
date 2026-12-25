@@ -465,7 +465,7 @@ Run `npm run format` before committing. CI enforces Prettier + ESLint via `npm r
 
 ### Theme colour
 
-`toggleTheme` (`#lib/stores/themeStore.svelte.ts`) also repaints both `theme-color` metas from the computed `--color-background`. The pre-hydration copy of the same logic is in `src/app.html` (and again in `static/404.html`), where the stylesheet does not exist yet and the two grounds are written as literals; `src/lib/utils/designTokenParity.test.ts` binds those literals to the tokens.
+`toggleTheme` (`#lib/stores/themeStore.svelte.ts`) also repaints both `theme-color` metas from the computed `--color-background`. The pre-hydration copy of the same logic is in `src/app.html` (and again in `static/404.html` and `static/offline.html`), where the stylesheet does not exist yet and the two grounds are written as literals; `src/lib/utils/designTokenParity.test.ts` binds those literals to the tokens.
 
 ### Content Security Policy
 

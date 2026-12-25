@@ -1,3 +1,5 @@
+import { mastheadFoot } from './mastheadFoot.ts';
+
 export const TOOLTIP_EDGE_PADDING = 12;
 
 export interface TooltipBounds {
@@ -7,13 +9,16 @@ export interface TooltipBounds {
 	height: number;
 }
 
+/** The part of the window a tooltip may stand in: what is on screen, less the masthead. */
 export function tooltipViewport(): TooltipBounds {
 	const viewport = window.visualViewport;
+	const start = viewport?.offsetTop ?? 0;
+	const top = Math.max(start, mastheadFoot());
 	return {
 		left: viewport?.offsetLeft ?? 0,
-		top: viewport?.offsetTop ?? 0,
+		top,
 		width: viewport?.width ?? document.documentElement.clientWidth,
-		height: viewport?.height ?? window.innerHeight
+		height: Math.max(0, start + (viewport?.height ?? window.innerHeight) - top)
 	};
 }
 

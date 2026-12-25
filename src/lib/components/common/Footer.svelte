@@ -137,7 +137,10 @@
 	.site-footer {
 		background: var(--color-footer-bg);
 		color: var(--color-footer-text);
-		padding: var(--space-12) 0 var(--space-8) 0;
+		/* The back-to-top button rests in the foot of the window. The last line
+		 * stands clear above it: at --space-10 the button lay on the type credit
+		 * for good on a 1280px screen and on a narrow phone. */
+		padding: var(--space-12) 0 var(--space-16);
 		position: relative;
 		border-top: var(--rule-masthead) solid var(--color-footer-bg);
 		/* Keep footer below sidebar dropdowns (sidebar-column has z-index: 10) */
@@ -408,7 +411,7 @@
 
 	@media (--lg) {
 		.site-footer {
-			padding: var(--space-16) 0 var(--space-10) 0;
+			padding-top: var(--space-16);
 		}
 
 		.footer-container {

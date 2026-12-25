@@ -224,6 +224,7 @@
 				font-size: clamp(1.225rem, 1.164rem + 0.305vw, 1.35rem);
 				color: var(--muted);
 				max-width: 50ch;
+				text-wrap: pretty;
 				margin-bottom: 1.5rem;
 			}
 
@@ -316,8 +317,15 @@
 				color: var(--accent);
 			}
 
-			/* --touch in media.css; this page is served without PostCSS. */
+			/* --touch in media.css; this page is served without PostCSS. The chips
+			   take the shared `.chip` floor and padding. */
 			@media (hover: none), (pointer: coarse) {
+				.links a {
+					align-items: center;
+					min-height: 2.75rem;
+					padding: 0.625rem 0.75rem;
+				}
+
 				.home-link {
 					display: inline-flex;
 					align-items: center;

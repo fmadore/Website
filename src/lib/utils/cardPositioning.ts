@@ -27,15 +27,15 @@ export interface CardPosition {
  *
  * @param referenceElement - The DOM element the card is anchored to
  * @param cardElement - The card DOM element being positioned
- * @param margin - Minimum margin from viewport edges in pixels (default: 16)
- * @param gap - Gap between the reference and the card (default: 12)
+ * @param options.top - Where the usable window starts: below the masthead (default: 0)
+ * @param options.margin - Minimum margin from viewport edges in pixels (default: 16)
+ * @param options.gap - Gap between the reference and the card (default: 12)
  * @returns A CardPosition object with CSS values for positioning
  */
 export function calculateCardPosition(
 	referenceElement: HTMLElement,
 	cardElement: HTMLElement,
-	margin: number = 16,
-	gap: number = 12
+	{ top: topEdge = 0, margin = 16, gap = 12 }: { top?: number; margin?: number; gap?: number } = {}
 ): CardPosition {
 	const refRect = referenceElement.getBoundingClientRect();
 	const cardWidth = cardElement.offsetWidth;
@@ -63,12 +63,12 @@ export function calculateCardPosition(
 	const arrowLeft = `${Math.round(clampedArrow)}px`;
 
 	// ===== VERTICAL POSITIONING =====
-	const spaceAbove = refRect.top;
+	const spaceAbove = refRect.top - topEdge;
 	const spaceBelow = viewportHeight - refRect.bottom;
 
 	// Prefer positioning above, but flip below when there's more room there and
 	// the card wouldn't fit above.
-	const shouldPositionBelow = spaceAbove < cardHeight + margin && spaceBelow > spaceAbove;
+	const shouldPositionBelow = spaceAbove < cardHeight + gap + margin && spaceBelow > spaceAbove;
 
 	let cardTop: string | null = null;
 	let cardBottom: string | null = null;

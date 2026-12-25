@@ -235,4 +235,12 @@
 	.error-home:focus-visible {
 		color: var(--color-accent);
 	}
+
+	@media (--touch) {
+		.error-home {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+	}
 </style>

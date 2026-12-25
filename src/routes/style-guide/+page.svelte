@@ -2828,6 +2828,11 @@
 		margin: 0 0 var(--space-lg);
 	}
 
+	/* The page ends on this one: the interval below it is the page's own. */
+	section:last-of-type > .guide-note:last-child {
+		margin-bottom: 0;
+	}
+
 	.guide-caption {
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-sm);

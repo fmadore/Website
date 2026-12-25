@@ -279,6 +279,7 @@ Defined in `src/styles/base/media.css`: `--sm` 640px, `--md` 768px, `--lg` 1024p
 @media (min-width: var(--some-token)) { ... }
 ```
 
+- **Order**: write a responsive rule after the rule it changes. A media query adds no specificity, so a base rule further down the file cancels it, and nothing warns: `mediaOrder.test.ts` fails on one
 - **Base styles**: Designed for mobile first (no media query)
 - **Progressive enhancement**: `@media (--breakpoint)` for larger screens
 
