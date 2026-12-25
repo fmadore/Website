@@ -13,7 +13,8 @@
  * list of contributors — and a naive reader reports all of them.
  */
 
-import { normDoi, normTitle } from '../lib/work-keys.mjs';
+import { cleanTitle } from '../lib/citation-text.mjs';
+import { normDoi, normTitle, titleKey } from '../lib/work-keys.mjs';
 
 /**
  * A volume's title without its subtitle, normalised.
@@ -25,7 +26,7 @@ import { normDoi, normTitle } from '../lib/work-keys.mjs';
  * and its chapters never meet, and the volume is reported as a citation of its
  * own every month although the chapter that cites is already recorded.
  */
-export const mainTitle = (s) => normTitle((s ?? '').split(/\s*:\s/)[0]);
+export const mainTitle = (s) => titleKey(cleanTitle(s).split(/\s*:\s/)[0]);
 
 /**
  * Titles that name a file or a whole issue rather than a work: OAPEN files a
@@ -66,7 +67,7 @@ export function recordedIndex(citedBy) {
 	const urls = new Set();
 	const volumes = new Set();
 	for (const c of citedBy ?? []) {
-		titles.add(normTitle(c.title));
+		titles.add(titleKey(c.title));
 		if (c.url) urls.add(normUrl(c.url));
 		const doi = normDoi(c.url);
 		if (doi.startsWith('10.')) {
@@ -96,7 +97,7 @@ const normUrl = (s) =>
 /** Whether a citing work is already recorded, directly or (a volume) through a chapter of it. */
 export function isRecorded(work, index) {
 	const doi = normDoi(work.doi);
-	if (index.dois.has(doi) || index.titles.has(normTitle(work.title))) return true;
+	if (index.dois.has(doi) || index.titles.has(titleKey(work.title))) return true;
 	const page = work.primary_location?.landing_page_url;
 	if (page && index.urls.has(normUrl(page))) return true;
 	if (work.type !== 'book') return false;
@@ -155,7 +156,7 @@ export function groupKey(work) {
 	if (container) return `volume:${mainTitle(container)}`;
 	// `||`, not `??`: `normDoi` gives a work with no DOI an empty string, and
 	// keyed on that, every such work citing one publication is one group.
-	return doiStem(work.doi) || work.doi || `title:${normTitle(work.title)}`;
+	return doiStem(work.doi) || work.doi || `title:${titleKey(work.title)}`;
 }
 
 /** Overlap of two reference lists, 0 (disjoint) to 1 (identical). */

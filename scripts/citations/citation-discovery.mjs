@@ -28,7 +28,7 @@
  * Everything here is pure so it can be tested against captured payload shapes
  * rather than against three live APIs that change under you.
  */
-import { normDoi, normTitle } from '../lib/work-keys.mjs';
+import { normDoi, normTitle, titleKey } from '../lib/work-keys.mjs';
 import { cleanTitle, flatten } from '../lib/citation-text.mjs';
 
 /**
@@ -180,7 +180,7 @@ const MIN_CONTAINED_TITLE = 25;
 export function isOwnWork(hit, { variants, localTitles, localIsbns }) {
 	if (matchesAuthor(hit.authors, variants)) return true;
 
-	const title = normTitle(hit.title);
+	const title = titleKey(hit.title);
 	if (localTitles.has(title)) return true;
 
 	// A publisher often files a work under a title that *contains* the one the
@@ -223,7 +223,7 @@ export function selectFreshWorks(hits, { knownDois, knownTitles, acknowledged, o
 		if (own(hit)) continue;
 		if (hit.doi && knownDois.has(hit.doi)) continue;
 
-		const title = normTitle(hit.title);
+		const title = titleKey(hit.title);
 		if (!title || knownTitles.has(title) || seenTitles.has(title)) continue;
 		seenTitles.add(title);
 

@@ -332,6 +332,23 @@ describe('recordedIndex and isRecorded', () => {
 	});
 });
 
+describe('a title filed with publisher markup', () => {
+	const index = recordedIndex([
+		{ title: 'Islam & Politics in Niger' },
+		{ title: 'A chapter', source: 'In Faith & Reform, edited by A. Editor, 1-20. Paris: Karthala' }
+	]);
+
+	it('is recorded under the plain title the site carries', () => {
+		const work = { doi: null, title: '<i>Islam</i> &amp; Politics in Niger', type: 'article' };
+		expect(isRecorded(work, index)).toBe(true);
+	});
+
+	it('is recorded through the volume its chapter names', () => {
+		const work = { doi: null, title: '<b>Faith &amp; Reform</b>: Essays', type: 'book' };
+		expect(isRecorded(work, index)).toBe(true);
+	});
+});
+
 describe('isNonWorkTitle', () => {
 	it('rejects file names and whole issues', () => {
 		expect(isNonWorkTitle('9783110733204.pdf')).toBe(true);

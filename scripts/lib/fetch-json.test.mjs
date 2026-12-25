@@ -31,6 +31,14 @@ describe('fetchJson', () => {
 		expect(fetch).toHaveBeenCalledTimes(3);
 	});
 
+	it('sends the method and body it is given, on a retry too', async () => {
+		const fetch = answers(status(503), Response.json({ ok: true }));
+		const request = { method: 'POST', body: 'query=x' };
+		await fetchJson('https://api.test/', { ...quiet(), ...request });
+		expect(fetch).toHaveBeenCalledTimes(2);
+		for (const [, init] of fetch.mock.calls) expect(init).toMatchObject(request);
+	});
+
 	it('does not retry a request that is simply wrong', async () => {
 		const fetch = answers(status(400));
 		await expect(fetchJson('https://api.test/', quiet())).rejects.toMatchObject({ status: 400 });

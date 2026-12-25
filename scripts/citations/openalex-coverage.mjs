@@ -25,7 +25,7 @@
  *
  * Pure: the network calls stay in `check-citations.mjs`.
  */
-import { normDoi, normTitle } from '../lib/work-keys.mjs';
+import { normDoi, titleKey } from '../lib/work-keys.mjs';
 
 /**
  * Values OR-ed into one filter. OpenAlex caps how many one filter takes; 50
@@ -91,16 +91,16 @@ export function matchPublication(work, publications) {
 		const pinned = publications.find(({ record }) => normWorkId(record.openAlexId) === id);
 		if (pinned) return pinned;
 	}
-	const title = normTitle(work.title);
+	const title = titleKey(work.title);
 	const doi = normDoi(work.doi);
 	if (doi) {
 		const byDoi = publications.filter(({ record }) => localDois(record).has(doi));
 		if (byDoi.length) {
-			return byDoi.find(({ record }) => title && normTitle(record.title) === title) ?? byDoi[0];
+			return byDoi.find(({ record }) => title && titleKey(record.title) === title) ?? byDoi[0];
 		}
 	}
 	if (!title) return null;
-	return publications.find(({ record }) => normTitle(record.title) === title) ?? null;
+	return publications.find(({ record }) => titleKey(record.title) === title) ?? null;
 }
 
 const byCitations = (a, b) => (b.cited_by_count ?? 0) - (a.cited_by_count ?? 0);

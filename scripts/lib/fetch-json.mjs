@@ -26,15 +26,18 @@ export function retryAfterMs(response, fallback) {
 }
 
 /**
- * Fetch a JSON document. An unsuccessful status throws an Error whose message
- * is `<status> <statusText>` and whose `status` is the number; a network error
- * or a timeout throws as `fetch` threw it. `sleep` and `warn` are parameters so
- * a test can run without waiting or printing.
+ * Fetch a JSON document: a GET, unless `method` and `body` say otherwise (a long
+ * SPARQL query is a POST that only reads). An unsuccessful status throws an
+ * Error whose message is `<status> <statusText>` and whose `status` is the
+ * number; a network error or a timeout throws as `fetch` threw it. `sleep` and
+ * `warn` are parameters so a test can run without waiting or printing.
  */
 export async function fetchJson(
 	url,
 	{
+		method,
 		headers,
+		body,
 		timeoutMs = 30_000,
 		label = 'fetch',
 		sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
@@ -42,7 +45,8 @@ export async function fetchJson(
 	} = {}
 ) {
 	for (let attempt = 0; ; attempt++) {
-		const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+		const signal = AbortSignal.timeout(timeoutMs);
+		const response = await fetch(url, { method, headers, body, signal });
 		if (response.ok) return response.json();
 
 		if (!RETRY_STATUSES.has(response.status) || attempt === RETRY_ATTEMPTS - 1) {
