@@ -172,3 +172,32 @@ test('a country’s map popup opens every talk it counts', async ({ page }) => {
 	for (const link of await links.all()) await expect(link).toBeVisible();
 	await expect(popup).toContainText(`${count} talks`);
 });
+
+test('map markers and popups keep the site’s type and ground', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+	);
+	await page.goto('/conference-activity/visualisations');
+	await ready(page);
+	const section = page.locator('#venue-locations');
+	await section.scrollIntoViewIfNeeded();
+	const marker = section.locator('.location-marker[aria-label^="Germany:"]');
+	await expect(marker).toBeVisible();
+	await expect(marker.locator('text')).toHaveCSS('font-family', /^"?Spline Sans Mono/);
+
+	await marker.press('Enter');
+	const popup = section.locator('.maplibregl-popup');
+	await expect(popup).toBeVisible();
+	// MapLibre picks the side as it opens; every side must match the card.
+	const tips = await popup.evaluate((el) => {
+		const card = getComputedStyle(el.querySelector('.maplibregl-popup-content')!).backgroundColor;
+		const tip = el.querySelector('.maplibregl-popup-tip')!;
+		const anchors = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+		return Object.entries(anchors).map(([anchor, side]) => {
+			el.className = `maplibregl-popup maplibregl-popup-anchor-${anchor}`;
+			return getComputedStyle(tip).getPropertyValue(`border-${side}-color`) === card;
+		});
+	});
+	expect(tips).toEqual([true, true, true, true]);
+});

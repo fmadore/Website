@@ -172,7 +172,7 @@ shown as markers while preserving the reader's country-shading preference.
 			mapContainer,
 			{
 				lngLat: [event.lngLat.lng, event.lngLat.lat],
-				className: 'map-popup location-map-popup',
+				className: 'location-map-popup',
 				offset: 8,
 				maxWidth: '300px'
 			},
@@ -284,7 +284,7 @@ shown as markers while preserving the reader's country-shading preference.
 				<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">
 					<circle cx="12" cy="12" r="10" fill="${resolvedColors.accent}" fill-opacity="0.9" stroke="${resolvedColors.surface}" stroke-width="2"/>
 					${hasUncertainty ? `<circle cx="12" cy="12" r="7.75" fill="none" stroke="${resolvedColors.surface}" stroke-width="1" pathLength="24" stroke-dasharray="2 1"/>` : ''}
-					<text x="12" y="16" text-anchor="middle" fill="${resolvedColors.surface}" font-size="10" font-weight="bold" font-family="${resolvedColors.fontFamily}">${datum.count}</text>
+					<text x="12" y="16" text-anchor="middle" fill="${resolvedColors.surface}" font-size="10" font-weight="bold">${datum.count}</text>
 				</svg>
 			`;
 
@@ -294,7 +294,7 @@ shown as markers while preserving the reader's country-shading preference.
 				mapContainer,
 				{
 					lngLat: [coords.lng, coords.lat],
-					className: 'map-popup location-map-popup',
+					className: 'location-map-popup',
 					offset: size / 2 + 5,
 					maxWidth: '300px'
 				},
@@ -768,6 +768,12 @@ shown as markers while preserving the reader's country-shading preference.
 		cursor: pointer;
 	}
 
+	/* Set here, not as an attribute in the marker's markup: the token's value
+	 * carries the double quotes of "Spline Sans Mono", which closed it. */
+	:global(.location-marker text) {
+		font-family: var(--font-family-mono);
+	}
+
 	:global(.location-marker circle) {
 		transition:
 			fill-opacity var(--duration-fast) var(--ease-out),
@@ -784,18 +790,9 @@ shown as markers while preserving the reader's country-shading preference.
 		stroke: var(--color-primary);
 	}
 
-	/* Popup styles — flat archival card: square, hairline, no shadow. */
+	/* The popup's card and tip are the shared `map-chrome.css`. */
 	:global(.location-map-popup .maplibregl-popup-content) {
-		background-color: var(--color-surface-elevated);
-		color: var(--color-text);
-		border-radius: 0;
-		box-shadow: none;
 		padding: var(--space-sm) var(--space-md);
-		border: var(--border-width-thin) solid var(--color-border);
-	}
-
-	:global(.location-map-popup .maplibregl-popup-tip) {
-		border-top-color: var(--color-surface-elevated);
 	}
 
 	:global(.location-map-popup .maplibregl-popup-close-button) {
@@ -937,16 +934,6 @@ shown as markers while preserving the reader's country-shading preference.
 	:global(.location-popup .more-items > .item-sublist) {
 		padding-left: 0;
 		margin-top: 0;
-	}
-
-	/* Dark mode overrides */
-	:global(html.dark .location-map-popup .maplibregl-popup-content) {
-		background-color: var(--color-surface-elevated);
-		border-color: var(--color-border);
-	}
-
-	:global(html.dark .location-map-popup .maplibregl-popup-tip) {
-		border-top-color: var(--color-surface-elevated);
 	}
 
 	@media (--sm-down) {

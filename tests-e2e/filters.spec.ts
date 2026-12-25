@@ -435,7 +435,7 @@ test('talks given at one place are all listed by their one map mark', async ({ p
 	await page.getByRole('button', { name: 'Map' }).click();
 	const canvas = page.locator('.maplibregl-canvas');
 	await expect(canvas).toBeVisible({ timeout: 15_000 });
-	const popup = page.locator('.map-popup');
+	const popup = page.locator('.talks-map-popup');
 	// The marks are drawn on the canvas, with no element to wait for.
 	await expect(async () => {
 		await canvas.click();

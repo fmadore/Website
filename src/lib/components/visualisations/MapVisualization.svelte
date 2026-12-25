@@ -140,7 +140,12 @@
 			maplibregl,
 			map,
 			mapContainer,
-			{ lngLat: [longitude, latitude], className: 'map-popup', offset: 12, maxWidth: '280px' },
+			{
+				lngLat: [longitude, latitude],
+				className: 'talks-map-popup',
+				offset: 12,
+				maxWidth: '280px'
+			},
 			items.length === 1 ? createPopupContent(first) : createSharedPopupContent(items)
 		);
 		popup.on('close', () => {
@@ -557,25 +562,17 @@
 		height: 100%;
 	}
 
-	/* Custom Popup Styles — flat archival card: square, hairline, no glass. */
-	:global(.map-popup .maplibregl-popup-content) {
-		background-color: var(--color-surface-elevated);
-		color: var(--color-text);
-		border-radius: 0;
-		box-shadow: none;
+	/* The popup's card and tip are the shared `map-chrome.css`. Its class is this
+	 * map's own: `LocationMap` pads its card, and the two share a session. */
+	:global(.talks-map-popup .maplibregl-popup-content) {
 		padding: 0;
 		overflow: hidden;
 		max-height: calc(100% - var(--space-4));
-		border: var(--border-width-thin) solid var(--color-border);
 		/* MapLibre sets its own sans; a title is the document voice. */
 		font-family: var(--font-family-serif);
 	}
 
-	:global(.map-popup .maplibregl-popup-tip) {
-		border-top-color: var(--color-surface-elevated);
-	}
-
-	:global(.map-popup .maplibregl-popup-close-button) {
+	:global(.talks-map-popup .maplibregl-popup-close-button) {
 		color: var(--color-text-light);
 		background-color: transparent;
 		border-radius: 0;
@@ -591,13 +588,13 @@
 			color var(--duration-fast) var(--ease-out);
 	}
 
-	:global(.map-popup .maplibregl-popup-close-button:hover) {
+	:global(.talks-map-popup .maplibregl-popup-close-button:hover) {
 		color: var(--color-accent);
 		background-color: transparent;
 	}
 
 	/* Popup content styles */
-	:global(.map-popup img.map-popup-image) {
+	:global(.talks-map-popup img.map-popup-image) {
 		width: 100%;
 		height: var(--space-20);
 		object-fit: cover;
@@ -605,28 +602,28 @@
 		border-bottom: var(--border-width-thin) solid var(--color-border);
 	}
 
-	:global(.map-popup .map-popup-content-text) {
+	:global(.talks-map-popup .map-popup-content-text) {
 		padding: var(--space-2) var(--space-3);
 		font-size: var(--font-size-sm);
 		line-height: var(--line-height-normal);
 	}
 
-	:global(.map-popup .map-popup-link) {
+	:global(.talks-map-popup .map-popup-link) {
 		color: var(--color-text);
 		text-decoration: none;
 		display: block;
 	}
 
-	:global(.map-popup .map-popup-link strong) {
+	:global(.talks-map-popup .map-popup-link strong) {
 		font-weight: var(--font-weight-medium);
 		color: var(--color-primary);
 	}
 
-	:global(.map-popup .map-popup-link:hover strong) {
+	:global(.talks-map-popup .map-popup-link:hover strong) {
 		text-decoration: underline;
 	}
 
-	:global(.map-popup .map-popup-year) {
+	:global(.talks-map-popup .map-popup-year) {
 		font-family: var(--font-family-mono);
 		font-size: 0.9em;
 		opacity: 0.85;
@@ -634,13 +631,13 @@
 	}
 
 	/* Several talks at one point: a small ledger, year then title. */
-	:global(.map-popup .map-popup-shared) {
+	:global(.talks-map-popup .map-popup-shared) {
 		padding: var(--space-2) var(--space-3);
 		font-size: var(--font-size-sm);
 		line-height: var(--line-height-normal);
 	}
 
-	:global(.map-popup .map-popup-count) {
+	:global(.talks-map-popup .map-popup-count) {
 		margin: 0;
 		padding-right: var(--space-6);
 		padding-bottom: var(--space-2);
@@ -649,35 +646,21 @@
 		color: var(--color-text-light);
 	}
 
-	:global(.map-popup .map-popup-shared ul) {
+	:global(.talks-map-popup .map-popup-shared ul) {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 	}
 
-	:global(.map-popup .map-popup-shared li) {
+	:global(.talks-map-popup .map-popup-shared li) {
 		margin: 0;
 		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
-	:global(.map-popup .map-popup-shared .map-popup-link) {
+	:global(.talks-map-popup .map-popup-shared .map-popup-link) {
 		display: grid;
 		grid-template-columns: 4ch 1fr;
 		gap: var(--space-3);
 		padding: var(--space-2) 0;
-	}
-
-	/* Dark mode adjustments for popup tip */
-	:global(html.dark .map-popup .maplibregl-popup-tip) {
-		border-top-color: var(--color-surface-elevated);
-	}
-
-	:global(html.dark .map-popup .maplibregl-popup-close-button) {
-		background-color: transparent;
-	}
-
-	:global(html.dark .map-popup .maplibregl-popup-close-button:hover) {
-		background-color: transparent;
-		color: var(--color-accent);
 	}
 </style>
