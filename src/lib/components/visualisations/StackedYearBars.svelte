@@ -212,7 +212,6 @@ so the plate states its figures rather than hiding them behind a hover.
 				{height}
 				role="group"
 				aria-label={description}
-				onpointerleave={clear}
 			>
 				<defs>
 					{#each series as s, i (s.key)}
@@ -329,6 +328,7 @@ so the plate states its figures rather than hiding them behind a hover.
 							aria-label={columnLabel(column)}
 							onpointerenter={(e) => show(i, e)}
 							onpointermove={(e) => show(i, e)}
+							onpointerleave={clear}
 							onfocus={(e) => show(i, e)}
 							onblur={clear}
 						/>
@@ -401,6 +401,15 @@ so the plate states its figures rather than hiding them behind a hover.
 	@media (--reduced-motion) {
 		.stack-column {
 			transition: none;
+		}
+	}
+
+	/* The drawing carries the size it had on screen. A sheet is narrower, and cut
+	 * off the last years: scale it to the plate instead. */
+	@media print {
+		.stack-svg {
+			width: 100%;
+			height: 100%;
 		}
 	}
 </style>

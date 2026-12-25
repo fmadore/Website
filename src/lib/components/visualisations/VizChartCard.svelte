@@ -18,7 +18,7 @@
 	 * does not have, and its figures are already in the data table below it.
 	 * The box height never changes, so nothing below it moves.
 	 */
-	type Variant = 'stacked' | 'network' | 'arc' | 'matrix' | 'bubble' | 'map';
+	type Variant = 'stacked' | 'network' | 'arc' | 'matrix' | 'map';
 
 	/**
 	 * The three network plates draw themselves: declarative SVG from pure layout
@@ -39,7 +39,10 @@
 		children
 	}: {
 		variant?: Variant;
-		/** CSS height applied when hasData is true (e.g. "450px"). */
+		/**
+		 * CSS height applied when hasData is true (e.g. "450px"), at every width.
+		 * `stacked`, `network` and `map` draw to the box, so they need one.
+		 */
 		height?: string;
 		/** CSS height applied when hasData is false. Defaults to `height`. */
 		placeholderHeight?: string;
@@ -138,13 +141,10 @@
 		height: 100%;
 	}
 
-	.stacked-chart {
-		height: var(--iframe-height-sm);
-		contain: strict;
-	}
-
+	/* These two draw to the box the `height` prop gives them, so nothing inside
+	   can change its size. */
+	.stacked-chart,
 	.network-chart {
-		height: var(--iframe-height-default);
 		contain: strict;
 	}
 
@@ -170,14 +170,7 @@
 		contain: layout style;
 	}
 
-	.bubble-chart {
-		height: 850px;
-		contain: strict;
-		overflow: visible;
-	}
-
 	.map-chart {
-		height: 500px;
 		contain: layout style;
 	}
 
@@ -193,22 +186,6 @@
 		.chart-wrapper {
 			padding: var(--space-md);
 		}
-
-		.stacked-chart {
-			height: calc(var(--iframe-height-sm) - var(--space-4xl));
-		}
-
-		.network-chart {
-			height: var(--iframe-height-sm);
-		}
-
-		.bubble-chart {
-			height: 550px;
-		}
-
-		.map-chart {
-			height: 400px;
-		}
 	}
 
 	@media (--sm-down) {
@@ -222,11 +199,11 @@
 		 * bar's own label. So the plate becomes a column and the toolbar leaves
 		 * the drawing area for a right-aligned control row above it.
 		 *
-		 * Matched with `:has()` rather than each chart's own container class:
-		 * every one of them wraps the toolbar the same way (`.echarts-container`,
-		 * `.viz-plate`, `.map-wrapper`), and none of them should have to know
-		 * about this breakpoint. `.viz-plate` is already a column, so the rule
-		 * only restates what it does.
+		 * Matched with `:has()` rather than each chart's own container class: every
+		 * one of them wraps the toolbar the same way, and none of them should have
+		 * to know about this breakpoint. `.viz-plate` is already a column, so the
+		 * rule only restates what it does. The legend keeps its own height: grown
+		 * with the drawing area, it took half of a network plate's spare room.
 		 */
 		.chart-wrapper {
 			display: flex;
@@ -241,25 +218,20 @@
 			min-height: 0;
 		}
 
-		.chart-wrapper :global(:has(> .chart-toolbar) > :not(.chart-toolbar)) {
+		.chart-wrapper :global(:has(> .chart-toolbar) > :not(.chart-toolbar, .viz-legend)) {
 			flex: 1 1 auto;
 			min-height: 0;
 		}
+	}
 
-		.stacked-chart {
-			height: calc(var(--iframe-height-xs) + var(--space-3xl));
+	/* A plate prints whole, on one sheet. A closed table has nothing to open. */
+	@media print {
+		.chart-wrapper {
+			break-inside: avoid;
 		}
 
-		.network-chart {
-			height: calc(var(--iframe-height-xs) + var(--space-3xl));
-		}
-
-		.bubble-chart {
-			height: 450px;
-		}
-
-		.map-chart {
-			height: 350px;
+		.chart-table:not([open]) {
+			display: none;
 		}
 	}
 </style>

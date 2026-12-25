@@ -67,6 +67,24 @@ function sameData(a: unknown, b: unknown): boolean {
 	);
 }
 
+/**
+ * Give every attribution link the visually hidden ` (opens in new tab)` the rest
+ * of the site's external links carry. The basemap credits are the one set of
+ * new-tab links the markup does not author: MapLibre builds them from the
+ * style's own attribution string, and builds them again on each style and
+ * source change. Idempotent, so a link never collects a second copy.
+ */
+function labelAttributionLinks(container: HTMLElement): void {
+	const links = container.querySelectorAll('.maplibregl-ctrl-attrib a[target="_blank"]');
+	for (const link of links) {
+		if (link.querySelector('.sr-only')) continue;
+		const note = document.createElement('span');
+		note.className = 'sr-only';
+		note.textContent = ' (opens in new tab)';
+		link.append(note);
+	}
+}
+
 export interface UseMapLibreOptions {
 	/** Returns the container element (may be undefined during initial render). */
 	getContainer: () => HTMLElement | undefined;
@@ -205,6 +223,12 @@ export function useMapLibre(options: UseMapLibreOptions): UseMapLibreReturn {
 				mapInstance.addControl(new gl.FullscreenControl(), 'top-right');
 
 				untrack(() => onInit?.(mapInstance, gl));
+
+				// Registered once the attribution control exists (the constructor or
+				// `onInit` adds it), so its own handlers have already run each time.
+				const labelCredits = () => labelAttributionLinks(container);
+				mapInstance.on('styledata', labelCredits);
+				mapInstance.on('sourcedata', labelCredits);
 
 				mapInstance.on('load', () => {
 					if (cancelled) return;

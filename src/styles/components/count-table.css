@@ -159,9 +159,24 @@ a.count-fill:focus-visible {
 	color: var(--color-text-soft);
 }
 
+/* Paper does not scroll. The columns give up their floors and most of their
+ * spacing so that the sheet holds the whole table: one that overflows makes the
+ * browser shrink every page to fit it, and still loses the totals at the edge. */
 @media print {
 	.count-scroll {
 		overflow: visible;
+	}
+
+	.count-table {
+		--count-cell-pad: var(--space-1) var(--space-0-5);
+	}
+
+	.count-table thead th {
+		letter-spacing: var(--tracking-figures);
+	}
+
+	.count-table tr {
+		break-inside: avoid;
 	}
 
 	.count-fill,

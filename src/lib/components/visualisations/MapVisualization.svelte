@@ -589,6 +589,12 @@
 		background-color: transparent;
 	}
 
+	@media (--reduced-motion) {
+		:global(.talks-map-popup .maplibregl-popup-close-button) {
+			transition: none;
+		}
+	}
+
 	/* Popup content styles */
 	:global(.talks-map-popup img.map-popup-image) {
 		width: 100%;

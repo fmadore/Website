@@ -108,7 +108,7 @@ test('the co-occurrence matrix renders a labelled, seriated grid', async ({ page
 	await expect(section.locator('svg.matrix-svg .matrix-label').first()).toBeVisible();
 
 	// The accessible reading of a matrix is a table.
-	await expect(section.locator('table.sr-only tbody tr').first()).toBeAttached();
+	await expect(section.locator('.sr-only table tbody tr').first()).toBeAttached();
 
 	// Dispatch directly to a readable half-matrix cell. The SVG can be scaled
 	// below a one-pixel physical hit area in headless browsers, making a

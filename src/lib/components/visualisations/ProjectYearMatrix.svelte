@@ -251,6 +251,22 @@ titles is gone with it: a figure's link opens those titles instead.
 	}
 
 	@media print {
+		.matrix-year,
+		.matrix-key-col,
+		.matrix-total {
+			min-width: 0;
+		}
+
+		.matrix-key-col {
+			padding-inline-end: var(--space-xs);
+		}
+
+		.matrix-total-head,
+		.matrix-total,
+		.matrix-outside {
+			padding-inline-start: var(--space-xs);
+		}
+
 		.matrix-cell.in-period::after,
 		.matrix-key-rule,
 		.matrix-key-fill {

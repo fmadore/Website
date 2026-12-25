@@ -238,3 +238,9 @@
 		height: var(--space-11);
 	}
 }
+
+@media print {
+	.viz-zoom-controls {
+		display: none;
+	}
+}

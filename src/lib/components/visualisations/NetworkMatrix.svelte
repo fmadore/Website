@@ -263,7 +263,6 @@ ledger — ruled, gridded, set in the data voice.
 		bind:this={plotArea}
 		bind:clientWidth={areaWidth}
 	>
-		<!-- The pointer handler only clears the reading cross on exit. -->
 		<!-- `meet` scales the square grid to fit whichever of the plate's two
 		     dimensions is tighter, so the matrix is always whole: no clipping, no
 		     scrollbar, and the cells stay square at any row count. -->
@@ -274,7 +273,6 @@ ledger — ruled, gridded, set in the data voice.
 			preserveAspectRatio="xMidYMid meet"
 			role="group"
 			aria-label={effectiveAriaDescription}
-			onpointerleave={clearHover}
 		>
 			<!-- Column labels, rotated a quarter turn so they read bottom-to-top. -->
 			{#if showLabels}
@@ -377,13 +375,16 @@ ledger — ruled, gridded, set in the data voice.
 							: copy.itemPlural.toLowerCase()}"
 						onpointerenter={(e) => showCellTooltip(e, c.row, c.col, c.edge)}
 						onpointermove={(e) => showCellTooltip(e, c.row, c.col, c.edge)}
+						onpointerleave={clearHover}
 						onfocus={(e) => showCellTooltip(e, c.row, c.col, c.edge)}
 						onblur={clearHover}
 					/>
 				{/each}
 			</g>
 
-			<!-- Row/column hit strips: hovering a label lights its whole line. -->
+			<!-- Hit strips: hovering a label lights its whole row and column. The
+			     strips over the column labels repeat the row ones for the pointer
+			     alone, so assistive technology meets each term once. -->
 			{#if showLabels}
 				<g class="label-hits">
 					{#each matrix.nodes as node, i (node.id)}
@@ -400,6 +401,19 @@ ledger — ruled, gridded, set in the data voice.
 								: copy.itemPlural.toLowerCase()}"
 							onpointerenter={(e) => showRowTooltip(e, i)}
 							onpointermove={(e) => showRowTooltip(e, i)}
+							onpointerleave={clearHover}
+						/>
+						<rect
+							class="label-hit"
+							x={labelSpace + i * cell}
+							y="0"
+							width={cell}
+							height={labelSpace}
+							fill="transparent"
+							aria-hidden="true"
+							onpointerenter={(e) => showRowTooltip(e, i)}
+							onpointermove={(e) => showRowTooltip(e, i)}
+							onpointerleave={clearHover}
 						/>
 					{/each}
 				</g>
@@ -430,21 +444,25 @@ ledger — ruled, gridded, set in the data voice.
 	</div>
 
 	<!-- A real table is the accessible reading of a matrix; the cells above are
-	     focusable too, but this gives the whole thing to a screen reader at once. -->
-	<table class="sr-only">
-		<caption>{effectiveAriaDescription}</caption>
-		<tbody>
-			{#each matrix.nodes as node (node.id)}
-				<tr>
-					<th scope="row">{typesetQuotes(node.id)}</th>
-					<td>
-						{node.weight}
-						{node.weight === 1 ? copy.itemSingular : copy.itemPlural.toLowerCase()}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+	     focusable too, but this gives the whole thing to a screen reader at once.
+	     The box is what hides it: a table never narrows below its content, and
+	     this one, though clipped, made the browser shrink every printed page. -->
+	<div class="sr-only">
+		<table>
+			<caption>{effectiveAriaDescription}</caption>
+			<tbody>
+				{#each matrix.nodes as node (node.id)}
+					<tr>
+						<th scope="row">{typesetQuotes(node.id)}</th>
+						<td>
+							{node.weight}
+							{node.weight === 1 ? copy.itemSingular : copy.itemPlural.toLowerCase()}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 </div>
 
 <style>

@@ -223,12 +223,6 @@
 		transition: border-color var(--duration-fast) var(--ease-out);
 	}
 
-	@media (--touch) {
-		.search-input {
-			min-height: var(--space-11);
-		}
-	}
-
 	.search-input:focus-visible {
 		outline: none;
 		border-color: var(--color-accent);
@@ -271,6 +265,21 @@
 		outline-offset: var(--focus-outline-offset);
 	}
 
+	/* The clear button takes the field's own 44px on a coarse pointer, and the
+	 * field keeps its text clear of it. */
+	@media (--touch) {
+		.search-input {
+			min-height: var(--space-11);
+			padding-right: var(--space-11);
+		}
+
+		.search-clear {
+			right: 0;
+			width: var(--space-11);
+			height: var(--space-11);
+		}
+	}
+
 	@media (--sm-down) {
 		.network-controls {
 			gap: var(--space-md);
@@ -286,6 +295,13 @@
 		.search-input,
 		.search-clear {
 			transition: none;
+		}
+	}
+
+	/* The plate's own legend says how many terms it draws. */
+	@media print {
+		.network-controls {
+			display: none;
 		}
 	}
 </style>

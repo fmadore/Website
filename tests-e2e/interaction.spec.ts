@@ -164,6 +164,63 @@ test('unmuting a recording turned down to zero brings its sound back', async ({ 
 	expect(state).toEqual({ muted: false, volume: 0.5 });
 });
 
+test('leaving a chart mark for blank paper clears its tooltip', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'a finger does not hover');
+	await page.goto('/publications/visualisations');
+	await ready(page);
+	const tooltip = page.getByRole('tooltip');
+
+	const matrix = page.locator('svg.matrix-svg');
+	await matrix.scrollIntoViewIfNeeded();
+	await matrix.locator('.matrix-cell').first().hover();
+	await expect(tooltip).toBeVisible();
+	// The corner between the two sets of labels: inside the drawing, on no mark.
+	await matrix.hover({ position: { x: 4, y: 4 } });
+	await expect(tooltip).toHaveCount(0);
+	await expect(matrix.locator('.matrix-cell--dim')).toHaveCount(0);
+
+	// Each term answers over both of its labels.
+	const label = matrix.locator('.label-hit[aria-hidden="true"]').first();
+	await label.hover();
+	await expect(tooltip).toContainText(/Publications: \d+/);
+
+	// This plate is drawn once its section is near the screen.
+	await page.locator('#per-year').scrollIntoViewIfNeeded();
+	const years = page.locator('svg.stack-svg');
+	await years.locator('.stack-hit').last().hover();
+	await expect(tooltip).toBeVisible();
+	await years.hover({ position: { x: 2, y: 2 } });
+	await expect(tooltip).toHaveCount(0);
+});
+
+test('the credits of a talk’s map say they open in a new tab', async ({ page }) => {
+	const credit = '<a href="https://example.org/" target="_blank">Example Basemap</a>';
+	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>
+		route.fulfill({
+			json: {
+				version: 8,
+				sources: {
+					land: {
+						type: 'geojson',
+						data: { type: 'FeatureCollection', features: [] },
+						attribution: credit
+					}
+				},
+				layers: [{ id: 'land', type: 'fill', source: 'land' }]
+			}
+		})
+	);
+	// Tall enough for the whole of the pinned rail the map sits in.
+	await page.setViewportSize({ width: 1280, height: 1800 });
+	await page.goto('/communications/responsible-ai-access-mcp-server-2026');
+	await ready(page);
+	const map = page.locator('.comm-map');
+	await map.scrollIntoViewIfNeeded();
+	await expect(map.getByRole('link', { name: 'Example Basemap (opens in new tab)' })).toBeVisible({
+		timeout: 15_000
+	});
+});
+
 test('a country’s map popup opens every talk it counts', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.route('**://basemaps.cartocdn.com/**/style.json', (route) =>

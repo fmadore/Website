@@ -143,3 +143,37 @@ for (const [path, controls] of Object.entries(vizChrome)) {
 		}
 	});
 }
+
+/**
+ * Printing: anything wider than the sheet makes the browser shrink every page
+ * to fit it, and the tables still lost their totals at the edge. That includes
+ * what is hidden from the eye: a table for screen readers once did it.
+ */
+for (const path of ['/publications/visualisations', '/conference-activity/visualisations']) {
+	test(`${path} prints on A4 at full size, without its controls`, async ({ page, isMobile }) => {
+		test.skip(isMobile, 'paper is one size');
+		// A4 less 12mm margins, in CSS pixels.
+		await page.setViewportSize({ width: 703, height: 1000 });
+		await page.goto(path);
+		await ready(page);
+		await expect(page.locator('.matrix-svg')).toBeAttached();
+		await page.emulateMedia({ media: 'print' });
+		const { wide, controls } = await page.evaluate(() => {
+			const name = (el: Element) => `${el.tagName.toLowerCase()}.${el.classList[0] ?? ''}`;
+			const elements = [...document.querySelectorAll('body *')];
+			const drawn = elements.filter((el) => el.getClientRects().length > 0);
+			return {
+				wide: drawn
+					// Inside a visually hidden box the box does the clipping.
+					.filter((el) => !el.parentElement?.closest('.sr-only'))
+					.filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+					.map(name),
+				controls: drawn
+					.filter((el) => el.matches('.chart-toolbar, .network-controls, .viz-zoom-controls'))
+					.map(name)
+			};
+		});
+		expect(wide).toEqual([]);
+		expect(controls).toEqual([]);
+	});
+}
