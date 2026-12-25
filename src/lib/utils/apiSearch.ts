@@ -328,6 +328,9 @@ export function summariseStructured(
 	};
 }
 
+/** No record has the id asked for, as against a dataset that could not be read. */
+export class RecordNotFoundError extends Error {}
+
 /**
  * Look up one record by id, with a message that helps the caller recover: the
  * ids that contain (or are contained in) the one asked for, or else the search
@@ -342,7 +345,7 @@ export function findRecord(items: Item[], dataset: DatasetName, id: string): Ite
 		.slice(0, 5)
 		.map((candidate) => candidate.id);
 
-	throw new Error(
+	throw new RecordNotFoundError(
 		`No ${dataset} record with id "${id}".` +
 			(suggestions.length > 0
 				? ` Did you mean: ${suggestions.join(', ')}?`

@@ -31,7 +31,6 @@ import { unzipSync } from 'fflate';
  */
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
-const buildDir = here('../build/');
 
 const failures = [];
 let checks = 0;
@@ -48,7 +47,7 @@ function check(label, condition, detail = '') {
 
 const http = createServer(async (req, res) => {
 	try {
-		const body = await readFile(new URL(`.${req.url}`, `file://${buildDir}`));
+		const body = await readFile(new URL(`../build${req.url}`, import.meta.url));
 		res.writeHead(200, { 'Content-Type': 'application/json' }).end(body);
 	} catch {
 		res.writeHead(404).end('not found');
@@ -64,9 +63,7 @@ const text = (result) =>
 		.map((part) => part.text)
 		.join('\n');
 
-const publications = JSON.parse(
-	await readFile(new URL('api/publications.json', `file://${buildDir}`), 'utf8')
-);
+const publications = JSON.parse(await readFile(here('../build/api/publications.json'), 'utf8'));
 // The newest book that has an abstract: a forthcoming volume is listed first
 // and may have none yet, which would fail the abstract check for want of data.
 const book = publications.items.find(
@@ -136,6 +133,22 @@ async function exercise(entry) {
 			templates.resourceTemplates.length === 5 &&
 				templates.resourceTemplates.some((t) => t.uriTemplate === 'website://publications/{id}')
 		);
+		check(
+			'modern template list advertises a public cache policy',
+			templates.ttlMs === 3_600_000 && templates.cacheScope === 'public'
+		);
+		for (const id of ['no-such-publication', '%E0%A4%A']) {
+			const uri = `website://publications/${id}`;
+			const refusal = await client.readResource({ uri }).then(
+				() => null,
+				(error) => error
+			);
+			check(
+				`reading ${uri} is a missing resource, not an internal error`,
+				refusal?.code === -32602 && refusal.data?.uri === uri,
+				`${refusal?.code} ${refusal?.message}`
+			);
+		}
 		const bookResource = await client.readResource({ uri: `website://publications/${book.id}` });
 		check(
 			'a record resource reads the full record',
@@ -450,7 +463,11 @@ async function exerciseHttpProcess() {
 		env: {
 			...process.env,
 			PORT: '0',
-			MCP_BIND_HOST: '127.0.0.1',
+			// Left blank, as a Compose file passes a setting nobody filled in: the
+			// server still binds the loopback address and starts with its defaults.
+			MCP_BIND_HOST: '',
+			WEBSITE_API_TIMEOUT_MS: '',
+			WEBSITE_API_CACHE_TTL_MS: '',
 			ALLOWED_ORIGIN_HOSTS: 'trusted.example',
 			WEBSITE_API_BASE: base
 		},
@@ -518,11 +535,40 @@ async function exerciseHttpProcess() {
 			);
 		}
 		for (const origin of ['http://localhost:3000', 'https://trusted.example']) {
+			const answer = await fetch(endpoint + '/healthz', { headers: { Origin: origin } });
+			check(`HTTP process accepts Origin ${origin}`, answer.status === 200);
 			check(
-				`HTTP process accepts Origin ${origin}`,
-				(await fetch(endpoint + '/healthz', { headers: { Origin: origin } })).status === 200
+				`a page on ${origin} may read the answer`,
+				answer.headers.get('access-control-allow-origin') === origin &&
+					/\borigin\b/i.test(answer.headers.get('vary') ?? '')
 			);
 		}
+		const preflight = (origin) =>
+			fetch(endpoint + '/mcp', {
+				method: 'OPTIONS',
+				headers: {
+					Origin: origin,
+					'Access-Control-Request-Method': 'POST',
+					'Access-Control-Request-Headers': 'content-type,mcp-protocol-version'
+				}
+			});
+		const allowed = await preflight('https://trusted.example');
+		check(
+			'a trusted page may post to the endpoint',
+			allowed.status === 204 &&
+				allowed.headers.get('access-control-allow-origin') === 'https://trusted.example' &&
+				allowed.headers.get('access-control-allow-methods') === 'POST' &&
+				allowed.headers.get('access-control-allow-headers') === 'content-type,mcp-protocol-version'
+		);
+		const refused = await preflight('https://untrusted.example');
+		check(
+			'an untrusted page may not, and is not named in the answer',
+			refused.status === 403 && !refused.headers.has('access-control-allow-origin')
+		);
+		check(
+			'an answer to a native client names no origin',
+			!(await fetch(endpoint + '/healthz')).headers.has('access-control-allow-origin')
+		);
 
 		check(
 			'HTTP process returns 404 for unknown routes',

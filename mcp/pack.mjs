@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zipSync } from 'fflate';
 import { Client } from '@modelcontextprotocol/client';
@@ -39,14 +40,15 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 const stage = here('./bundle/');
-const entry = here('./bundle/server/index.js');
+const staged = (name) => join(stage, name);
+const entry = staged('server/index.js');
 
 const pkg = JSON.parse(await readFile(here('./package.json'), 'utf8'));
 
 // ---------------------------------------------------------------- 1. compile
 
 await rm(stage, { recursive: true, force: true });
-await mkdir(new URL('./server/', `file://${stage}`), { recursive: true });
+await mkdir(staged('server'), { recursive: true });
 
 await build({
 	entryPoints: [here('./src/index.ts')],
@@ -64,12 +66,9 @@ await build({
 
 // The bundle has no package.json of its own by default, so Node would read the
 // ESM output as CommonJS and fail on the import statements.
-await writeFile(
-	new URL('./package.json', `file://${stage}`),
-	`${JSON.stringify({ type: 'module' }, null, 2)}\n`
-);
+await writeFile(staged('package.json'), `${JSON.stringify({ type: 'module' }, null, 2)}\n`);
 
-await cp(here('../static/icons/icon-512.png'), new URL('./icon.png', `file://${stage}`));
+await cp(here('../static/icons/icon-512.png'), staged('icon.png'));
 
 // ------------------------------------------------- 2. ask the server its tools
 
@@ -135,10 +134,7 @@ const manifest = {
 	}
 };
 
-await writeFile(
-	new URL('./manifest.json', `file://${stage}`),
-	`${JSON.stringify(manifest, null, 2)}\n`
-);
+await writeFile(staged('manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
 // ------------------------------------------------------- 4. validate the manifest
 
@@ -165,7 +161,7 @@ if (invalid.length > 0)
 
 // The declared entry point has to be a file that actually exists in the bundle,
 // or the extension installs and then fails to start.
-await stat(new URL(`./${manifest.server.entry_point}`, `file://${stage}`));
+await stat(staged(manifest.server.entry_point));
 
 console.log('manifest: valid');
 
@@ -175,7 +171,7 @@ const CONTENTS = ['manifest.json', 'icon.png', 'package.json', 'server/index.js'
 
 const entries = {};
 for (const name of CONTENTS) {
-	const path = new URL(`./${name}`, `file://${stage}`);
+	const path = staged(name);
 	const data = new Uint8Array(await readFile(path));
 	const { mode } = await stat(path);
 	// Unix permission bits live in the upper 16 of the external attributes, so
@@ -190,11 +186,12 @@ const out = here('./dist/frederickmadore-website.mcpb');
 await mkdir(here('./dist/'), { recursive: true });
 await writeFile(out, archive);
 
-const shasum = createHash('sha1').update(archive).digest('hex');
+// The digest the MCP Registry entry records, so a build can be told from the release.
+const sha256 = createHash('sha256').update(archive).digest('hex');
 console.log(`\n${manifest.name}@${manifest.version}`);
 for (const name of CONTENTS) console.log(`  ${name}`);
 console.log(`\npackage size: ${(archive.length / 1024).toFixed(1)} KB`);
-console.log(`shasum:       ${shasum}`);
+console.log(`sha256:       ${sha256}`);
 console.log(`output:       ${out}`);
 console.log(
 	'\nUnsigned: clearing the unverified-publisher warning needs a CA-issued\n' +

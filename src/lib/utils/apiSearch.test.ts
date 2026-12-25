@@ -3,6 +3,7 @@ import {
 	NO_MATCH_HINT,
 	SEARCH_FIELDS,
 	SEARCH_DEFAULT_LIMIT,
+	RecordNotFoundError,
 	findRecord,
 	normalise,
 	resolveProjectName,
@@ -303,5 +304,9 @@ describe('findRecord', () => {
 		expect(() => findRecord(items, 'research', 'nothing-like-it')).toThrow(
 			'Use the matching search or list tool'
 		);
+	});
+
+	it('says that the record is missing, not that reading failed', () => {
+		expect(() => findRecord(items, 'research', 'nothing-like-it')).toThrow(RecordNotFoundError);
 	});
 });
