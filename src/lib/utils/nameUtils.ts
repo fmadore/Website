@@ -3,20 +3,29 @@
  * (authors, editors). Shared by metaTags, citation and BibTeX code.
  */
 import type { Contributor } from '#lib/types/contributor.ts';
-import { getContributorName, getContributorNames } from '#lib/utils/contributor.ts';
+import {
+	getContributorName,
+	getContributorNames,
+	isPersonContributor
+} from '#lib/utils/contributor.ts';
+
+/**
+ * A word that belongs to the family name after it: any lowercase one ("van
+ * Zaanen", "de Bruijn"), and the Arabic article, which bylines write with a
+ * capital ("El Matine").
+ */
+const FAMILY_NAME_PARTICLE = /^(?:\p{Ll}[\p{L}'’-]*|El|Al)$/u;
 
 /**
  * Converts "First Last" to "Last, First" format for citation managers (Zotero).
- * Names already in "Last, First" format are returned as-is.
+ * Names already in "Last, First" format are returned as-is, and so is an
+ * organisation's, which has no family name to file under.
  */
 export function toLastFirstFormat(contributor: Contributor): string {
 	const name = getContributorName(contributor);
-	if (name.includes(',')) return name;
-	const parts = name.trim().split(/\s+/);
-	if (parts.length <= 1) return name;
-	const lastName = parts[parts.length - 1];
-	const firstName = parts.slice(0, -1).join(' ');
-	return `${lastName}, ${firstName}`;
+	if (name.includes(',') || !isPersonContributor(contributor)) return name;
+	const { first, last } = parseAuthorName(contributor);
+	return first ? `${last}, ${first}` : name;
 }
 
 /**
@@ -150,20 +159,23 @@ export function formatAuthorsWithEtAl(
 
 /**
  * Parses an author name into first/last parts for COinS metadata.
- * Handles both "Last, First" and "First Last" formats.
+ * Handles both "Last, First" and "First Last" formats. The family name is the
+ * one recorded on the contributor, else the last word with its particles.
  */
 export function parseAuthorName(contributor: Contributor): { first?: string; last?: string } {
-	const author = getContributorName(contributor);
+	const author = getContributorName(contributor).trim();
 	if (author.includes(',')) {
 		const [last, first] = author.split(',').map((s) => s.trim());
 		return { first, last };
 	}
-	const parts = author.trim().split(/\s+/);
-	if (parts.length > 1) {
-		return {
-			last: parts[parts.length - 1],
-			first: parts.slice(0, -1).join(' ')
-		};
+	const recorded = typeof contributor === 'string' ? undefined : contributor.familyName;
+	if (recorded && author.endsWith(` ${recorded}`)) {
+		return { first: author.slice(0, -recorded.length).trim(), last: recorded };
 	}
-	return { last: author };
+	const parts = author.split(/\s+/);
+	if (parts.length < 2) return { last: author };
+	// The first word is always a given name, whatever it looks like.
+	let start = parts.length - 1;
+	while (start > 1 && FAMILY_NAME_PARTICLE.test(parts[start - 1]!)) start--;
+	return { first: parts.slice(0, start).join(' '), last: parts.slice(start).join(' ') };
 }

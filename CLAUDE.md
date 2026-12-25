@@ -526,7 +526,7 @@ Entity-index pages instantiate `new EntityFilterSystem(config)` from `#lib/utils
 
 ### Citation/Bibliography
 
-Two modules, both pure (their only imports are types plus `nameUtils`, `date-formatter` and `publicationTypeLabels`), so `mcp/` bundles them rather than reimplementing them:
+Two modules, both pure (they import types and other pure helpers from `utils/`, no data), so `mcp/` bundles them rather than reimplementing them:
 
 - `bibtexGenerator.ts` — `generateBibtex()`, the only export format the site produces; also prerendered per record as `/publications/<id>.bib` (`routes/publications/[id].bib`)
 - `citationFormatter.ts` — `formatCitation()`, which builds the **display** reference as HTML, not an export format; `formatReferenceHtml()`, the whole reference as one HTML string (host italic from `formatCitation`, title italic only for a book — the same rule the CV sets by), which the record rail prints; and `formatReferenceText()`, that HTML stripped to plain text — what the index row's `Cite` button and the record rail's "Copy reference" put on the clipboard (via `utils/clipboard.svelte.ts`, whose `createCopyFeedback` owns the three-state control), and what `utils/apiCitation.ts` hands to assistants (the MCP server and the WebMCP tools). One formatter, three products: page, clipboard and agent can never disagree about the same work.

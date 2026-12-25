@@ -298,7 +298,8 @@ export const cvPublications: CvPublication[] = [
 			},
 			{
 				"name": "Emmanuel Ngue Um",
-				"personId": "emmanuel-ngue-um"
+				"personId": "emmanuel-ngue-um",
+				"familyName": "Ngue Um"
 			},
 			{
 				"name": "Érika Melek Delgado",

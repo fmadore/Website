@@ -45,7 +45,8 @@ export const cvCommunications: CvCommunication[] = [
 			},
 			{
 				"name": "Emmanuel Ngue Um",
-				"personId": "emmanuel-ngue-um"
+				"personId": "emmanuel-ngue-um",
+				"familyName": "Ngue Um"
 			},
 			{
 				"name": "Menno van Zaanen",

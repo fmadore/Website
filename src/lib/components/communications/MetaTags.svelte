@@ -7,9 +7,9 @@
 		type HeadTagEntry,
 		buildCoins,
 		buildHeadTags,
+		creditedPeople,
 		getFullUrl,
-		parseAuthorName,
-		toLastFirstFormat
+		parseAuthorName
 	} from '#lib/utils/metaTags.ts';
 	import BaseMetaTags from '#lib/components/common/BaseMetaTags.svelte';
 	import { author, website } from '#lib/data/siteConfig.ts';
@@ -24,14 +24,14 @@
 		communication.abstract ? stripHtml(communication.abstract) : communication.abstract
 	);
 
+	// Everyone credited on the talk, in order, as citation managers file a name
+	// ("Madore, Frédérick"), and the first of them in parts for COinS.
+	const presenters = $derived(creditedPeople(communication.authors, author.name));
+	const firstPresenter = $derived(parseAuthorName(presenters[0]!));
+
 	// Resolve URLs against the canonical site origin — at prerender time
 	// page.url.origin is the placeholder http://sveltekit-prerender, which must
 	// never reach the baked head tags Zotero and crawlers consume.
-	// The site author as citation managers file a name ("Madore, Frédérick"),
-	// and its parts for COinS.
-	const authorCitationName = toLastFirstFormat(author.name);
-	const authorNameParts = parseAuthorName(authorCitationName);
-
 	const resolveUrl = (path: string | undefined) => getFullUrl(website.url, basePrefix(), path);
 
 	// Helper to get presentation type for Zotero
@@ -73,10 +73,11 @@
 		['rft_val_fmt', 'info:ofi/fmt:kev:mtx:dc'],
 		['rft.type', 'presentation'],
 		['rft.title', communication.title],
-		// Presenter (always the site author for communications)
-		['rft.creator', authorCitationName],
-		['rft.aufirst', authorNameParts.first],
-		['rft.aulast', authorNameParts.last],
+		// Every presenter, then the first again in parts. Zotero keeps one of the
+		// two forms of a name it is given twice.
+		...presenters.map((name): CoinsField => ['rft.creator', name]),
+		['rft.aufirst', firstPresenter.first],
+		['rft.aulast', firstPresenter.last],
 		// Meeting/Conference info
 		['rft.source', communication.conference],
 		['rft.coverage', communication.location],
@@ -88,9 +89,8 @@
 		return [
 			{ name: 'citation_title', content: communication.title },
 			{ name: 'citation_genre', content: 'presentation' },
-			// Author/Presenter - always the site author for communications
-			{ name: 'citation_author', content: authorCitationName },
-			{ name: 'citation_presenter', content: authorCitationName },
+			...presenters.map((name) => ({ name: 'citation_author', content: name })),
+			...presenters.map((name) => ({ name: 'citation_presenter', content: name })),
 			// Conference/Meeting info for presentations
 			{ name: 'citation_conference_title', content: communication.conference },
 			{ name: 'citation_meeting_name', content: communication.conference },
@@ -114,14 +114,14 @@
 	// `twitter:*` tags: SEO.svelte owns the social tags, and a second set here
 	// once disagreed with it (`og:type`, `og:description`) on every talk page.
 	const metaTags = $derived.by(() => {
-		const place = `${communication.location}, ${communication.country}`;
+		const place = [communication.location, communication.country].filter(Boolean).join(', ');
 
 		return buildHeadTags([
 			// Highwire Press tags — only for a talk with its own poster PDF.
 			highwireEntries(place),
 			// Dublin Core tags for presentations
 			{ name: 'DC.title', content: communication.title },
-			{ name: 'DC.creator', content: authorCitationName },
+			presenters.map((name) => ({ name: 'DC.creator', content: name })),
 			{ name: 'DC.type', content: 'Event' },
 			{ name: 'DC.publisher', content: communication.conference },
 			{ name: 'DC.description', content: plainAbstract },

@@ -526,7 +526,8 @@ export const publicationSummaries: PublicationSummary[] = [
 			},
 			{
 				"name": "Emmanuel Ngue Um",
-				"personId": "emmanuel-ngue-um"
+				"personId": "emmanuel-ngue-um",
+				"familyName": "Ngue Um"
 			},
 			{
 				"name": "Érika Melek Delgado",

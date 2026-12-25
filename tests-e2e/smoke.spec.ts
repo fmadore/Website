@@ -460,6 +460,23 @@ test('a publication detail page injects JSON-LD structured data', async ({ page 
 	await expect(jsonLd.first()).toBeAttached({ timeout: 15_000 });
 });
 
+test('a co-authored talk credits everyone to reference managers and Google Scholar', async ({
+	page
+}) => {
+	await page.goto('/communications/responsible-ai-access-mcp-server-2026');
+	const contents = (name: string) =>
+		page
+			.locator(`meta[name="${name}"]`)
+			.evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')));
+	const authors = await contents('citation_author');
+	expect(authors.length).toBeGreaterThan(1);
+	expect(authors).toContain('Madore, Frédérick');
+	expect(await contents('citation_presenter')).toEqual(authors);
+	expect(await contents('DC.creator')).toEqual(authors);
+	const coins = new URLSearchParams((await page.locator('.Z3988').getAttribute('title'))!);
+	expect(coins.getAll('rft.creator')).toEqual(authors);
+});
+
 test('the Content Security Policy allows no inline script but hashed ones', async ({
 	page,
 	request

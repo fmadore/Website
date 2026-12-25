@@ -498,7 +498,7 @@ describe('formatReferenceText', () => {
 	});
 
 	it('does not revive markup an escaped entity had neutralised', () => {
-		const escaped = pub({ type: 'article', journal: '&amp;lt;script&amp;gt;' });
+		const escaped = pub({ type: 'article', journal: '&lt;script&gt;' });
 		expect(formatReferenceText(escaped)).toContain('&lt;script&gt;');
 		expect(formatReferenceText(escaped)).not.toContain('<script>');
 	});
@@ -590,6 +590,28 @@ describe('formatReferenceHtml', () => {
 		);
 		expect(html).toContain('A &lt;b&gt;B&lt;/b&gt;.');
 		expect(html).toContain('<em>Tom &amp; Jerry &lt;script&gt;</em>.');
+	});
+
+	it.each<[Publication['type'], Partial<Publication>]>([
+		['book', { placeOfPublication: 'A & B', publisher: '<i>Brill</i>' }],
+		['chapter', { book: '<i>B</i>', editors: 'C & D', publisher: 'E & F' }],
+		['article', { journal: '<i>J</i>', volume: '1 & 2', issue: '<3>' }],
+		['encyclopedia', { encyclopediaTitle: '<i>E</i>', publisher: 'E & F' }],
+		['conference-proceedings', { proceedingsTitle: '<i>P</i>', editors: 'C & D' }],
+		['phd-dissertation', { department: '<i>D</i>', university: 'U & V' }],
+		['working-paper', { series: '<i>S</i>', publisher: 'E & F' }],
+		['report', { publisher: '<i>R</i> & Co' }],
+		['special-issue', { journal: '<i>J</i> & Co' }],
+		['blogpost', { publisher: '<i>B</i> & Co' }]
+	])('escapes the venue fields of a %s, and copies them back as they are', (type, fields) => {
+		const record = pub({ type, title: 'Plain Title', ...fields });
+		const html = formatReferenceHtml(record);
+		// Its own italics are the only markup, and every ampersand is an entity.
+		expect(html.replace(/<\/?em>/g, '')).not.toMatch(/[<>]/);
+		expect(html).not.toMatch(/&(?!amp;|lt;|gt;)/);
+		for (const value of Object.values(fields)) {
+			expect(formatReferenceText(record)).toContain(value);
+		}
 	});
 
 	it('is the source the plain-text reference is stripped from', () => {

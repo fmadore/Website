@@ -65,8 +65,27 @@ export interface FormattedCitation {
 	year?: number | string; // Include year separately if useful
 }
 
-// Main formatting function (to be implemented)
-export function formatCitation(publication: Publication): FormattedCitation {
+/**
+ * The record with every text field escaped, for setting into HTML. All of them
+ * and not a list of the ones printed below, so a branch that starts printing
+ * another field cannot forget this.
+ */
+function escapeTextFields(publication: Publication): Publication {
+	return Object.fromEntries(
+		Object.entries(publication).map(([key, value]) => [
+			key,
+			typeof value === 'string' ? escapeHtml(value) : value
+		])
+	) as unknown as Publication;
+}
+
+/**
+ * The venue line of a reference as HTML, by publication type. The record's
+ * fields are data, so they are escaped; the only markup is the `<em>` around
+ * the host title.
+ */
+export function formatCitation(record: Publication): FormattedCitation {
+	const publication = escapeTextFields(record);
 	const type = publication.type;
 	const typeLabel = typeLabels[type] || type;
 	let detailsHtml = '';
@@ -217,8 +236,9 @@ export function formatCitation(publication: Publication): FormattedCitation {
 
 	// If the publication is forthcoming, surface that label in place of the year
 	// so list views read "(Forthcoming)." rather than "(2026)." for unpublished work.
-	if (typeof publication.date === 'string' && isForthcoming(publication)) {
-		year = publication.date.trim();
+	// From the record itself: the label is text, which the callers escape.
+	if (typeof record.date === 'string' && isForthcoming(record)) {
+		year = record.date.trim();
 	}
 
 	return {
@@ -359,8 +379,9 @@ function closeElement(text: string): string {
  * `formatCitation` already sets it, and the title itself italicised when the
  * work stands alone (see `STANDALONE_TYPES`). What the record rail prints.
  *
- * The title and byline are data, not markup, so they are escaped here; the
- * details string arrives from `formatCitation` already carrying its `<em>`.
+ * The title, byline and year are data, not markup, so they are escaped here;
+ * the details string arrives from `formatCitation` with its fields escaped and
+ * carrying its `<em>`.
  */
 export function formatReferenceHtml(
 	publication: Publication,
@@ -381,7 +402,7 @@ export function formatReferenceHtml(
 
 	return [
 		authors && closeElement(authors),
-		year && `(${year}).`,
+		year && `(${escapeHtml(String(year))}).`,
 		titleHtml,
 		detailsHtml,
 		options.typeLabel && `[${escapeHtml(label)}]`,

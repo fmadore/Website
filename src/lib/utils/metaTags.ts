@@ -3,6 +3,7 @@
  * Provides common meta tag creation, author name formatting, and tag validation.
  */
 
+import { isPersonContributor } from '#lib/utils/contributor.ts';
 import { toLastFirstFormat } from '#lib/utils/nameUtils.ts';
 import type { Contributor } from '#lib/types/contributor.ts';
 
@@ -39,6 +40,21 @@ export function createAuthorTags(
 		name: tagName,
 		content: toLastFirstFormat(author)
 	}));
+}
+
+/**
+ * The people a talk is credited to, in order, as citation managers file a name.
+ *
+ * A record credited to an organisation alone falls back to `siteAuthor`: CIRAM
+ * convened the round table, and the site's author spoke at it, which is why the
+ * record is here.
+ */
+export function creditedPeople(
+	authors: readonly Contributor[] | undefined,
+	siteAuthor: string
+): string[] {
+	const people = authors?.filter(isPersonContributor) ?? [];
+	return (people.length > 0 ? people : [siteAuthor]).map(toLastFirstFormat);
 }
 
 /**

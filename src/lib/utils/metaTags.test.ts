@@ -5,6 +5,7 @@ import {
 	createCoinsParams,
 	createConditionalTag,
 	createAuthorTags,
+	creditedPeople,
 	getFullUrl,
 	deduplicateAndFilterTags,
 	type HeadTagEntry
@@ -99,6 +100,27 @@ describe('buildHeadTags', () => {
 			{ name: 'citation_author', content: 'Madore, Frédérick' },
 			{ name: 'citation_author', content: 'Doe, Jane' }
 		]);
+	});
+});
+
+describe('creditedPeople', () => {
+	const siteAuthor = 'Frédérick Madore';
+
+	it('names everyone credited, in order, whoever comes first', () => {
+		expect(
+			creditedPeople([{ name: 'Jane Doe', personId: 'jane-doe' }, siteAuthor], siteAuthor)
+		).toEqual(['Doe, Jane', 'Madore, Frédérick']);
+	});
+
+	it('keeps the site author on a record credited to an organisation alone', () => {
+		expect(creditedPeople([{ name: 'CIRAM', kind: 'organisation' }], siteAuthor)).toEqual([
+			'Madore, Frédérick'
+		]);
+	});
+
+	it('falls back to the site author when nobody is credited', () => {
+		expect(creditedPeople(undefined, siteAuthor)).toEqual(['Madore, Frédérick']);
+		expect(creditedPeople([], siteAuthor)).toEqual(['Madore, Frédérick']);
 	});
 });
 

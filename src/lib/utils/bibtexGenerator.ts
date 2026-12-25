@@ -1,12 +1,24 @@
 import type { Publication } from '#lib/types/index.ts';
 import type { Contributor } from '#lib/types/contributor.ts';
-import { getContributorNames } from '#lib/utils/contributor.ts';
-import { splitNames } from '#lib/utils/nameUtils.ts';
+import { getContributorName } from '#lib/utils/contributor.ts';
+import { parseAuthorName, splitNames, toLastFirstFormat } from '#lib/utils/nameUtils.ts';
+import { stripHtml } from '#lib/utils/textUtils.ts';
+
+/**
+ * A name as BibTeX should read it. It files a name under its last word, so one
+ * whose family name has several ("Ngue Um", "El Matine") is written "Last,
+ * First"; every other keeps its credited form.
+ */
+function bibtexName(contributor: Contributor): string {
+	return parseAuthorName(contributor).last?.includes(' ')
+		? toLastFirstFormat(contributor)
+		: getContributorName(contributor);
+}
 
 // Helper function to format authors for BibTeX
 function formatAuthors(authors: readonly Contributor[] | undefined): string {
 	if (!authors || authors.length === 0) return '';
-	return getContributorNames(authors).map(escapeBibtex).join(' and ');
+	return authors.map(bibtexName).map(escapeBibtex).join(' and ');
 }
 
 // Helper function to format page ranges for BibTeX
@@ -179,7 +191,7 @@ export function generateBibtex(publication: Publication): string {
 			// These are editors for an edited work
 			bibtexFields.push(`  editor = {${formatAuthors(publication.authors)}}`);
 		} else if (typeof publication.editors === 'string' && publication.editors) {
-			bibtexFields.push(`  editor = {${escapeBibtex(publication.editors)}}`);
+			bibtexFields.push(`  editor = {${formatAuthors(splitNames(publication.editors))}}`);
 		} else if (Array.isArray(publication.editors) && publication.editors.length > 0) {
 			bibtexFields.push(`  editor = {${formatAuthors(publication.editors)}}`);
 		}
@@ -198,8 +210,10 @@ export function generateBibtex(publication: Publication): string {
 		bibtexFields.push(`  year = {${publication.year}}`);
 	}
 
+	// An abstract may carry inline markup (`<i>hadj</i>`), which BibTeX would
+	// print as written.
 	if (publication.abstract)
-		bibtexFields.push(`  abstract = {${escapeBibtex(publication.abstract)}}`);
+		bibtexFields.push(`  abstract = {${escapeBibtex(stripHtml(publication.abstract))}}`);
 	// Verbatim fields: BibLaTeX and Zotero read both as written, so an escaped
 	// underscore would become part of the address and break it.
 	if (publication.doi) bibtexFields.push(`  doi = {${publication.doi}}`);
