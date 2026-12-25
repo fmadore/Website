@@ -28,7 +28,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
-          cache: npm
 
       # No `npm ci` and no build: the script reads the data files directly via
       # Node's TypeScript type stripping and talks to OpenAlex and Wikidata's

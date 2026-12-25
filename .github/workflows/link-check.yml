@@ -50,8 +50,18 @@ jobs:
         run: |
           set +e
           node scripts/checks/check-links.mjs --report=link-report.md
-          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          status=$?
           set -e
+          # An uncaught script error also exits 1, and a crash exits with some
+          # other code; only a report names a dead link.
+          if [ "$status" != "0" ] && [ "$status" != "1" ] && [ "$status" != "2" ]; then
+            exit "$status"
+          fi
+          if [ ! -s link-report.md ]; then
+            echo "::error::The link check failed before producing a report."
+            exit 1
+          fi
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
 
       - name: Fail loudly when most links gave no answer
         if: steps.check.outputs.exit_code == '2'
