@@ -46,15 +46,20 @@ from datetime import date
 from pathlib import Path
 from typing import Optional
 
+# A piped Windows console defaults to a legacy code page, which cannot print
+# every file name and title here.
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, 'reconfigure'):
+        stream.reconfigure(encoding='utf-8')
+
 # NLP libraries - install with: pip install spacy
 try:
     import spacy
 except ImportError:
     print("Please install spacy: pip install spacy")
-    print("Then download models: python -m spacy download en_core_web_sm")
-    print("                      python -m spacy download fr_core_news_sm")
-    exit(1)
-
+    print("Then download models: python -m spacy download en_core_web_lg")
+    print("                      python -m spacy download fr_core_news_lg")
+    sys.exit(1)
 
 
 # Configuration
@@ -419,6 +424,11 @@ def get_output_dir() -> Path:
     return root / 'src' / 'lib' / 'data' / 'analysis' / 'publications'
 
 
+def ts_literal(value) -> str:
+    """A string, or a list of them, as TypeScript source, whatever it contains."""
+    return json.dumps(value, ensure_ascii=False)
+
+
 def write_publication_file(
     publication_id: str,
     language: str,
@@ -435,18 +445,18 @@ def write_publication_file(
     # Format frequencies
     freq_lines = []
     for f in analysis['frequencies']:
-        pos_str = f", pos: '{f['pos']}'" if f.get('pos') else ''
+        pos_str = f", pos: {ts_literal(f['pos'])}" if f.get('pos') else ''
         freq_lines.append(
-            f"\t\t{{ word: '{f['word']}', count: {f['count']}, "
-            f"lemma: '{f['lemma']}'{pos_str} }}"
+            f"\t\t{{ word: {ts_literal(f['word'])}, count: {f['count']}, "
+            f"lemma: {ts_literal(f['lemma'])}{pos_str} }}"
         )
 
     # Format bigrams (top 30)
     bigram_lines = []
     for b in bigrams[:30]:
-        words_str = json.dumps(b['words'])
         bigram_lines.append(
-            f"\t\t{{ ngram: '{b['ngram']}', words: {words_str}, count: {b['count']} }}"
+            f"\t\t{{ ngram: {ts_literal(b['ngram'])}, words: {ts_literal(b['words'])}, "
+            f"count: {b['count']} }}"
         )
 
     freq_content = ',\n'.join(freq_lines)
@@ -460,11 +470,11 @@ def write_publication_file(
 import type {{ PublicationTextAnalysis }} from '#lib/types/index.ts';
 
 export const analysis: PublicationTextAnalysis = {{
-\tpublicationId: '{publication_id}',
-\tlanguage: '{language}',
+\tpublicationId: {ts_literal(publication_id)},
+\tlanguage: {ts_literal(language)},
 \twordCount: {analysis['wordCount']},
 \tuniqueWords: {analysis['uniqueWords']},
-\tsource: '{source}',
+\tsource: {ts_literal(source)},
 \tanalyzedAt: '{today}',
 \tfrequencies: [
 {freq_content}
@@ -555,6 +565,8 @@ def main():
     )
 
     args = parser.parse_args()
+    if bool(args.file) != bool(args.id):
+        parser.error('--file and --id go together: the text, and the publication it is of')
 
     # Auto-detect language from file path if not specified
     language = args.language
@@ -633,7 +645,9 @@ def main():
         print(f"Done! Processed {len(processed_ids)} publication(s).")
         print(f"Total analyses available: {total_analyses}")
         print(f"Files written to: {get_output_dir()}")
-        print(f"\nNote: index.ts uses import.meta.glob() to auto-load all analyses.")
+        print("\nindex.ts loads every analysis file by itself. Next, run:")
+        print("  npm run gen:analysis   (the projections the site reads)")
+        print("  npm run format         (these files, in the repository's style)")
 
     # A failed file leaves its previous analysis on disk, which must not be
     # committed as if it were fresh: report every failure and exit non-zero.

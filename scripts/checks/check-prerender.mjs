@@ -83,9 +83,11 @@ if (missing.length) {
 	// differently from one stray item, and the grouping makes that obvious.
 	const bySection = new Map();
 	for (const url of missing) {
-		const section = new URL(url).pathname.split('/').filter(Boolean)[0] ?? '(root)';
+		const path = URL.parse(url)?.pathname;
+		const section =
+			path === undefined ? '(not a URL)' : (path.split('/').filter(Boolean)[0] ?? '(root)');
 		if (!bySection.has(section)) bySection.set(section, []);
-		bySection.get(section).push(new URL(url).pathname);
+		bySection.get(section).push(path ?? url);
 	}
 
 	console.error(

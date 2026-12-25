@@ -266,7 +266,7 @@ test('map markers and popups keep the site’s type and ground', async ({ page }
 		const tip = el.querySelector('.maplibregl-popup-tip')!;
 		const anchors = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
 		return Object.entries(anchors).map(([anchor, side]) => {
-			el.className = `maplibregl-popup maplibregl-popup-anchor-${anchor}`;
+			el.setAttribute('class', `maplibregl-popup maplibregl-popup-anchor-${anchor}`);
 			return getComputedStyle(tip).getPropertyValue(`border-${side}-color`) === card;
 		});
 	});

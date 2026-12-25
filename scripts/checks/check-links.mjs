@@ -47,7 +47,7 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { argv, exit } from 'node:process';
 import { optionValue } from '../lib/cli-args.mjs';
-import { classifyNetworkError, classifyStatus, linkExitCode } from './link-triage.mjs';
+import { classifyNetworkError, classifyStatus, doiFromPath, linkExitCode } from './link-triage.mjs';
 
 const BUILD_DIR = 'build';
 const SITE_HOST = 'www.frederickmadore.com';
@@ -161,7 +161,7 @@ for (const file of htmlFiles) {
 
 		const doiMatch = href.match(DOI_IN_URL);
 		if (doiMatch) {
-			const doi = decodeURIComponent(doiMatch[1]).replace(/[.,;)]+$/, '');
+			const doi = doiFromPath(doiMatch[1]);
 			if (!PLACEHOLDER_DOIS.has(doi)) record(dois, doi, page);
 			continue;
 		}
@@ -224,7 +224,12 @@ async function checkWebLink(url) {
 			// HEAD first (cheap, no body). Plenty of servers mishandle it, so any
 			// non-success falls through to a real GET before we judge the link.
 			let res = await request(url, 'HEAD');
-			if (!res.ok) res = await request(url, 'GET');
+			if (!res.ok) {
+				res = await request(url, 'GET');
+				// Only the status is wanted. An unread body holds its connection open,
+				// and some of these links are PDFs of many megabytes.
+				await res.body?.cancel();
+			}
 
 			const verdict = classifyStatus(res.status);
 			if (verdict === 'ok') return { url, status: 'ok' };

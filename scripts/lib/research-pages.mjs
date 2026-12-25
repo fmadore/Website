@@ -28,6 +28,16 @@ export function layoutChildren(source, file) {
 }
 
 /**
+ * The ids a page cites with `<ItemReference id="…">`, in document order and once
+ * each. A commented-out citation is not one, and `id` need not come first.
+ */
+export function citedIds(markup) {
+	const live = markup.replace(/<!--[\s\S]*?-->/g, '');
+	const ids = [...live.matchAll(/<ItemReference\s+[^>]*?\bid="([^"]+)"/g)].map((match) => match[1]);
+	return [...new Set(ids)];
+}
+
+/**
  * Every project page as `{ slug, file, markup }`, in path order. The folder is
  * the project's id, because it is the project's address; a folder with no
  * record of that name throws rather than carrying its prose nowhere.

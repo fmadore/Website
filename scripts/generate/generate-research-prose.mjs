@@ -31,7 +31,7 @@
  *       regenerate in memory and exit 1 if the committed file is stale.
  */
 import { CHECK_MODE, emitGenerated } from '../lib/generated-file.mjs';
-import { researchPages } from '../lib/research-pages.mjs';
+import { citedIds, researchPages } from '../lib/research-pages.mjs';
 import { removeNewTabHints } from '../../src/lib/utils/newTabHint.ts';
 
 const OUT_FILE = 'src/lib/data/researchProse.generated.ts';
@@ -69,12 +69,6 @@ function replaceToFixedPoint(text, pattern) {
 		current = current.replace(pattern, '');
 	} while (current !== previous);
 	return current;
-}
-
-/** Ids cited inline, in document order, de-duplicated. */
-function referencedIds(markup) {
-	const ids = [...markup.matchAll(/<ItemReference\s+id="([^"]+)"/g)].map((match) => match[1]);
-	return [...new Set(ids)];
 }
 
 /**
@@ -140,7 +134,7 @@ for (const { slug, file, markup } of pages) {
 	const body = toPlainText(markup, file);
 	if (body.length < 200) throw new Error(`${file}: extracted only ${body.length} characters`);
 
-	prose[slug] = { body, references: referencedIds(markup) };
+	prose[slug] = { body, references: citedIds(markup) };
 }
 
 if (Object.keys(prose).length === 0) throw new Error('No research project pages found.');

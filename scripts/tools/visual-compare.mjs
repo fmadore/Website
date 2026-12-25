@@ -20,7 +20,7 @@
  * For the same reason the CI job reports and never fails: most differences are
  * intended, and a person has to look.
  */
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, execFileSync, execSync } from 'node:child_process';
 import { appendFile, mkdir, mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
@@ -107,12 +107,9 @@ async function buildRef(ref) {
 		// The installed packages are shared: a branch that changes a dependency is
 		// compared with its own versions, which is close enough for a look.
 		await symlink(join(ROOT, 'node_modules'), join(tree, 'node_modules'), 'junction');
-		const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-		execFileSync(npm, ['run', 'build'], {
-			cwd: tree,
-			stdio: ['ignore', 'ignore', 'inherit'],
-			shell: process.platform === 'win32'
-		});
+		// One string through a shell: npm is a script on Windows, which only a
+		// shell runs, and Node deprecates passing one a list of arguments.
+		execSync('npm run build', { cwd: tree, stdio: ['ignore', 'ignore', 'inherit'] });
 	} catch (error) {
 		await cleanUp();
 		throw error;
