@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import ts from 'typescript';
+import { parseSync } from 'vite';
 import { normDoi, titleKey } from '../lib/work-keys.mjs';
 import { linkedData } from '../../src/lib/data/siteConfig.ts';
 import { isForthcoming } from '../../src/lib/utils/date-formatter.ts';
@@ -151,47 +151,57 @@ export function classify(p, candidates) {
 	return { status: candidates.length ? 'review' : 'unmatched', suggestedQid: null };
 }
 
+/**
+ * Every node of a data file's syntax tree, outermost first. Vite's parser reads
+ * TypeScript whatever compiler version is installed; TypeScript 7 no longer
+ * exports a parser from its main entry.
+ */
+function syntaxNodes(source) {
+	const { program, errors } = parseSync('publication.ts', source);
+	if (errors.length) throw new Error(`Cannot parse the data file: ${errors[0].message}`);
+	const nodes = [];
+	function visit(value) {
+		if (!value || typeof value !== 'object') return;
+		if (typeof value.type === 'string') nodes.push(value);
+		for (const child of Object.values(value)) visit(child);
+	}
+	visit(program);
+	return nodes;
+}
+/** A property's name, quoted in the source or not; undefined for a spread or a computed key. */
+const propertyName = (p) =>
+	p.type === 'Property' && !p.computed ? (p.key.name ?? p.key.value) : undefined;
+/** The text of a string literal, or of a template literal with nothing interpolated. */
+function stringText(node) {
+	if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+	if (node.type === 'TemplateLiteral' && !node.expressions.length)
+		return node.quasis[0].value.cooked;
+	return undefined;
+}
+const findProperty = (object, name) => object.properties.find((p) => propertyName(p) === name);
+/** Whether an object literal has this property, set to this string. */
+const hasString = (object, name, text) =>
+	object.properties.some((p) => propertyName(p) === name && stringText(p.value) === text);
+
 /** Patch just the exported publication's top-level field, preserving all other bytes. */
 export function insertQid(source, id, value) {
 	qid(value);
-	const ast = ts.createSourceFile('publication.ts', source, ts.ScriptTarget.Latest, true);
-	const objects = [];
-	function visit(node) {
-		if (
-			ts.isObjectLiteralExpression(node) &&
-			node.properties.some(
-				(p) =>
-					ts.isPropertyAssignment(p) &&
-					p.name.getText(ast).replace(/['"]/g, '') === 'id' &&
-					ts.isStringLiteral(p.initializer) &&
-					p.initializer.text === id
-			)
-		)
-			objects.push(node);
-		ts.forEachChild(node, visit);
-	}
-	visit(ast);
+	const objects = syntaxNodes(source).filter(
+		(node) => node.type === 'ObjectExpression' && hasString(node, 'id', id)
+	);
 	if (objects.length !== 1) throw new Error(`Cannot locate unique publication object: ${id}`);
 	const object = objects[0];
-	const existing = object.properties.find(
-		(p) => p.name?.getText(ast).replace(/['"]/g, '') === 'wikidataId'
-	);
+	const existing = findProperty(object, 'wikidataId');
 	if (existing) {
-		if (
-			!ts.isPropertyAssignment(existing) ||
-			!ts.isStringLiteral(existing.initializer) ||
-			existing.initializer.text !== value
-		)
+		if (stringText(existing.value) !== value)
 			throw new Error(`Refusing to replace existing QID for ${id}`);
 		return source;
 	}
 	// Right after `id`, so every record still opens with its id.
-	const idProperty = object.properties.find(
-		(p) => p.name?.getText(ast).replace(/['"]/g, '') === 'id'
-	);
-	const comma = source.indexOf(',', idProperty.getEnd());
-	let start = object.getStart(ast) + 1;
-	if (comma !== -1 && !source.slice(idProperty.getEnd(), comma).trim()) {
+	const idProperty = findProperty(object, 'id');
+	const comma = source.indexOf(',', idProperty.end);
+	let start = object.start + 1;
+	if (comma !== -1 && !source.slice(idProperty.end, comma).trim()) {
 		// After the comma and any line comment on the same line, which stays with `id`.
 		const lineEnd = source.slice(comma + 1).search(/\r?\n/);
 		const rest = lineEnd === -1 ? '' : source.slice(comma + 1, comma + 1 + lineEnd);
@@ -218,44 +228,27 @@ export const insertCitingQid = (source, title, value) =>
  */
 export function insertEntryQid(source, array, title, value) {
 	qid(value);
-	const ast = ts.createSourceFile('publication.ts', source, ts.ScriptTarget.Latest, true);
-	const name = (p) => p.name?.getText(ast).replace(/['"]/g, '');
-	const reviews = [];
-	function visit(node) {
-		if (
-			ts.isPropertyAssignment(node) &&
-			name(node) === array &&
-			ts.isArrayLiteralExpression(node.initializer)
+	const reviews = syntaxNodes(source)
+		.filter(
+			(node) =>
+				node.type === 'Property' &&
+				propertyName(node) === array &&
+				node.value.type === 'ArrayExpression'
 		)
-			for (const element of node.initializer.elements)
-				if (
-					ts.isObjectLiteralExpression(element) &&
-					element.properties.some(
-						(p) =>
-							ts.isPropertyAssignment(p) &&
-							name(p) === 'title' &&
-							ts.isStringLiteralLike(p.initializer) &&
-							p.initializer.text === title
-					)
-				)
-					reviews.push(element);
-		ts.forEachChild(node, visit);
-	}
-	visit(ast);
+		.flatMap((node) => node.value.elements)
+		.filter(
+			(element) => element?.type === 'ObjectExpression' && hasString(element, 'title', title)
+		);
 	if (reviews.length !== 1) throw new Error(`Cannot locate unique ${array} entry: ${title}`);
 	const review = reviews[0];
-	const existing = review.properties.find((p) => name(p) === 'wikidataId');
+	const existing = findProperty(review, 'wikidataId');
 	if (existing) {
-		if (
-			!ts.isPropertyAssignment(existing) ||
-			!ts.isStringLiteral(existing.initializer) ||
-			existing.initializer.text !== value
-		)
+		if (stringText(existing.value) !== value)
 			throw new Error(`Refusing to replace existing QID of ${array} entry ${title}`);
 		return source;
 	}
 	const first = review.properties[0];
-	const start = first.getStart(ast);
+	const start = first.start;
 	// On its own line when the fields are one per line, else inline.
 	const indent = source.slice(source.lastIndexOf('\n', start) + 1, start);
 	const newline = source.includes('\r\n') ? '\r\n' : '\n';
