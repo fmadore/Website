@@ -77,6 +77,13 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+    # TypeScript 7 waits on typescript-eslint, whose peer range stops below 6.1,
+    # so `npm ci` fails. Remove this once it accepts 7; `npm run check:tsgo` runs
+    # the native compiler meanwhile.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types:
+          - 'version-update:semver-major'
 
   # The Python tools the font-subset check runs (scripts/requirements.txt),
   # pinned exactly so a release cannot change subset bytes under an unrelated
