@@ -40,6 +40,8 @@ function citedByWithContexts(pub: Publication, set: CitationContextSet | undefin
 			context: compact({
 				status: context.status,
 				language: context.language,
+				model: context.model,
+				extracted: context.extracted,
 				passages: context.passages?.map((passage) => compact({ ...passage }))
 			})
 		};

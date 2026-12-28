@@ -40,6 +40,14 @@ export const madoreIslamPolitiqueOuagadougou2013: Publication = {
 	project: "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 	citedBy: [
 		{
+			wikidataId: 'Q113524571',
+			authors: ['Maud Saint-Lary'],
+			year: 2019,
+			title: 'Réislamisations au Burkina Faso : questions de genre et enjeux sociaux',
+			source: 'Paris: Karthala, 2019',
+			url: 'https://www.karthala.com/religions-contemporaines/3311-reislamisations-au-burkina-faso-9782811118730.html'
+		},
+		{
 			wikidataId: 'Q113524515',
 			authors: ['Rahmane Idrissa'],
 			year: 2017,

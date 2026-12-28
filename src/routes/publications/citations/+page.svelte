@@ -45,7 +45,7 @@
 	 */
 	const works: CitingWorkRow[] = untrack(() => data.works);
 	const coverage = untrack(() => data.coverage);
-	const models = untrack(() => data.models).join(', ');
+	const models = untrack(() => data.models).join(' and ');
 
 	/** A dimension that matches a work holding any of the active values. */
 	const anyOf = (values: (work: CitingWorkRow) => string[]) => ({
@@ -335,16 +335,15 @@
 		</div>
 		<p>
 			This page is an experiment, and a work in progress. It tests whether a language model can
-			recover, from the full texts of the works that cite mine, the sentences in which they do so.
-			The pilot read every work that cites one article, <cite>
-				The New Vitality of Salafism in Côte d’Ivoire
-			</cite> (2016), and recorded each of my publications those works cite. Works citing only my other
-			publications are still to be read; the coverage table at the foot of the page says how far each
-			publication has got.
+			recover, from the full texts of the works that cite mine, the sentences in which they do so. A
+			pilot covered one article; the page now covers every publication with a recorded citation, as
+			far as I hold the full text of the works that cite it. The coverage table at the foot of the
+			page lists the works that could not be read.
 		</p>
 		<p>
-			{models}, a language model made by Anthropic, located each passage in the full text of the
-			citing work, and a script then checked it word for word against that text.
+			{models}, {data.models.length === 1 ? 'a language model' : 'language models'} made by Anthropic,
+			located the passages in the full text of the citing works, and a script then checked each one word
+			for word against that text.
 			{#if fromPrint > 0}
 				{fromPrint === 1 ? 'One passage was' : `${fromPrint} passages were`} read from a printed copy
 				instead, and {fromPrint === 1 ? 'is' : 'are'} marked as such.
@@ -391,7 +390,7 @@
 							<span>{pub.bibliographyOnly.length} bibliography only</span>
 						{/if}
 						{#if pub.unread.length > 0}<span>{pub.unread.length} no full text</span>{/if}
-						{#if pub.pending > 0}<span>{pub.pending} to read</span>{/if}
+						{#if pub.pending > 0}<span>{pub.pending} to review</span>{/if}
 					</span>
 				</div>
 			{/each}

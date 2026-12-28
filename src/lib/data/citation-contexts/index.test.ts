@@ -19,8 +19,10 @@ it('records passages for every quoted work, and only for those', () => {
 			else expect(passages, context.citing).toEqual([]);
 			for (const passage of passages) {
 				expect(passage.text.trim(), context.citing).not.toBe('');
-				// Note numbers are removed for display: none may stay glued to a word.
-				expect(passage.text, context.citing).not.toMatch(/[a-zà-ÿ.)”’]\d{1,3}(?=[\s.,;:]|$)/);
+				// Note numbers are removed for display: none may stay glued to a word (a decimal, `2.0`, is not one).
+				expect(passage.text, context.citing).not.toMatch(
+					/(?:[a-zà-ÿ)”’]|(?<!\d)\.)\d{1,3}(?=[\s.,;:]|$)/
+				);
 			}
 			expect(context.language, context.citing).toMatch(/^[a-z]{2}$/);
 		}

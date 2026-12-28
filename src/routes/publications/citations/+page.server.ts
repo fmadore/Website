@@ -28,6 +28,6 @@ export const load: PageServerLoad = () => {
 			pending: section.pending.length,
 			entries: section.entryCount
 		})),
-		models: [...new Set(sections.map((section) => section.model))]
+		models: [...new Set(sections.flatMap((section) => section.models))]
 	};
 };

@@ -1,6 +1,6 @@
 import type { CitationContextSet } from '#lib/types/index.ts';
 
-// Pilot run of 12 October 2026 (see src/lib/types/citationContext.ts).
+// Pilot run of 12 October 2026, and the full run of 28 December (see src/lib/types/citationContext.ts).
 export const religiosityUniversityCampusesContexts: CitationContextSet = {
 	id: 'religiosity-university-campuses',
 	model: 'Claude Haiku 5.5',
@@ -28,6 +28,21 @@ export const religiosityUniversityCampusesContexts: CitationContextSet = {
 					inNote: true
 				}
 			]
-		}
+		},
+		{
+			citing: 'Q141697097',
+			language: 'en',
+			status: 'quoted',
+			model: 'Claude Sonnet 5.6',
+			extracted: '2026-12-28',
+			passages: [
+				{
+					text: 'As a consequence, the knowledge generated within universities and its ideological, religious, or colonial biases strongly shape the complex ‘conflictual environment’ of HE institutions.',
+					citedAs: 'note 23'
+				}
+			]
+		},
+		{ citing: 'Q141708182', language: 'en', status: 'unread' },
+		{ citing: 'Q141886065', language: 'en', status: 'unread' }
 	]
 };

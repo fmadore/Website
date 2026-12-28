@@ -105,6 +105,14 @@ Frédérick Madore montre comment l'islam peut constituer un vecteur d'autonomis
 	],
 	citedBy: [
 		{
+			wikidataId: 'Q122948173',
+			authors: ['Vincent Hiribarren'],
+			year: 2022,
+			title: "Review of Frédérick Madore 'Islam Burkina Faso Collection'",
+			source: 'Mande Studies 24 (2022): 325-27.',
+			url: 'https://doi.org/10.2979/mnd.2022.a908483'
+		},
+		{
 			wikidataId: 'Q142564991',
 			authors: ['Sibiri Bamba', 'Sékou Traoré'],
 			year: 2025,

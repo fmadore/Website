@@ -1,6 +1,6 @@
 /**
- * Markdown twin of `/publications/citations`: every citing work the pilot has
- * read, the passages in which it cites the site's publications, and how far
+ * Markdown twin of `/publications/citations`: every citing work read so
+ * far, the passages in which it cites the site's publications, and how far
  * the works citing each publication have been read.
  *
  * Built from the same joined rows the page's server load hands it
@@ -63,7 +63,7 @@ function coverageRow(pub: CitationContextSection): string {
 		`${pub.quoted.length} quoted`,
 		pub.bibliographyOnly.length > 0 && `${pub.bibliographyOnly.length} bibliography only`,
 		pub.unread.length > 0 && `${pub.unread.length} no full text`,
-		pub.pending.length > 0 && `${pub.pending.length} to read`
+		pub.pending.length > 0 && `${pub.pending.length} to review`
 	]
 		.filter(Boolean)
 		.join(', ');
@@ -81,7 +81,7 @@ export function citationsMarkdown(
 	works: readonly CitingWorkRow[]
 ): string {
 	const passages = works.reduce((sum, work) => sum + work.passageCount, 0);
-	const models = [...new Set(sections.map((section) => section.model))].join(', ');
+	const models = [...new Set(sections.flatMap((section) => section.models))];
 	const fromPrint = works
 		.flatMap((work) => work.groups.flatMap((group) => group.passages))
 		.filter((passage) => passage.checkedBy === 'reader').length;
@@ -94,10 +94,10 @@ export function citationsMarkdown(
 			'About this experiment',
 			`This is an experiment, and a work in progress. It tests whether a language model can recover, from the full texts of the works that cite ${author.name}'s, the sentences in which they do so.${
 				pilot
-					? ` The pilot read every work that cites one article, ${link(pilot.title, markdownUrl(`/publications/${pilot.id}`))} (${pilot.year}), and recorded each of his publications those works cite.`
+					? ` A pilot covered one article, ${link(pilot.title, markdownUrl(`/publications/${pilot.id}`))} (${pilot.year}); the page now covers every publication with a recorded citation, as far as a full text of the works that cite it was at hand.`
 					: ''
-			} Works citing only his other publications are still to be read; the coverage list below says how far each publication has got.`,
-			`${models ? `${inline(models)}, a language model made by Anthropic, located each passage in the full text of the citing work, and a script then checked it word for word against that text. ` : ''}${
+			} The coverage list below names the works that could not be read.`,
+			`${models.length > 0 ? `${inline(models.join(' and '))}, ${models.length === 1 ? 'a language model' : 'language models'} made by Anthropic, located the passages in the full text of the citing works, and a script then checked each one word for word against that text. ` : ''}${
 				fromPrint > 0
 					? `${fromPrint === 1 ? 'One passage was' : `${fromPrint} passages were`} read from a printed copy instead, and ${fromPrint === 1 ? 'is' : 'are'} marked as such. `
 					: ''

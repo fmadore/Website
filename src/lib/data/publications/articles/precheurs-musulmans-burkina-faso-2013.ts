@@ -43,6 +43,15 @@ export const precheursMusulmansBurkinaFaso: Publication = {
 	project: "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 	citedBy: [
 		{
+			wikidataId: 'Q126191736',
+			authors: ['Muriel Gomez-Perez', 'Bertin Yameogo'],
+			year: 2024,
+			title: 'Women in Burkina Faso',
+			source:
+				'In Oxford Research Encyclopedia of African History. Oxford: Oxford University Press, 2024',
+			url: 'https://doi.org/10.1093/acrefore/9780190277734.013.572'
+		},
+		{
 			wikidataId: 'Q113524571',
 			authors: ['Maud Saint-Lary'],
 			year: 2019,

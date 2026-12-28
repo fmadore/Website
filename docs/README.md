@@ -13,6 +13,9 @@ What is here and why. The conventions themselves live in the root files
 - [`collaborator-affiliations.md`](collaborator-affiliations.md) — how the
   collaborator view on the visualisation pages loads the people and institution
   registries, and how an affiliation is recorded.
+- [`citations-in-context.md`](citations-in-context.md) — how the passages on
+  `/publications/citations` are located and reviewed, how far the reading has
+  got, and which citing works still lack a full text.
 - [`wikidata-publications.md`](wikidata-publications.md) — the workflow that
   reconciles publication records with Wikidata and writes QIDs back.
 - [`audits/2026-11-audit.md`](audits/2026-11-audit.md) — the November review; its Status section says

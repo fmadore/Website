@@ -1,6 +1,6 @@
 import type { CitationContextSet } from '#lib/types/index.ts';
 
-// Pilot run of 12 October 2026 (see src/lib/types/citationContext.ts).
+// Pilot run of 12 October 2026, and the full run of 28 December (see src/lib/types/citationContext.ts).
 export const salafismCoteDivoire2016Contexts: CitationContextSet = {
 	id: 'salafism-cote-divoire-2016',
 	model: 'Claude Haiku 5.5',
@@ -17,11 +17,7 @@ export const salafismCoteDivoire2016Contexts: CitationContextSet = {
 				}
 			]
 		},
-		{
-			citing: 'Q116777856',
-			language: 'fr',
-			status: 'unread'
-		},
+		{ citing: 'Q116777856', language: 'fr', status: 'unread' },
 		{
 			citing: 'Q113528286',
 			language: 'fr',
@@ -153,11 +149,7 @@ export const salafismCoteDivoire2016Contexts: CitationContextSet = {
 				}
 			]
 		},
-		{
-			citing: 'Q116057060',
-			language: 'fr',
-			status: 'bibliography-only'
-		},
+		{ citing: 'Q116057060', language: 'fr', status: 'bibliography-only' },
 		{
 			citing: 'Q141697079',
 			language: 'en',
@@ -265,21 +257,9 @@ export const salafismCoteDivoire2016Contexts: CitationContextSet = {
 				}
 			]
 		},
-		{
-			citing: 'Q141697076',
-			language: 'fr',
-			status: 'bibliography-only'
-		},
-		{
-			citing: 'Q141708184',
-			language: 'en',
-			status: 'unread'
-		},
-		{
-			citing: 'Q141708130',
-			language: 'en',
-			status: 'unread'
-		},
+		{ citing: 'Q141697076', language: 'fr', status: 'bibliography-only' },
+		{ citing: 'Q141708184', language: 'en', status: 'unread' },
+		{ citing: 'Q141708130', language: 'en', status: 'unread' },
 		{
 			citing: 'Q141697091',
 			language: 'id',
@@ -304,6 +284,69 @@ export const salafismCoteDivoire2016Contexts: CitationContextSet = {
 					text: 'Frédérick Madore menunjukkan bahwa dinamika internal gerakan ini pada 1990-an dan 2000-an mengarah pada penguatan organisasi, pembinaan kader, ekspansi pendidikan, dan pencarian legitimasi publik, bukan pada pembenaran kekerasan. Bahkan ketika memiliki akar Salafi, gerakan ini lebih tepat dipahami sebagai arus legalis dan dakwahis daripada gerakan militan.',
 					page: '240',
 					citedAs: 'note 20'
+				}
+			]
+		},
+		{
+			citing: 'Q142346669',
+			language: 'en',
+			status: 'quoted',
+			model: 'Claude Sonnet 5.6',
+			extracted: '2026-12-28',
+			passages: [
+				{
+					text: 'The result of these developments has been the opening up of spheres of influence and authority for a new and younger generation of leaders, the restructuring of the Islamic sphere (Gomez-Perez and Madore 2013; Madore 2016), and the constitution of various Salafi social formations across the region (Kobo 2012; Iddrisu 2012; Sounaye 2016).',
+					page: '170',
+					citedAs: 'Madore 2016'
+				}
+			]
+		},
+		{
+			citing: 'Q142564852',
+			language: 'fr',
+			status: 'bibliography-only',
+			model: 'Claude Sonnet 5.6',
+			extracted: '2026-12-28'
+		},
+		{ citing: 'Q141755812', language: 'en', status: 'unread' },
+		{
+			citing: 'Q142221396',
+			language: 'fr',
+			status: 'quoted',
+			model: 'Claude Sonnet 5.6',
+			extracted: '2026-12-28',
+			passages: [
+				{
+					text: 'La crise entre les wahhabites et non-wahhabites (traditionnalistes) en Côte d’Ivoire (M. Miran, 1998 ; A. A. Diffi Yao, 2015 ; F. Madore, 2016) est résumée par l’expression prosaïque de conflit des « bras croisés » ; la position des bras désignant les wahhabites lorsqu’ils sont repliés (bras croisés) et les traditionnalistes lorsqu’ils ne le sont pas (bras ballants).',
+					page: '136',
+					citedAs: 'F. Madore, 2016'
+				}
+			]
+		},
+		{
+			citing: 'Q142346602',
+			language: 'en',
+			status: 'quoted',
+			model: 'Claude Sonnet 5.6',
+			extracted: '2026-12-28',
+			passages: [
+				{
+					text: "Far from becoming radicalized and despite increasing levels of activism, the country's Salafi elites and main national associations demonstrated civic engagement and opposition to terrorism. They also increased their participation in socio-economic activities as well as their willingness to act as an intermediary between the Muslim community and the country's political leadership (Madore, 2016).",
+					page: '18',
+					citedAs: 'Madore, 2016'
+				}
+			]
+		},
+		{
+			citing: 'Q115705828',
+			language: 'fr',
+			status: 'quoted',
+			model: 'Claude Sonnet 5.6',
+			extracted: '2026-12-28',
+			passages: [
+				{
+					text: 'Plus arabophone que francophone, longtemps en retrait par rapport à l’État, le leadership du CODIS tente désormais de s’imposer sur la scène publique, en affichant clairement son respect de la légalité constitutionnelle.',
+					citedAs: 'note 24'
 				}
 			]
 		}

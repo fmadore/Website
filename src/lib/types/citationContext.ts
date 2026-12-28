@@ -38,12 +38,15 @@ export type CitationContext = {
 	language: string;
 	status: CitationContextStatus;
 	passages?: CitationPassage[];
+	/** Set when a later run than the set's own read this work: its model and its date. */
+	model?: string;
+	extracted?: string;
 };
 
 export type CitationContextSet = {
 	/** The cited publication's id. */
 	id: string;
-	/** The model that located the passages, as the page credits it. */
+	/** The model that located the passages, as the page credits it; an entry may name another. */
 	model: string;
 	/** ISO date of the run. */
 	extracted: string;

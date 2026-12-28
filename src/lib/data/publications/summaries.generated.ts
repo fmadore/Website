@@ -1008,7 +1008,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Digital Humanities and AI in African Studies",
 		"abstractExcerpt": "Cet article propose une réflexion sur les possibilités inédites qu'offre le numérique pour développer de nouvelles méthodes de recherche et de diffusion de données sur l'histoire de l'islam en Afrique de l'Ouest, ainsi qu",
-		"citedByCount": 5,
+		"citedByCount": 6,
 		"tocAuthors": [],
 		"sourceDirType": "articles"
 	},
@@ -1137,7 +1137,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "Drawing on the case of the Association des Élèves et Étudiants Musulmans de Côte d’Ivoire (AEEMCI), the main Muslim student association in Côte d’Ivoire, we examine how Islamic activism on campus has changed since the 197",
-		"citedByCount": 3,
+		"citedByCount": 4,
 		"tocAuthors": [],
 		"sourceDirType": "chapters"
 	},
@@ -1437,7 +1437,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "L'étude de la participation de trois cohortes d'imams et de prêcheurs de Ouagadougou dans les débats sociopolitiques entre 1960 et 2012 souligne l'importance de l'analyse des interactions intergénérationnelles pour saisir",
-		"citedByCount": 14,
+		"citedByCount": 15,
 		"tocAuthors": [],
 		"sourceDirType": "dissertations"
 	},
@@ -1699,7 +1699,7 @@ export const publicationSummaries: PublicationSummary[] = [
 		],
 		"project": "Youth and Women's Islamic Activism in Côte d'Ivoire and Burkina Faso",
 		"abstractExcerpt": "Depuis le tournant des années 1990, la visibilité accrue de l'islam dans l'espace public au Burkina Faso s'est manifestée entre autres par l'émergence de prêcheurs et prêcheuses de plus en plus médiatisés. La participatio",
-		"citedByCount": 19,
+		"citedByCount": 20,
 		"tocAuthors": [],
 		"sourceDirType": "articles"
 	},
@@ -2302,7 +2302,7 @@ export const publicationSummaries: PublicationSummary[] = [
 			}
 		],
 		"abstractExcerpt": "L'islam a connu une progression fulgurante au Burkina Faso depuis les dernières décennies. Ce pays, autrefois qualifié de \"fille aimée de l'Église\", compte aujourd'hui plus de 60 % de musulmans. Outre leur importance numé",
-		"citedByCount": 19,
+		"citedByCount": 20,
 		"tocAuthors": [],
 		"sourceDirType": "books"
 	},

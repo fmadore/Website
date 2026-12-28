@@ -42,7 +42,8 @@ export type CitationContextSection = {
 	id: string;
 	title: string;
 	year: number;
-	model: string;
+	/** Every model that located a passage or read a work of this set. */
+	models: string[];
 	extracted: string;
 	quoted: CitationContextEntry[];
 	bibliographyOnly: CitationContextEntry[];
@@ -65,13 +66,16 @@ export const CITING_WORK_KIND_LABELS: Record<CitingWorkKind, string> = {
 };
 
 export const LANGUAGE_NAMES: Record<string, string> = {
+	cs: 'Czech',
 	de: 'German',
 	en: 'English',
 	fr: 'French',
-	id: 'Indonesian'
+	id: 'Indonesian',
+	it: 'Italian',
+	tr: 'Turkish'
 };
 
-/** One citing work with every passage the pilot quoted from it. */
+/** One citing work with every passage quoted from it. */
 export type CitingWorkRow = {
 	key: string;
 	authors: string[];
@@ -118,6 +122,12 @@ const byYearThenAuthor = (
 	b: { year: number; authors: string[] }
 ) => b.year - a.year || (a.authors[0] ?? '').localeCompare(b.authors[0] ?? '');
 
+/** The models that read a set's works; an entry without full text was read by none. */
+function contextModels(set: CitationContextSet): string[] {
+	const read = set.contexts.filter((context) => context.status !== 'unread');
+	return [...new Set(read.map((context) => context.model ?? set.model))];
+}
+
 export function buildCitationContextSection(
 	set: CitationContextSet,
 	publication: Pick<Publication, 'id' | 'title' | 'year' | 'citedBy'>
@@ -157,7 +167,7 @@ export function buildCitationContextSection(
 		id: publication.id,
 		title: typesetQuotes(publication.title),
 		year: publication.year,
-		model: set.model,
+		models: contextModels(set),
 		extracted: set.extracted,
 		quoted,
 		bibliographyOnly: pick('bibliography-only'),
