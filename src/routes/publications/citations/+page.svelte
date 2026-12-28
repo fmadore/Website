@@ -32,12 +32,13 @@
 	/**
 	 * Citing works, browsed. Each row is one work that cites my publications,
 	 * keyed by its year and language, holding the sentences in which it cites
-	 * them, grouped by the publication cited. The quotation takes the document
+	 * them, grouped by the publication cited, or by the publications where a
+	 * sentence cites several. The quotation takes the document
 	 * voice; where it sits (page, citation form, note) is apparatus and takes
 	 * the data voice under it. The facets are the index pages' own: the kind of
 	 * work in the type row, its language, the cited publication, the citing
 	 * authors and the years. Works read without a
-	 * quotable passage, and those not read yet, are counted in the coverage
+	 * quotable passage, and those not covered yet, are counted in the coverage
 	 * table, so the page never implies that every citation was quoted.
 	 *
 	 * The page is prerendered and its data never changes after load, so the
@@ -60,7 +61,9 @@
 
 	const kindOf = (work: CitingWorkRow) => [work.kind];
 	const languageOf = (work: CitingWorkRow) => [work.language];
-	const citedOf = (work: CitingWorkRow) => work.groups.map((group) => group.publicationTitle);
+	const citedOf = (work: CitingWorkRow) => [
+		...new Set(work.groups.flatMap((group) => group.publications.map((pub) => pub.title)))
+	];
 
 	const filters = new EntityFilterSystem({
 		items: works,
@@ -70,10 +73,8 @@
 			String(work.year),
 			typeLabels[work.kind] ?? '',
 			...work.authors,
-			...work.groups.flatMap((group) => [
-				group.publicationTitle,
-				...group.passages.map((passage) => passage.text)
-			])
+			...citedOf(work),
+			...work.groups.flatMap((group) => group.passages.map((passage) => passage.text))
 		],
 		matchesYearRange: (work, range) => work.year >= range.min && work.year <= range.max,
 		years: [...new Set(works.map((work) => work.year))].sort((a, b) => a - b),
@@ -143,7 +144,9 @@
 			work,
 			groups:
 				af.cited.length > 0
-					? work.groups.filter((group) => af.cited.includes(group.publicationTitle))
+					? work.groups.filter((group) =>
+							group.publications.some((pub) => af.cited.includes(pub.title))
+						)
 					: work.groups
 		}))
 	);
@@ -272,14 +275,19 @@
 								<p class="citation-source">{work.source}</p>
 							{/if}
 
-							{#each groups as group (group.publicationId)}
+							{#each groups as group (group)}
 								<p class="citation-cites">
-									Cites <a
-										href={resolve('/publications/[id]', { id: group.publicationId })}
-										data-sveltekit-preload-code="tap"
-									>
-										<cite>{group.publicationTitle}</cite>
-									</a>
+									{#each group.publications as pub, i (pub.id)}
+										<span class="citation-cited">
+											{i === 0 ? 'Cites' : ' and'}
+											<a
+												href={resolve('/publications/[id]', { id: pub.id })}
+												data-sveltekit-preload-code="tap"
+											>
+												<cite>{pub.title}</cite>
+											</a>
+										</span>
+									{/each}
 								</p>
 								{#each group.passages as passage, i (i)}
 									<figure class="citation-passage">
@@ -337,8 +345,8 @@
 			This page is an experiment, and a work in progress. It tests whether a language model can
 			recover, from the full texts of the works that cite mine, the sentences in which they do so. A
 			pilot covered one article; the page now covers every publication with a recorded citation, as
-			far as I hold the full text of the works that cite it. The coverage table at the foot of the
-			page lists the works that could not be read.
+			far as I hold the full text of the works that cite it. The rest are not covered yet; the
+			coverage table at the foot of the page says how many.
 		</p>
 		<p>
 			{models}, {data.models.length === 1 ? 'a language model' : 'language models'} made by Anthropic,
@@ -360,8 +368,8 @@
 		</div>
 		<p class="section-note">
 			How far the works citing each publication have been read. A work is quoted when it cites the
-			publication in its text; some list it in their bibliography only, and some could not be read
-			because no full text was available.
+			publication in its text; some list it in their bibliography only, and some are not covered
+			yet.
 		</p>
 		<div class="ledger ledger--ruled ledger--tight coverage-ledger">
 			{#each coverage as pub (pub.id)}
@@ -380,17 +388,13 @@
 						{#if pub.bibliographyOnly.length > 0}
 							<p class="coverage-note">Bibliography only: {names(pub.bibliographyOnly)}</p>
 						{/if}
-						{#if pub.unread.length > 0}
-							<p class="coverage-note">No full text: {names(pub.unread)}</p>
-						{/if}
 					</div>
 					<span class="ledger-meta coverage-figures">
 						<span>{pub.quoted} quoted</span>
 						{#if pub.bibliographyOnly.length > 0}
 							<span>{pub.bibliographyOnly.length} bibliography only</span>
 						{/if}
-						{#if pub.unread.length > 0}<span>{pub.unread.length} no full text</span>{/if}
-						{#if pub.pending > 0}<span>{pub.pending} to review</span>{/if}
+						{#if pub.notCovered > 0}<span>{pub.notCovered} not covered yet</span>{/if}
 					</span>
 				</div>
 			{/each}
@@ -448,7 +452,7 @@
 		color: var(--color-text-light);
 	}
 
-	/* Which of my publications the passages below cite: a serif line, the
+	/* Which of my publications the passages below cite: a serif line, each
 	 * title a link to its record. */
 	.citation-cites {
 		margin: var(--space-md) 0 0;
@@ -456,6 +460,12 @@
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-sm);
 		color: var(--color-text-light);
+	}
+
+	/* A passage can cite several, whose titles run long and hold commas of
+	 * their own: each starts a line. */
+	.citation-cited {
+		display: block;
 	}
 
 	.citation-cites a {

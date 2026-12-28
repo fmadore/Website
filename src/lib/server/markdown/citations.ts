@@ -13,8 +13,10 @@ import { author } from '#lib/data/siteConfig.ts';
 import {
 	CITING_WORK_KIND_LABELS,
 	type CitationContextSection,
+	type CitedPublication,
 	type CitingWorkRow
 } from '#lib/utils/citationContexts.ts';
+import { joinNames } from '#lib/utils/nameUtils.ts';
 import { blocks, bullets, document, entries, groupByYear, inline, link, section } from './markdown';
 import { markdownUrl, pageUrl, resolveLink, SITE } from './site';
 
@@ -36,7 +38,9 @@ function quotation(passage: CitationPassage): string {
 	return `> ${inline(passage.text)}${where ? `\n>\n> — ${inline(where)}` : ''}`;
 }
 
-/** One citing work: its byline and source, then each publication it cites and the passages. */
+const twinLink = (pub: CitedPublication) => link(pub.title, markdownUrl(`/publications/${pub.id}`));
+
+/** One citing work: its byline and source, then the publications it cites and the passages. */
 function citingWork(work: CitingWorkRow): string {
 	const title = work.url ? link(work.title, resolveLink(work.url)) : `*${inline(work.title)}*`;
 	const byline = `**${inline(work.authors.join(', '))} (${work.year}).** ${title}.${
@@ -47,7 +51,7 @@ function citingWork(work: CitingWorkRow): string {
 		`${byline}\n${inline(meta)}`,
 		...work.groups.map((group) =>
 			blocks(
-				`Cites ${link(group.publicationTitle, markdownUrl(`/publications/${group.publicationId}`))}:`,
+				`Cites ${joinNames(group.publications.map(twinLink))}:`,
 				...group.passages.map(quotation)
 			)
 		)
@@ -62,17 +66,14 @@ function coverageRow(pub: CitationContextSection): string {
 	const figures = [
 		`${pub.quoted.length} quoted`,
 		pub.bibliographyOnly.length > 0 && `${pub.bibliographyOnly.length} bibliography only`,
-		pub.unread.length > 0 && `${pub.unread.length} no full text`,
-		pub.pending.length > 0 && `${pub.pending.length} to review`
+		pub.notCoveredCount > 0 && `${pub.notCoveredCount} not covered yet`
 	]
 		.filter(Boolean)
 		.join(', ');
-	const head = `${link(pub.title, markdownUrl(`/publications/${pub.id}`))} (${pub.year}): ${figures}.`;
-	const notes = [
-		pub.bibliographyOnly.length > 0 && `Bibliography only: ${inline(names(pub.bibliographyOnly))}.`,
-		pub.unread.length > 0 && `No full text: ${inline(names(pub.unread))}.`
-	].filter(Boolean);
-	return [head, ...notes].join('\n');
+	const head = `${twinLink(pub)} (${pub.year}): ${figures}.`;
+	return pub.bibliographyOnly.length > 0
+		? `${head}\nBibliography only: ${inline(names(pub.bibliographyOnly))}.`
+		: head;
 }
 
 /** `/publications/citations.md` */
@@ -96,7 +97,7 @@ export function citationsMarkdown(
 				pilot
 					? ` A pilot covered one article, ${link(pilot.title, markdownUrl(`/publications/${pilot.id}`))} (${pilot.year}); the page now covers every publication with a recorded citation, as far as a full text of the works that cite it was at hand.`
 					: ''
-			} The coverage list below names the works that could not be read.`,
+			} The rest are not covered yet; the coverage list below says how many.`,
 			`${models.length > 0 ? `${inline(models.join(' and '))}, ${models.length === 1 ? 'a language model' : 'language models'} made by Anthropic, located the passages in the full text of the citing works, and a script then checked each one word for word against that text. ` : ''}${
 				fromPrint > 0
 					? `${fromPrint === 1 ? 'One passage was' : `${fromPrint} passages were`} read from a printed copy instead, and ${fromPrint === 1 ? 'is' : 'are'} marked as such. `
@@ -106,7 +107,7 @@ export function citationsMarkdown(
 		...groupByYear(works).map(([year, items]) => section(year, ...items.map(citingWork))),
 		section(
 			'Coverage',
-			'How far the works citing each publication have been read. A work is quoted when it cites the publication in its text; some list it in their bibliography only, and some could not be read because no full text was available.',
+			'How far the works citing each publication have been read. A work is quoted when it cites the publication in its text; some list it in their bibliography only, and some are not covered yet.',
 			bullets(sections.map(coverageRow))
 		)
 	);

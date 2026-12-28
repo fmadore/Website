@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CitationContextSet, CitingWork } from '#lib/types/index.ts';
+import type { CitationContextSet, CitationPassage, CitingWork } from '#lib/types/index.ts';
 import {
 	buildCitationContextSection,
 	buildCitationContextSections,
@@ -72,10 +72,13 @@ describe('citation contexts', () => {
 		expect(section.title).toBe('An “article”');
 	});
 
-	it('keeps no-full-text apart from entries the run has not reached', () => {
+	it('counts what is not covered yet, without a full text or without a reading, and names none of it', () => {
 		const section = buildCitationContextSection(set, publication);
-		expect(section.unread.map((e) => [e.key, e.language])).toEqual([['Q4', 'fr']]);
-		expect(section.pending.map((e) => [e.key, e.language])).toEqual([['Q5', undefined]]);
+		expect(section.notCoveredCount).toBe(2);
+		expect(JSON.stringify(section)).not.toMatch(/Diop|Late/);
+		expect(section.quoted.length + section.bibliographyOnly.length + section.notCoveredCount).toBe(
+			section.entryCount
+		);
 	});
 
 	it('refuses a context whose citation the publication no longer lists', () => {
@@ -103,13 +106,91 @@ describe('citation contexts', () => {
 			buildCitationContextSections([set, otherSet], [publication, other])
 		);
 		const ali = rows.find((row) => row.key === 'Q2');
-		expect(ali?.groups.map((g) => [g.publicationId, g.passages.length])).toEqual([
-			['article', 2],
-			['book', 1]
+		expect(
+			ali?.groups.map((g) => [g.publications.map((pub) => pub.id), g.passages.length])
+		).toEqual([
+			[['article'], 2],
+			[['book'], 1]
 		]);
 		expect(ali?.passageCount).toBe(3);
 		expect(ali?.language).toBe('English');
 		expect(rows.map((row) => row.key)).toEqual(['https://de.wikipedia.org/wiki/X', 'Q2', 'Q1']);
+	});
+
+	/** One work citing three publications, 2013 and two of 2016, in the passages given for each. */
+	const rowCiting = (passages: Record<'late' | 'early' | 'twin', CitationPassage[]>) => {
+		const years = { late: 2016, early: 2013, twin: 2016 };
+		const ids = Object.keys(passages) as (keyof typeof passages)[];
+		const [row] = buildCitingWorkRows(
+			buildCitationContextSections(
+				ids.map((id) => ({
+					...set,
+					id,
+					contexts: [{ citing: 'Q9', language: 'en', status: 'quoted', passages: passages[id] }]
+				})),
+				ids.map((id) => ({
+					id,
+					title: `Title ${id}`,
+					year: years[id],
+					citedBy: [work(['Sow'], 2026, { wikidataId: 'Q9' })]
+				}))
+			)
+		);
+		return row!;
+	};
+	const cited = (row: ReturnType<typeof rowCiting>) =>
+		row.groups.map((group) => [
+			group.publications.map((pub) => pub.id).join(' + '),
+			group.passages.map((passage) => `${passage.text} [${passage.citedAs ?? ''}]`)
+		]);
+
+	it('prints a passage that cites several publications once, under all of them', () => {
+		const row = rowCiting({
+			late: [{ text: 'Both.', page: '170', citedAs: 'Madore 2016b' }],
+			early: [
+				{ text: 'Alone.', page: '166', citedAs: 'Gomez-Perez and Madore 2013' },
+				{ text: 'Both.', page: '170', citedAs: 'Gomez-Perez and Madore 2013' }
+			],
+			twin: [{ text: 'Both.', page: '170', citedAs: 'Madore 2016a' }]
+		});
+		// Oldest first, then as the citing work letters them.
+		expect(cited(row)).toEqual([
+			['early + twin + late', ['Both. [Gomez-Perez and Madore 2013; Madore 2016a; Madore 2016b]']],
+			['early', ['Alone. [Gomez-Perez and Madore 2013]']]
+		]);
+		expect(row.passageCount).toBe(2);
+	});
+
+	it('keeps apart passages that cite different publications, or stand on different pages', () => {
+		const row = rowCiting({
+			late: [
+				{ text: 'Same.', page: '3' },
+				{ text: 'Same.', page: '90' }
+			],
+			early: [{ text: 'Same.', page: '3' }],
+			twin: [{ text: 'Other.', page: '3' }]
+		});
+		expect(cited(row)).toEqual([
+			['early + late', ['Same. []']],
+			['late', ['Same. []']],
+			['twin', ['Other. []']]
+		]);
+		expect(row.passageCount).toBe(3);
+	});
+
+	it('names a note that cites several publications once', () => {
+		const inNote = (late?: string, early?: string, twin?: string) =>
+			rowCiting({
+				late: [{ text: 'N.', citedAs: late }],
+				early: [{ text: 'N.', citedAs: early }],
+				twin: [{ text: 'N.', citedAs: twin }]
+			}).groups[0]!.passages[0]!.citedAs;
+		expect(inNote('note 18', 'note 18', 'note 18')).toBe('note 18');
+		expect(inNote('note 50 (Madore 2016a)', 'note 50', 'note 50 (Madore 2016b)')).toBe(
+			'note 50 (Madore 2016a; Madore 2016b)'
+		);
+		expect(inNote('note 4', 'Madore 2013', undefined)).toBe('Madore 2013; note 4');
+		expect(inNote()).toBeUndefined();
 	});
 
 	it('reads the kind of work off its source line', () => {

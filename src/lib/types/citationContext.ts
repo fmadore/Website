@@ -2,7 +2,9 @@
  * Where citing works cite one of the site's publications, quoted from their
  * own text. One set per cited publication (its `id` is the publication's);
  * each context answers one entry of that publication's `citedBy`, keyed by the
- * entry's `wikidataId`, or by its `url` when it has none.
+ * entry's `wikidataId`, or by its `url` when it has none. A passage that cites
+ * several publications is recorded in the set of each, in the same words and
+ * with the same page: that is how the page knows to print it once.
  *
  * Passages are located by a language model in each citing work's full text
  * and matched word for word against it by script before they are recorded;

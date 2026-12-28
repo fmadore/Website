@@ -12,7 +12,8 @@ the site's publications. This file tracks how far the reading has got.
 
 251 citations (a citing work and the publication it cites) from 185 works:
 
-- 189 quoted: 311 passages from 142 works
+- 189 quoted: 302 passages from 142 works (311 as recorded, since a passage
+  that cites several publications stands in the file of each)
 - 25 in the bibliography only
 - 34 without a readable full text (30 works, listed below)
 - 3 held back (see "To settle")
@@ -26,6 +27,14 @@ Their `cites work` links are in the Wikidata batches
 `reports/wikidata/run-citations-2026-12-28/batch-2` and
 `reports/wikidata/run-citations-2026-12-28b/batch-1`.
 
+## What the page shows
+
+- A passage that cites several publications is printed once, under all of them.
+  Its copies are matched by page and text, so they must be identical; a data
+  test checks it.
+- Works without a full text and works held back are counted as "not covered
+  yet" and never named. The two lists below are for the work that remains.
+
 ## To settle
 
 Held back, not quoted on the page:
@@ -36,7 +45,8 @@ Held back, not quoted on the page:
 - **Launay 2023** reviews the Islam Burkina Faso Collection website. Its own text
   does not cite the article `islam-burkina-faso-collection-2021`.
 - **Grossman 2023** cites the 2013 conference paper that has the same title as
-  the chapter `imams-islamic-preachers-ouagadougou-2020`, not the chapter.
+  the chapter `imams-islamic-preachers-ouagadougou-2020`, not the chapter. It is
+  the only citation recorded for that chapter, so the page has no row for it.
 
 Quoted exactly, but the citation does not fit the sentence, which is the citing
 authors' doing: Riswandi 2024 (forms of address in Indonesia), al-Fikri 2024

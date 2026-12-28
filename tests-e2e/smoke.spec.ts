@@ -535,7 +535,19 @@ test('citations in context quotes each citing work and filters by cited publicat
 		true
 	);
 
+	// A sentence citing two publications is quoted once, under both.
+	await page.goto('/publications/citations?author=Abdoulaye+Sounaye');
+	await ready(page);
+	const entry = page
+		.locator('#citations article')
+		.filter({ hasText: 'Salafi Revolution in West Africa' });
+	await expect(entry.getByText('The result of these developments')).toHaveCount(1);
+	const both = entry.locator('.citation-cites').filter({ hasText: 'The New Vitality of Salafism' });
+	await expect(both.getByRole('link')).toHaveCount(2);
+
+	// What has not been read is counted, not named.
 	await expect(page.getByRole('heading', { level: 2, name: 'Coverage' })).toBeVisible();
+	await expect(page.locator('.coverage-figures').first()).toContainText(/\d+ not covered yet/);
 });
 
 test('the digital humanities index files applications apart, and the CV mirrors it', async ({

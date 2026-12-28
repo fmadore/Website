@@ -28,3 +28,21 @@ it('records passages for every quoted work, and only for those', () => {
 		}
 	}
 });
+
+it('records a passage once per publication, in the same words under each it cites', () => {
+	// The page prints such a passage once, matching copies by page and text: two
+	// that differ by a quotation mark would both be printed.
+	const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+	const recorded = new Map<string, string>();
+	for (const set of citationContextSets) {
+		for (const { citing, passages = [] } of set.contexts) {
+			const texts = passages.map((passage) => `${passage.page} ${passage.text}`);
+			expect(new Set(texts).size, `${set.id}, ${citing}`).toBe(texts.length);
+			for (const { page, text } of passages) {
+				const key = `${citing} ${page} ${letters(text)}`;
+				expect(text, `${set.id}, ${citing}`).toBe(recorded.get(key) ?? text);
+				recorded.set(key, text);
+			}
+		}
+	}
+});

@@ -20,7 +20,8 @@ import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
  * The page browses citing works, not publications: one work can cite several
  * of them, several times each, so `buildCitingWorkRows` merges the quoted
  * entries of every set into one row per work, its passages grouped by the
- * publication they cite.
+ * publication they cite. A sentence that cites two of them stands in both
+ * sets and is printed once, under both.
  */
 
 export type CitationEntryStatus = CitationContextStatus | 'pending';
@@ -47,8 +48,11 @@ export type CitationContextSection = {
 	extracted: string;
 	quoted: CitationContextEntry[];
 	bibliographyOnly: CitationContextEntry[];
-	unread: CitationContextEntry[];
-	pending: CitationContextEntry[];
+	/**
+	 * Entries not covered yet, for want of a full text or of a reading. A number,
+	 * so the page can say how many there are but never which.
+	 */
+	notCoveredCount: number;
 	entryCount: number;
 	passageCount: number;
 };
@@ -75,6 +79,12 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 	tr: 'Turkish'
 };
 
+/** A publication of the site's, as a citing work's row names it. */
+export type CitedPublication = { id: string; title: string };
+
+/** The passages of one work that cite the same publication, or the same ones together. */
+export type CitedGroup = { publications: CitedPublication[]; passages: CitationPassage[] };
+
 /** One citing work with every passage quoted from it. */
 export type CitingWorkRow = {
 	key: string;
@@ -88,7 +98,8 @@ export type CitingWorkRow = {
 	lang: string;
 	/** The language's English name, the facet value. */
 	language: string;
-	groups: { publicationId: string; publicationTitle: string; passages: CitationPassage[] }[];
+	groups: CitedGroup[];
+	/** Distinct passages: one that cites two publications counts once. */
 	passageCount: number;
 };
 
@@ -171,8 +182,7 @@ export function buildCitationContextSection(
 		extracted: set.extracted,
 		quoted,
 		bibliographyOnly: pick('bibliography-only'),
-		unread: pick('unread'),
-		pending: pick('pending'),
+		notCoveredCount: pick('unread').length + pick('pending').length,
 		entryCount: entries.length,
 		passageCount: quoted.reduce((sum, entry) => sum + entry.passages.length, 0)
 	};
@@ -196,13 +206,75 @@ export function buildCitationContextSections(
 		);
 }
 
+/** A passage as the set of one publication records it. */
+type Quotation = { section: CitationContextSection; passage: CitationPassage };
+
+/** The oldest publication first, and `2016a` before `2016b`. */
+const byYearThenForm = (a: Quotation, b: Quotation) =>
+	a.section.year - b.section.year ||
+	(a.passage.citedAs ?? '').localeCompare(b.passage.citedAs ?? '');
+
+/**
+ * How one passage cites several publications, in the order it names them:
+ * `Gomez-Perez and Madore 2013; Madore 2016`. A note that cites them all is
+ * named once: `note 50 (Madore 2016a; Madore 2016b)`.
+ */
+function joinForms(forms: readonly (string | undefined)[]): string | undefined {
+	const notes = new Map<string, Set<string>>();
+	for (const form of forms) {
+		if (!form) continue;
+		const [, note = form, cited] = /^(note \d+) \((.+)\)$/.exec(form) ?? [];
+		const inNote = notes.get(note) ?? new Set();
+		if (cited) inNote.add(cited);
+		notes.set(note, inNote);
+	}
+	const joined = [...notes].map(([note, cited]) =>
+		cited.size > 0 ? `${note} (${[...cited].join('; ')})` : note
+	);
+	return joined.join('; ') || undefined;
+}
+
+/**
+ * One work's quotations, grouped by what they cite. A passage recorded under
+ * several publications (same page, same words) becomes one again, filed under
+ * all of them beside any other that cites the same ones.
+ */
+function groupByCited(quotations: readonly Quotation[]): CitedGroup[] {
+	const passages = Map.groupBy(quotations, ({ passage }) =>
+		JSON.stringify([passage.page, passage.text])
+	);
+	const groups = Map.groupBy(passages.values(), (records) =>
+		records.map(({ section }) => section.id).join(' ')
+	);
+	return [...groups.values()].map((group) => {
+		const cited = group[0]!.toSorted(byYearThenForm).map(({ section }) => section);
+		return {
+			publications: cited.map(({ id, title }) => ({ id, title })),
+			passages: group.map((records) => ({
+				...records[0]!.passage,
+				citedAs: joinForms(
+					cited.map((section) => records.find((r) => r.section === section)?.passage.citedAs)
+				)
+			}))
+		};
+	});
+}
+
 /** The quoted entries of every section, one row per citing work, newest first. */
 export function buildCitingWorkRows(sections: readonly CitationContextSection[]): CitingWorkRow[] {
-	const rows = new Map<string, CitingWorkRow>();
+	const works = new Map<string, { entry: CitationContextEntry; quotations: Quotation[] }>();
 	for (const section of sections) {
 		for (const entry of section.quoted) {
+			const work = works.get(entry.key) ?? { entry, quotations: [] };
+			work.quotations.push(...entry.passages.map((passage) => ({ section, passage })));
+			works.set(entry.key, work);
+		}
+	}
+	return [...works.values()]
+		.map(({ entry, quotations }) => {
 			const lang = entry.language ?? '';
-			const row = rows.get(entry.key) ?? {
+			const groups = groupByCited(quotations);
+			return {
 				key: entry.key,
 				authors: entry.authors,
 				year: entry.year,
@@ -212,17 +284,9 @@ export function buildCitingWorkRows(sections: readonly CitationContextSection[])
 				kind: citingWorkKind(entry),
 				lang,
 				language: LANGUAGE_NAMES[lang] ?? lang,
-				groups: [],
-				passageCount: 0
+				groups,
+				passageCount: groups.reduce((sum, group) => sum + group.passages.length, 0)
 			};
-			row.groups.push({
-				publicationId: section.id,
-				publicationTitle: section.title,
-				passages: entry.passages
-			});
-			row.passageCount += entry.passages.length;
-			rows.set(entry.key, row);
-		}
-	}
-	return [...rows.values()].sort(byYearThenAuthor);
+		})
+		.sort(byYearThenAuthor);
 }

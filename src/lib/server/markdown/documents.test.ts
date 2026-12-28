@@ -265,7 +265,8 @@ describe('the citations twin', () => {
 		for (const work of citingWorks) {
 			expect(citations).toContain(`(${work.year}).**`);
 			for (const group of work.groups) {
-				expect(citations).toContain(markdownUrl(`/publications/${group.publicationId}`));
+				for (const pub of group.publications)
+					expect(citations).toContain(markdownUrl(`/publications/${pub.id}`));
 				for (const passage of group.passages)
 					expect(citations).toContain(
 						`> ${escapeMarkdownText(passage.text.replace(/\s+/g, ' ').trim())}`
@@ -276,11 +277,31 @@ describe('the citations twin', () => {
 		expect(citations).toContain(`${citingWorks.length} entries, ${passages} passages`);
 	});
 
+	it('quotes a passage that cites several publications once, naming them all', () => {
+		const shared = citingWorks
+			.flatMap((work) => work.groups)
+			.filter((group) => group.publications.length > 1);
+		expect(shared.length).toBeGreaterThan(0);
+		for (const { publications, passages } of shared) {
+			const cites = citations
+				.split('\n')
+				.filter((line) => line.startsWith('Cites '))
+				.filter((line) =>
+					publications.every((pub) => line.includes(markdownUrl(`/publications/${pub.id}`)))
+				);
+			expect(cites.length).toBeGreaterThan(0);
+			for (const passage of passages)
+				expect(citations.split(escapeMarkdownText(passage.text))).toHaveLength(2);
+		}
+	});
+
 	it('closes on the coverage of every publication read so far', () => {
 		const coverage = citations.slice(citations.indexOf('## Coverage'));
 		for (const section of citationSections) {
 			expect(coverage).toContain(markdownUrl(`/publications/${section.id}`));
 			expect(coverage).toContain(`${section.quoted.length} quoted`);
+			if (section.notCoveredCount > 0)
+				expect(coverage).toContain(`${section.notCoveredCount} not covered yet`);
 		}
 	});
 });

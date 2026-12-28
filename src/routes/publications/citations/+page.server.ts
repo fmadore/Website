@@ -24,8 +24,7 @@ export const load: PageServerLoad = () => {
 			quoted: section.quoted.length,
 			passages: section.passageCount,
 			bibliographyOnly: section.bibliographyOnly.map(byline),
-			unread: section.unread.map(byline),
-			pending: section.pending.length,
+			notCovered: section.notCoveredCount,
 			entries: section.entryCount
 		})),
 		models: [...new Set(sections.flatMap((section) => section.models))]

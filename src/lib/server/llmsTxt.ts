@@ -252,7 +252,7 @@ export function buildLlmsTxt(): string {
 	item(
 		'Citations in context',
 		markdownUrl('/publications/citations'),
-		'Experimental: the sentences in which citing works cite the publications, located by a language model and quoted with their pages, and how far each publication has been read; a pilot, coverage partial.'
+		'Experimental: the sentences in which citing works cite the publications, located by a language model and quoted with their pages, and how far each publication has been read; coverage partial.'
 	);
 	item(
 		'Talk visualisations',
