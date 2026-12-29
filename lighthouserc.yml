@@ -36,10 +36,10 @@ ci:
     # a URL applies to it, and LHCI evaluates each matching entry on its own
     # and reports every failure (@lhci/utils, assertions.js: no merging,
     # no override). A per-page budget therefore cannot sit under `.*` and be
-    # relaxed further down: /cv would still fail the `.*` value. The two
-    # metrics with a page-specific budget (blocking time and document size on
-    # /cv) are asserted by two mutually exclusive patterns, everything else by
-    # `.*`.
+    # relaxed further down: /cv would still fail the `.*` value. The three
+    # metrics with a page-specific budget (LCP on a publication record,
+    # blocking time and document size on /cv) are each asserted by two mutually
+    # exclusive patterns, everything else by `.*`.
     assertMatrix:
       - matchingUrlPattern: '.*'
         assertions:
@@ -58,11 +58,10 @@ ci:
 
           # ── Core Web Vitals, lab ──────────────────────────────────────────
           cumulative-layout-shift: [error, { maxNumericValue: 0.1 }]
-          # LCP: measured 1.44 s on the home page and 0.8–1.0 s on the others,
-          # /cv included (2026-12-22). Lighthouse 12 simulated 2.5–3.2 s for the
-          # same pages, so older figures do not compare.
-          largest-contentful-paint:
-            [error, { maxNumericValue: 2000, aggregationMethod: optimistic }]
+          # A largest paint that is an image must be requested from the HTML,
+          # eagerly and at high priority. Where it is text the audit does not
+          # apply, which counts as a pass. LCP itself is budgeted per page, below.
+          lcp-discovery-insight: [error, { minScore: 1 }]
 
           # ── Resource budgets — the sensitive tripwires ────────────────────
           # A category score moves a few points when a webfont or a
@@ -82,6 +81,31 @@ ci:
           resource-summary:stylesheet:count: [error, { maxNumericValue: 1 }]
           resource-summary:script:size: [error, { maxNumericValue: 250000 }]
           resource-summary:total:count: [error, { maxNumericValue: 70 }]
+
+      # Every page but a publication record: the largest paint is text, in the
+      # first frame, and Lighthouse 13 charges it the document alone.
+      - matchingUrlPattern: '^(?!.*/publications/[^/]+$).*'
+        assertions:
+          # Measured 0.8–1.0 s on all four, /cv included, in a container
+          # (2026-12-29). Lighthouse 12 simulated 2.5–3.2 s for the same
+          # pages, so older figures do not compare.
+          largest-contentful-paint:
+            [error, { maxNumericValue: 2000, aggregationMethod: optimistic }]
+
+      # A publication record: the largest paint on a phone is the cover, since
+      # long titles were set smaller there (43e8fb8). An image is charged its
+      # own download beside the four preloaded fonts and the entry scripts, so
+      # the simulated LCP went from 0.8 to 2.3 s. With the throttling applied
+      # instead of simulated, the cover was already the largest paint and came
+      # at 3.3 s before and after.
+      - matchingUrlPattern: '/publications/[^/]+$'
+        assertions:
+          # Measured 1.8–2.0 s in a container with the cover fetched eagerly
+          # (2026-12-29); 2.5 s is the Core Web Vitals line for a good LCP. A
+          # lazy cover can stay under it (2.3 s on GitHub's runners, more on a
+          # slower one): that is what `lcp-discovery-insight` above catches.
+          largest-contentful-paint:
+            [error, { maxNumericValue: 2500, aggregationMethod: optimistic }]
 
       # Every page but the CV.
       - matchingUrlPattern: '^(?!.*/cv$).*'

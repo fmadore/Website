@@ -93,8 +93,8 @@ place to decide that.
 	);
 </script>
 
-<!-- The activity's plate is its page's LCP image (the route preloads it). -->
-<RecordPlate src={plateSrc} alt={plateAlt} caption={plateFigCaption} priority />
+<!-- The route also preloads this plate. -->
+<RecordPlate src={plateSrc} alt={plateAlt} caption={plateFigCaption} />
 
 <RecordLedger rows={metadataRows} />
 

@@ -7,6 +7,11 @@ size so the box is reserved before the bytes arrive, `plateFallback` for an
 image that never comes, and the `Fig. 1.` caption when the record has one.
 Used by the publication, talk, activity and DH project rails and by the
 research project aside.
+
+Fetched eagerly and at high priority on every record: the plate stands in the
+first screen, on a desktop beside the masthead and on a phone right under it,
+where it is usually the page's largest paint (LCP). A lazy plate waits for
+layout before its request starts and saves no download.
 -->
 <script module lang="ts">
 	/**
@@ -31,8 +36,6 @@ research project aside.
 		alt: string;
 		/** The whole caption, `Fig. 1.` included; omitted when the record has none. */
 		caption?: string;
-		/** The page's LCP image: fetched eagerly, at high priority. */
-		priority?: boolean;
 		/**
 		 * Crop to 4:3 at a fixed 380×285 box, for a set of variously shaped
 		 * images (the research plates) that would otherwise make the rail's
@@ -41,7 +44,7 @@ research project aside.
 		crop?: boolean;
 	}
 
-	let { src, alt, caption, priority = false, crop = false }: Props = $props();
+	let { src, alt, caption, crop = false }: Props = $props();
 
 	const srcset = $derived(buildSrcset(src));
 	const size = $derived(crop ? { width: 380, height: 285 } : imageDimensions(src));
@@ -57,8 +60,8 @@ research project aside.
 			width={size?.width}
 			height={size?.height}
 			{alt}
-			loading={priority ? 'eager' : 'lazy'}
-			fetchpriority={priority ? 'high' : undefined}
+			loading="eager"
+			fetchpriority="high"
 			decoding="async"
 			{@attach plateFallback}
 		/>
