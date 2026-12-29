@@ -51,22 +51,17 @@
 <CVGlyphs />
 
 <div id="cv-content" class="cv-container p-8">
-	<!-- The contents control hangs on the sheet's edge, so its place in the
-	     document is purely a tab-order decision: rendered after the sheet it was
-	     stop 128 of 142, reachable only after every one of its 116 links. A
-	     control whose whole job is to skip a 23,000px document comes first. -->
-	<CVTableOfContents />
-
-	<!-- Action Buttons - positioned in top right corner of CV.
-	     The primary (Download PDF) is first in the DOM so that the stacked phone
-	     order leads with it; `row-reverse` from --md restores the desktop reading
-	     order, where `justify-content: flex-end` puts the primary rightmost. -->
+	<!-- Action controls — letterhead utility row above the 4px CV masthead rule.
+	     Contents leads in DOM and visual order so keyboard users can jump
+	     straight into any section of the 23,000px document before reaching the
+	     116+ entry links, while Download PDF sits rightmost on wider screens. -->
 	<div class="cv-actions">
-		<PdfGenerator />
+		<CVTableOfContents />
 		<a href={resolve('/cv/timeline')} class="btn btn-secondary">
 			<Icon icon="mdi:trending-up" width="20" height="20" aria-hidden="true" />
 			<span>Timeline</span>
 		</a>
+		<PdfGenerator />
 	</div>
 
 	<CVHeader />
@@ -156,7 +151,7 @@
 	 * opens on. */
 	.cv-actions {
 		display: flex;
-		gap: var(--space-md);
+		gap: var(--space-sm);
 		align-items: center;
 		justify-content: flex-start;
 		margin-bottom: var(--space-md);
@@ -168,8 +163,8 @@
 
 	@media (--md) {
 		.cv-actions {
-			flex-direction: row-reverse;
-			justify-content: flex-start;
+			gap: var(--space-md);
+			justify-content: flex-end;
 			margin-bottom: 0;
 		}
 	}

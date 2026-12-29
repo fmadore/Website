@@ -9,18 +9,18 @@
 	import { author, profile, website } from '#lib/data/siteConfig.ts';
 	import { assetHref } from '#lib/utils/paths.ts';
 	import { buildSrcset, imageDimensions } from '#lib/utils/imageVariants.ts';
+	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 	import { formatDayMonth } from '#lib/utils/homeDigest.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	// The portrait spans the column on a phone, then takes a 15rem slot at --md
-	// and 18.75rem from --lg, so a 2× screen wants up to ~700 px of the 854 px
-	// source.
+	// On phones the portrait sits beside the name at 92px (76px below 375px),
+	// then opens out to a 15rem column at --md and 18.75rem from --lg.
 	const portraitSrc = asset('images/Profile-picture.webp');
 	const portraitSrcset = buildSrcset(portraitSrc);
-	const PORTRAIT_SIZES = '(max-width: 767px) calc(100vw - 2rem), (max-width: 1023px) 15rem, 300px';
+	const PORTRAIT_SIZES = '(max-width: 767px) 92px, (max-width: 1023px) 15rem, 300px';
 
 	// "Upcoming" was fixed when the page was built. Once the page is live, check
 	// the date again, so a talk that has passed since the last build is never
@@ -33,7 +33,7 @@
 	const nextTalk = $derived(data.upcoming.find((talk) => !today || talk.dateISO >= today));
 
 	const COVER_SIZES = '(max-width: 767px) 30vw, 10rem';
-	const DH_SIZES = '(max-width: 767px) 8rem, 12rem';
+	const DH_SIZES = '(max-width: 767px) 8rem, 13rem';
 </script>
 
 <SEO
@@ -51,10 +51,11 @@
 	<li class="dh-card">
 		<img
 			class="plate dh-plate"
+			style:object-position={card.imagePosition}
 			{src}
 			srcset={buildSrcset(src)}
 			sizes={DH_SIZES}
-			alt=""
+			alt={card.imageAlt}
 			width={size?.width}
 			height={size?.height}
 			loading="lazy"
@@ -99,13 +100,7 @@
 			<span>{author.positionShort}</span>
 			<span>University of Bayreuth</span>
 		</p>
-		<div class="lede-main">
-			<h1 class="home-name">{author.fullName}</h1>
-			<p class="home-thesis">
-				I study Islam in francophone West Africa, and I build open collections, AI workflows and
-				interactive dashboards that let me read sources in new ways.
-			</p>
-		</div>
+		<h1 class="home-name">{author.fullName}</h1>
 		<figure class="home-portrait">
 			<img
 				class="plate"
@@ -118,8 +113,24 @@
 				loading="eager"
 				decoding="async"
 				fetchpriority="high"
+				{@attach plateFallback}
 			/>
 		</figure>
+		<p class="home-thesis">
+			I study Islam in francophone West Africa, and I build open collections, AI workflows and
+			interactive dashboards that let me read sources in new ways.
+		</p>
+		<nav class="lede-shortcuts" aria-label="Key sections">
+			<a class="lede-shortcut" href={resolve('/publications')}>
+				Publications<span aria-hidden="true">&nbsp;→</span>
+			</a>
+			<a class="lede-shortcut" href={resolve('/cv')}>
+				CV<span aria-hidden="true">&nbsp;→</span>
+			</a>
+			<a class="lede-shortcut" href={resolve('/research')}>
+				Research<span aria-hidden="true">&nbsp;→</span>
+			</a>
+		</nav>
 		<dl class="now-ledger">
 			{#if nextTalk}
 				<div class="now-row now-row--next">
@@ -316,62 +327,52 @@
 <style>
 	/* The width and gutter are the page rail's (the One Rail Rule). */
 	.home-shell {
-		padding-block: var(--space-xl);
+		padding-top: var(--space-md);
+		padding-bottom: var(--space-xl);
+	}
+
+	/* Raise standalone section actions to 12–13px (--font-size-xs) on the
+	 * matching compact caps tracking for comfortable scanning. */
+	.home-shell .ledger-action {
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
 	}
 
 	/* ---- Lede ---------------------------------------------------------- */
 
-	/* A masthead in three bands: the dateline across the page, the name and
-	 * thesis beside the portrait, then the Now ledger across the page again. */
+	/* On phones: dateline across, compact portrait (~92px) beside the name,
+	 * concise serif thesis, discreet direct links to the three primary sections,
+	 * then the Now ledger — keeping Next talk on the first 390×844 screen.
+	 * From --md up: the larger desktop portrait spans name and thesis beside it. */
 	.home-lede {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-areas: 'dateline' 'portrait' 'main' 'now';
-		row-gap: var(--space-lg);
+		grid-template-columns: minmax(0, 1fr) 5.75rem;
+		grid-template-areas:
+			'dateline dateline'
+			'name portrait'
+			'thesis thesis'
+			'shortcuts shortcuts'
+			'now now';
+		column-gap: var(--space-md);
+		row-gap: var(--space-sm);
 		padding-bottom: var(--space-xl);
 	}
 
 	.lede-dateline {
 		grid-area: dateline;
-	}
-
-	.lede-main {
-		grid-area: main;
-	}
-
-	.now-ledger {
-		grid-area: now;
-	}
-
-	/* On a phone the portrait is the lead plate under the dateline: the full
-	 * width of the column, cropped to a landscape frame that never stands
-	 * taller than 22rem, so it neither floats beside empty ground nor pushes
-	 * the name below the fold. */
-	.home-portrait {
-		grid-area: portrait;
-		margin: 0;
-	}
-
-	.home-portrait .plate {
-		width: 100%;
-		aspect-ratio: 3 / 2;
-		max-height: 22rem;
-		object-fit: cover;
-		object-position: 50% 25%;
-	}
-
-	.lede-dateline {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: var(--space-2xs) var(--space-md);
-		margin: 0;
-		padding-bottom: var(--space-sm);
+		margin: 0 0 var(--space-2xs);
+		padding-bottom: var(--space-xs);
 		border-bottom: var(--rule-hairline) solid var(--color-hairline);
 	}
 
 	.home-name {
-		margin: 0 0 var(--space-md);
+		grid-area: name;
+		align-self: end;
+		margin: 0;
 		font-family: var(--font-family-display);
 		font-variation-settings: var(--font-variation-nameplate);
 		font-weight: 850;
@@ -381,19 +382,68 @@
 		color: var(--color-text-emphasis);
 	}
 
-	.home-thesis {
+	.home-portrait {
+		grid-area: portrait;
 		margin: 0;
-		max-width: 30ch;
+	}
+
+	.home-portrait .plate {
+		width: 100%;
+		aspect-ratio: 1 / 1;
+		object-fit: cover;
+		object-position: 50% 22%;
+	}
+
+	.home-thesis {
+		grid-area: thesis;
+		margin: var(--space-2xs) 0 0;
 		font-family: var(--font-family-serif);
-		font-size: var(--font-size-2xl);
-		line-height: var(--line-height-snug);
+		font-size: clamp(var(--font-size-xl), 1.625rem, var(--font-size-2xl));
+		line-height: 1.28;
 		letter-spacing: var(--tracking-title);
 		color: var(--color-text-emphasis);
 	}
 
+	/* Discreet phone shortcuts before the current-work rows: on phones the top
+	 * navigation lives behind the menu button, so peers get one-tap access to
+	 * the three primary sections without adding button chrome. */
+	.lede-shortcuts {
+		grid-area: shortcuts;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2xs) var(--space-md);
+		margin-top: var(--space-2xs);
+	}
+
+	.lede-shortcut {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--space-7);
+		font-family: var(--font-family-mono);
+		font-size: var(--font-size-xs);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-caps);
+		text-transform: uppercase;
+		color: var(--color-text-soft);
+		text-decoration: none;
+		transition: color var(--duration-fast) var(--ease-out);
+	}
+
+	.lede-shortcut:hover,
+	.lede-shortcut:focus-visible {
+		color: var(--color-accent);
+	}
+
+	.lede-shortcut:focus-visible {
+		outline: var(--focus-outline);
+		outline-offset: var(--focus-outline-offset);
+	}
+
 	/* What is happening now, as a ledger: key, entry, date. */
 	.now-ledger {
-		margin: var(--space-sm) 0 0;
+		grid-area: now;
+		margin: var(--space-2xs) 0 0;
 		border-top: var(--rule-hairline) solid var(--color-hairline);
 	}
 
@@ -422,6 +472,30 @@
 		line-height: var(--line-height-snug);
 	}
 
+	/* Linked talk and project titles carry the pine prose-link underline so
+	 * every clickable work in the current-work rows is clear at rest. */
+	.now-row dd a {
+		color: var(--color-text-emphasis);
+		text-decoration: underline;
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-thin);
+		text-underline-offset: 3px;
+		transition:
+			color var(--duration-fast) var(--ease-out),
+			text-decoration-thickness var(--duration-fast) var(--ease-out);
+	}
+
+	.now-row dd a:hover,
+	.now-row dd a:focus-visible {
+		color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-medium);
+	}
+
+	.now-row dd a:focus-visible {
+		outline: var(--focus-outline);
+		outline-offset: var(--focus-outline-offset);
+	}
+
 	.now-row .now-when {
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-xs);
@@ -442,12 +516,57 @@
 		color: var(--color-accent);
 	}
 
+	@media (--2xs-down) {
+		.home-lede {
+			grid-template-columns: minmax(0, 1fr) 4.75rem;
+			column-gap: var(--space-sm);
+		}
+
+		.home-name {
+			font-size: var(--font-size-lg);
+		}
+
+		.home-thesis {
+			font-size: var(--font-size-xl);
+		}
+	}
+
 	@media (--md) {
+		.home-shell {
+			padding-top: var(--space-xl);
+		}
+
 		.home-lede {
 			grid-template-columns: minmax(0, 1fr) 15rem;
-			grid-template-areas: 'dateline dateline' 'main portrait' 'now now';
+			grid-template-areas:
+				'dateline dateline'
+				'name portrait'
+				'thesis portrait'
+				'now now';
 			column-gap: var(--space-2xl);
+			row-gap: var(--space-md);
 			padding-top: var(--space-md);
+		}
+
+		.lede-dateline {
+			margin-bottom: var(--space-xs);
+			padding-bottom: var(--space-sm);
+		}
+
+		.home-name {
+			align-self: start;
+			font-size: var(--font-size-2xl);
+		}
+
+		.home-thesis {
+			margin-top: 0;
+			max-width: 30ch;
+			font-size: var(--font-size-2xl);
+			line-height: var(--line-height-snug);
+		}
+
+		.lede-shortcuts {
+			display: none;
 		}
 
 		/* The portrait stands as tall as the name and thesis beside it, cropped
@@ -455,17 +574,18 @@
 		.home-portrait {
 			--portrait-max: 21rem;
 			display: flex;
+			align-self: stretch;
 			max-height: var(--portrait-max);
 		}
 
 		.home-portrait .plate {
 			height: 100%;
-			max-height: none;
 			aspect-ratio: auto;
+			object-position: 50% 25%;
 		}
 
-		.home-name {
-			font-size: var(--font-size-2xl);
+		.now-ledger {
+			margin-top: var(--space-sm);
 		}
 
 		.now-row {
@@ -648,16 +768,16 @@
 
 	@media (--md) {
 		.dh-card {
-			grid-template-columns: 12rem minmax(0, 1fr);
+			grid-template-columns: 13rem minmax(0, 1fr);
 		}
 
 		.dh-list--apps .dh-card {
-			grid-template-columns: 8rem minmax(0, 1fr);
+			grid-template-columns: 8.5rem minmax(0, 1fr);
 		}
 	}
 
 	.dh-plate {
-		aspect-ratio: 16 / 10;
+		aspect-ratio: 16 / 9;
 		object-position: top left;
 		border-color: var(--color-primary);
 	}
@@ -709,8 +829,7 @@
 		color: var(--color-text-emphasis);
 	}
 
-	.dh-stat-label,
-	.dh-meta {
+	.dh-stat-label {
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-2xs);
 		letter-spacing: var(--tracking-label);
@@ -726,6 +845,11 @@
 		align-items: center;
 		gap: 0 var(--space-md);
 		margin: var(--space-2xs) 0 0;
+		font-family: var(--font-family-mono);
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
+		text-transform: uppercase;
+		color: var(--color-text-light);
 	}
 
 	/* The links stand alone rather than inside a sentence, so each has a box a
@@ -739,7 +863,7 @@
 		text-decoration: underline;
 		text-decoration-color: var(--color-accent);
 		text-underline-offset: 0.25em;
-		transition: color 150ms ease;
+		transition: color var(--duration-fast) var(--ease-out);
 	}
 
 	.dh-store:hover {
@@ -752,12 +876,19 @@
 	}
 
 	@media (--touch) {
+		.lede-shortcut {
+			min-height: var(--space-11);
+			min-width: var(--space-11);
+		}
+
 		.dh-store {
 			min-height: var(--space-11);
 		}
 	}
 
 	@media (--reduced-motion) {
+		.lede-shortcut,
+		.now-row dd a,
 		.dh-store {
 			transition: none;
 		}
@@ -805,6 +936,10 @@
 	}
 
 	@media print {
+		.lede-shortcuts {
+			display: none;
+		}
+
 		.home-portrait {
 			max-width: 10rem;
 		}

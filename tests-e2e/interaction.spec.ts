@@ -102,40 +102,75 @@ test('a network search says where a name below the cut ranks', async ({ page }) 
 test('a section chosen from the CV contents takes keyboard focus', async ({ page }) => {
 	await page.goto('/cv');
 	await ready(page);
-	await page.getByRole('button', { name: 'Table of contents' }).click();
+	const trigger = page.getByRole('button', { name: 'Contents' });
+	await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+	await trigger.click();
+	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 	const contents = page.getByRole('navigation', { name: 'CV table of contents' });
+	await expect(contents).toBeVisible();
+
+	// Escape closes the overlay and returns focus to the Contents button.
+	await page.keyboard.press('Escape');
+	await expect(contents).toHaveCount(0);
+	await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+	await expect(trigger).toBeFocused();
+
+	// Choosing a section closes the panel and moves focus to its heading.
+	await page.keyboard.press('Enter');
+	await expect(contents).toBeVisible();
 	await contents.getByRole('button', { name: /^Awards/ }).focus();
 	await page.keyboard.press('Enter');
 	await expect(contents).toHaveCount(0);
 	await expect(page.locator('#cv-awards h3').first()).toBeFocused();
 });
 
-test('the CV’s contents tab covers no date, and no line of the footer', async ({ page }) => {
+test('CV contents sits in the actions row, fits on screen, and hides in print', async ({
+	page
+}) => {
 	await page.goto('/cv');
 	await ready(page);
-	const tab = page.getByRole('button', { name: 'Table of contents' });
-	const date = page.locator('#cv-content .cv-entry-year').first();
-	for (const width of [1440, 1280, 1024, 768, 390]) {
+	const actions = page.locator('.cv-actions');
+	const trigger = actions.getByRole('button', { name: 'Contents' });
+	const timeline = actions.getByRole('link', { name: 'Timeline' });
+	const pdf = actions.getByRole('button', { name: 'Download PDF' });
+	const panel = page.getByRole('navigation', { name: 'CV table of contents' });
+
+	for (const width of [1440, 1280, 1024, 768, 390, 320]) {
 		await page.setViewportSize({ width, height: 720 });
-		await page.evaluate(() => window.scrollTo(0, 2000));
-		await expect(tab).toBeInViewport({ ratio: 1 });
-		const at = (await tab.boundingBox())!;
-		// The text, not its box, which on a phone is as wide as the line.
-		const dates = await date.evaluate((el) => {
-			const text = document.createRange();
-			text.selectNodeContents(el);
-			const { left, right } = text.getBoundingClientRect();
-			return { left, right };
-		});
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await expect(trigger).toBeVisible();
+		await expect(timeline).toBeVisible();
+		await expect(pdf).toBeVisible();
+
+		// In flow beside Timeline and Download PDF: never fixed or sticky over text.
 		expect(
-			at.x + at.width <= dates.left || at.x >= dates.right,
-			`${width}px: clear of the dates`
-		).toBe(true);
-		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-		const end = (await tab.boundingBox())!;
-		const footer = (await page.locator('.site-footer').boundingBox())!;
-		expect(end.y + end.height, `${width}px: above the footer`).toBeLessThanOrEqual(footer.y);
+			await trigger.evaluate((el) => {
+				let node: Element | null = el;
+				while (node) {
+					const pos = getComputedStyle(node).position;
+					if (pos === 'fixed' || pos === 'sticky') return pos;
+					node = node.parentElement;
+				}
+				return 'static';
+			}),
+			`${width}px: Contents control must not float`
+		).toBe('static');
+
+		// Opening the overlay keeps the panel within the viewport horizontally and
+		// closes cleanly on an outside click.
+		await trigger.click();
+		await expect(panel).toBeVisible();
+		const box = (await panel.boundingBox())!;
+		expect(box.x, `${width}px: panel starts on screen`).toBeGreaterThanOrEqual(0);
+		expect(box.x + box.width, `${width}px: panel ends on screen`).toBeLessThanOrEqual(width + 1);
+		await page.mouse.click(4, 4);
+		await expect(panel).toHaveCount(0);
 	}
+
+	// Print hides the Contents control and actions bar completely.
+	await page.emulateMedia({ media: 'print' });
+	await expect(trigger).toBeHidden();
+	await expect(actions).toBeHidden();
 });
 
 test('clearing the years keeps keyboard focus in the filters', async ({ page }) => {
@@ -263,23 +298,51 @@ test('a timeline record opens without its tooltip', async ({ page }) => {
 	await expect(page.getByRole('tooltip')).toBeVisible();
 });
 
-test('the last line of the footer is clear of the back-to-top button', async ({ page }) => {
+test('the back-to-top control stays clear of content and footer links across widths', async ({
+	page
+}) => {
 	await page.goto('/teaching');
 	await ready(page);
-	for (const width of [1366, 1280, 1024, 390, 320]) {
+
+	const disjoint = (
+		a: { x: number; y: number; width: number; height: number },
+		b: { x: number; y: number; width: number; height: number }
+	) =>
+		a.x + a.width <= b.x || a.x >= b.x + b.width || a.y + a.height <= b.y || a.y >= b.y + b.height;
+
+	// Narrower layouts (no wide margin beside the 1280px rail): in flow before
+	// the footer, never fixed over reading text or footer links.
+	for (const width of [1440, 1366, 1280, 1024, 768, 390, 320]) {
 		await page.setViewportSize({ width, height: 700 });
 		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 		const button = page.getByRole('button', { name: 'Back to top' });
 		await expect(button).toBeVisible();
+		await expect(button).not.toHaveCSS('position', 'fixed');
 		const top = (await button.boundingBox())!;
+		const footer = (await page.locator('footer.site-footer').boundingBox())!;
+		expect(top.y + top.height, `${width}px: above the footer`).toBeLessThanOrEqual(footer.y + 1);
 		for (const link of await page.locator('footer a').all()) {
 			const box = (await link.boundingBox())!;
-			const apart =
-				box.x + box.width <= top.x ||
-				box.x >= top.x + top.width ||
-				box.y + box.height <= top.y ||
-				box.y >= top.y + top.height;
-			expect(apart, `${width}px: ${await link.innerText()}`).toBe(true);
+			expect(disjoint(box, top), `${width}px: ${await link.innerText()}`).toBe(true);
+		}
+	}
+
+	// Wide layouts: floats strictly in the right margin outside the reading rail.
+	for (const width of [1600, 1920]) {
+		await page.setViewportSize({ width, height: 700 });
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		const button = page.getByRole('button', { name: 'Back to top' });
+		await expect(button).toBeVisible();
+		await expect(button).toHaveCSS('position', 'fixed');
+		const top = (await button.boundingBox())!;
+		const rail = (await page.locator('#main > .container').boundingBox())!;
+		expect(top.x, `${width}px: strictly outside reading column`).toBeGreaterThanOrEqual(
+			rail.x + rail.width
+		);
+		expect(top.x + top.width, `${width}px: inside viewport`).toBeLessThanOrEqual(width);
+		for (const link of await page.locator('footer a').all()) {
+			const box = (await link.boundingBox())!;
+			expect(disjoint(box, top), `${width}px: ${await link.innerText()}`).toBe(true);
 		}
 	}
 });

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { prefersReducedMotion } from '#lib/utils/motion.ts';
+
+	const PANEL_ID = 'cv-toc-panel';
 
 	/**
 	 * Static source of truth for all CV sections.
@@ -31,7 +34,7 @@
 	] as const;
 
 	/** Sections currently present in the DOM */
-	let visibleIds = new SvelteSet<string>();
+	const visibleIds = new SvelteSet<string>();
 	/**
 	 * Ledger rows counted per section. Data is the only ornament this system
 	 * allows, and a contents list that says how many records each section holds
@@ -40,13 +43,15 @@
 	 * imported from the datasets: the ToC then reports what the page actually
 	 * shipped, and the eighteen data modules stay out of this chunk.
 	 */
-	let entryCounts = new SvelteMap<string, number>();
+	const entryCounts = new SvelteMap<string, number>();
 	/** Currently active (in-viewport) section id */
 	let activeId = $state<string>('');
 	/** Panel open state */
 	let isOpen = $state(false);
+	/** Container used to detect focus leaving the disclosure */
+	let tocEl = $state<HTMLDivElement | null>(null);
 	/** The control the panel hangs off — Escape hands focus back to it. */
-	let fabEl = $state<HTMLButtonElement | null>(null);
+	let triggerEl = $state<HTMLButtonElement | null>(null);
 
 	const visibleSections = $derived(TOC_SECTIONS.filter((s) => visibleIds.has(s.id)));
 
@@ -64,10 +69,6 @@
 				if (entryCounts.get(s.id) !== count) entryCounts.set(s.id, count);
 			}
 		}
-		// One call is enough. All seventeen sections have been static imports
-		// since 5.1, so they are in the prerendered HTML before this runs; the
-		// MutationObserver and 500ms poll that used to chase four lazy batches
-		// were watching a 219-row subtree for changes that can no longer happen.
 		scanSections();
 
 		// --- IntersectionObserver: scroll-spy ---
@@ -102,13 +103,7 @@
 	function scrollTo(id: string) {
 		const el = document.getElementById(id);
 		if (!el) return;
-		// Honour `prefers-reduced-motion`. Svelte transitions read this via the
-		// `motion` helper, but `scrollIntoView({ behavior: 'smooth' })` does not
-		// — it must be feature-detected and downgraded to 'auto' explicitly.
-		const reduced =
-			typeof window !== 'undefined' &&
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+		el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
 		// Closing the panel removes the button that was pressed, and focus with
 		// it. The section's heading takes it, so Tab carries on from there.
 		const heading = el.querySelector<HTMLElement>('h2, h3') ?? el;
@@ -118,20 +113,26 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
-		// Escape closes the panel and hands focus back to the control it hangs
-		// off. Without this the reader is dropped on <body> — back at the top of
-		// a 142-stop tab order, 23 masthead stops from where they were (WCAG
-		// 2.4.3). Guarded on `isOpen` so Escape elsewhere on the sheet does not
-		// pull focus to a closed control.
+		// Escape closes the panel and hands focus back to the Contents control
+		// (WCAG 2.4.3). Guarded on `isOpen` so Escape elsewhere on the sheet
+		// does not pull focus to a closed control.
 		if (event.key === 'Escape' && isOpen) {
+			event.preventDefault();
 			isOpen = false;
-			fabEl?.focus();
+			triggerEl?.focus();
 		}
 	}
 
 	function handleClickOutside(event: MouseEvent) {
-		const target = event.target as HTMLElement;
-		if (isOpen && !target.closest('.cv-toc')) {
+		const target = event.target as HTMLElement | null;
+		if (isOpen && target && !target.closest('.cv-toc')) {
+			isOpen = false;
+		}
+	}
+
+	function handleFocusOut(event: FocusEvent) {
+		const next = event.relatedTarget as Node | null;
+		if (isOpen && next && tocEl && !tocEl.contains(next)) {
 			isOpen = false;
 		}
 	}
@@ -139,184 +140,122 @@
 
 <svelte:window onkeydown={handleKeydown} onclick={handleClickOutside} />
 
-<div class="cv-toc-track">
-	<div class="cv-toc">
-		<button
-			bind:this={fabEl}
-			class={['cv-toc-fab', { open: isOpen }]}
-			onclick={(e: MouseEvent) => {
-				e.stopPropagation();
-				isOpen = !isOpen;
-			}}
-			aria-expanded={isOpen}
-			aria-label="Table of contents"
-			type="button"
+<div class="cv-toc" bind:this={tocEl} onfocusout={handleFocusOut}>
+	<button
+		bind:this={triggerEl}
+		class={['btn btn-secondary cv-toc-trigger', { open: isOpen }]}
+		onclick={(e: MouseEvent) => {
+			e.stopPropagation();
+			isOpen = !isOpen;
+		}}
+		aria-expanded={isOpen}
+		aria-controls={isOpen ? PANEL_ID : undefined}
+		type="button"
+	>
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			width="18"
+			height="18"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
 		>
-			{#if isOpen}
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					width="22"
-					height="22"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<line x1="18" y1="6" x2="6" y2="18" />
-					<line x1="6" y1="6" x2="18" y2="18" />
-				</svg>
-			{:else}
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					width="22"
-					height="22"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<line x1="3" y1="6" x2="21" y2="6" />
-					<line x1="3" y1="12" x2="15" y2="12" />
-					<line x1="3" y1="18" x2="9" y2="18" />
-				</svg>
-			{/if}
-		</button>
+			<line x1="3" y1="6" x2="21" y2="6" />
+			<line x1="3" y1="12" x2="15" y2="12" />
+			<line x1="3" y1="18" x2="9" y2="18" />
+		</svg>
+		<span>Contents</span>
+		<span class="cv-toc-caret" aria-hidden="true">▾</span>
+	</button>
 
-		{#if isOpen}
-			<nav class="cv-toc-panel" aria-label="CV table of contents">
-				<p class="cv-toc-title">Contents</p>
-				<ul class="cv-toc-list">
-					{#each visibleSections as section (section.id)}
-						<li>
-							<button
-								class={['cv-toc-link', { active: activeId === section.id }]}
-								onclick={() => scrollTo(section.id)}
-								aria-current={activeId === section.id ? 'true' : undefined}
-							>
-								<span class="cv-toc-label">{section.label}</span>
-								{#if entryCounts.get(section.id)}
-									{const count = $derived(entryCounts.get(section.id) ?? 0)}
-									<!-- The figure is the visible mark; speech gets the noun it counts,
-									     so the button announces "Publications 42 entries" rather than
-									     "Publications 42". The space lives inside the expression: as a
-									     literal before `{count === 1 …}` Svelte trimmed it at compile
-									     time and the accessible name read "Publications 42entries". -->
-									<span class="cv-toc-count">
-										{count}<span class="sr-only">{count === 1 ? ' entry' : ' entries'}</span>
-									</span>
-								{/if}
-							</button>
-						</li>
-					{/each}
-				</ul>
-			</nav>
-		{/if}
-	</div>
+	{#if isOpen}
+		<nav id={PANEL_ID} class="cv-toc-panel" aria-label="CV table of contents">
+			<p class="cv-toc-title">Contents</p>
+			<ul class="cv-toc-list">
+				{#each visibleSections as section (section.id)}
+					<li>
+						<button
+							type="button"
+							class={['cv-toc-link', { active: activeId === section.id }]}
+							onclick={() => scrollTo(section.id)}
+							aria-current={activeId === section.id ? 'true' : undefined}
+						>
+							<span class="cv-toc-label">{section.label}</span>
+							{#if entryCounts.get(section.id)}
+								{const count = $derived(entryCounts.get(section.id) ?? 0)}
+								<!-- The figure is the visible mark; speech gets the noun it counts,
+								     so the button announces "Publications 42 entries" rather than
+								     "Publications 42". The space lives inside the expression: as a
+								     literal before `{count === 1 …}` Svelte trimmed it at compile
+								     time and the accessible name read "Publications 42entries". -->
+								<span class="cv-toc-count">
+									{count}<span class="sr-only">{count === 1 ? ' entry' : ' entries'}</span>
+								</span>
+							{/if}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</nav>
+	{/if}
 </div>
 
 <style>
 	/* ===================== CONTAINER =====================
-	 * A tab on the edge of the sheet. Its track is as tall as the sheet, so the
-	 * tab keeps to the foot of the window while the sheet is on screen and leaves
-	 * with it: fixed to the window, it ended on a line of the footer. It lies
-	 * across the frame and stops short of the first column, the dates. */
-	.cv-toc-track {
-		position: absolute;
-		top: 0;
-		bottom: var(--space-6);
-		left: calc(-1 * var(--space-4));
-		z-index: var(--z-fixed);
-		display: flex;
-		align-items: flex-end;
-		pointer-events: none;
-	}
-
+	 * In-flow disclosure control sitting in the CV letterhead utility row
+	 * alongside Timeline and Download PDF, so nothing ever floats over dates,
+	 * running text or the footer at any viewport width. */
 	.cv-toc {
-		position: sticky;
-		bottom: var(--space-6);
-		pointer-events: auto;
+		position: relative;
+		display: inline-flex;
 	}
 
-	/* A phone's sheet has no frame and no padding, and at the left the tab lay on
-	 * the dates. It stacks above "Top" at the right, over line ends. */
-	@media (--sm-down) {
-		.cv-toc-track {
-			right: 0;
-			left: auto;
-		}
-
-		.cv-toc {
-			bottom: calc(var(--space-lg) + var(--space-11) + var(--space-2));
-		}
-	}
-
-	/* ===================== FAB BUTTON =====================
-	 * Square ink stamp, no shadow, no scale-lift — a printer's mark, not a
-	 * material-design fab. Paper text on ink; inverts to a quiet outline when
-	 * open. */
-	.cv-toc-fab {
-		width: var(--space-10);
-		height: var(--space-10);
-		border: var(--border-width-thin) solid var(--color-primary);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		cursor: pointer;
-		color: var(--color-text-inverted);
+	/* ===================== TRIGGER =====================
+	 * Inherits the site's flat `.btn.btn-secondary` register (including the
+	 * 44px touch floor). Inverts to solid ink while open to mark active state. */
+	.cv-toc-trigger.open {
 		background: var(--color-primary);
-		transition:
-			background var(--duration-fast) var(--ease-out),
-			color var(--duration-fast) var(--ease-out),
-			border-color var(--duration-fast) var(--ease-out);
+		color: var(--color-text-inverted);
+		border-color: var(--color-primary);
 	}
 
-	.cv-toc-fab:hover {
+	.cv-toc-trigger.open:hover {
 		background: var(--color-primary-dark);
+		color: var(--color-text-inverted);
 		border-color: var(--color-primary-dark);
 	}
 
-	.cv-toc-fab.open {
-		background: var(--color-surface);
-		color: var(--color-text-emphasis);
-		border-color: var(--color-border-dark);
+	.cv-toc-caret {
+		display: inline-block;
+		margin-inline-start: var(--space-2);
+		font-size: var(--font-size-xs);
+		line-height: 1;
 	}
 
-	.cv-toc-fab:focus-visible {
-		outline: var(--focus-outline);
-		outline-offset: var(--focus-outline-offset);
+	.cv-toc-trigger.open .cv-toc-caret {
+		transform: rotate(var(--rotate-180));
 	}
 
 	/* ===================== PANEL =====================
 	 * Flat paper popover — solid surface, square corners, hairline border, no
-	 * glass or shadow. A slip of index-card stock pinned over the page. */
+	 * glass or shadow. Opens downward from the Contents button and stays
+	 * within the viewport on the narrowest phones. */
 	.cv-toc-panel {
 		position: absolute;
-		bottom: calc(100% + var(--space-2));
+		top: calc(100% + var(--space-2));
 		left: 0;
-		/* Its longest label on one line, and all the height there is between the
-		 * masthead and the tab: the eighteen sections show at once on a laptop. */
-		width: 19rem;
-		max-height: calc(100vh - var(--space-32) - var(--space-8));
-		max-height: calc(100dvh - var(--space-32) - var(--space-8));
+		z-index: var(--z-dropdown);
+		width: min(22rem, calc(100vw - var(--space-8)));
+		max-height: min(37rem, calc(100vh - var(--space-32) - var(--space-16)));
+		max-height: min(37rem, calc(100dvh - var(--space-32) - var(--space-16)));
 		overflow-y: auto;
 		padding: var(--space-3);
 		background: var(--color-surface-elevated);
 		border: var(--border-width-thin) solid var(--color-border-dark);
-	}
-
-	@media (--sm-down) {
-		.cv-toc-panel {
-			right: 0;
-			left: auto;
-			max-height: calc(100vh - var(--space-32) - var(--space-20));
-			max-height: calc(100dvh - var(--space-32) - var(--space-20));
-		}
 	}
 
 	:global(html.dark) .cv-toc-panel {
@@ -347,7 +286,7 @@
 		gap: var(--space-px);
 	}
 
-	/* TOC entry — DATA voice: mono, uppercase, letterspaced, with the section's
+	/* TOC entry — DATA voice: readable 12–13px mono caps, with the section's
 	 * own row count set as a tabular figure on the right. A square accent tick
 	 * marks the active section; no rounded pill, no tinted fill. */
 	.cv-toc-link {
@@ -360,12 +299,9 @@
 		background: none;
 		border: none;
 		padding: var(--space-1) var(--space-2);
-		/* WCAG 2.5.8 applies to every pointer, not only a coarse one: at 11px mono
-		 * over 4px padding these rows measured 23px with a mouse. 24px is the
-		 * floor; the --touch step below takes them to 44px. */
-		min-height: var(--space-6);
+		min-height: var(--space-7);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-2xs);
+		font-size: var(--font-size-xs);
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-caps);
 		text-transform: uppercase;
@@ -376,9 +312,7 @@
 		position: relative;
 	}
 
-	/* Active-section tick — a solid accent bar. It used to scale in from zero
-	 * over 300ms so the highlight "slid" between sections; the register is
-	 * print, and a state change here is instant. */
+	/* Active-section tick — a solid accent bar, drawn instantly (print register). */
 	.cv-toc-link::before {
 		content: '';
 		position: absolute;
@@ -419,14 +353,8 @@
 		color: inherit;
 	}
 
-	/* Coarse pointers get the 44px standing minimum: these are 20px mono caps
-	 * stacked a pixel apart, which is the tightest target list on the site. */
+	/* Coarse pointers get the 44px standing minimum. */
 	@media (--touch) {
-		.cv-toc-fab {
-			width: var(--space-11);
-			height: var(--space-11);
-		}
-
 		.cv-toc-link {
 			min-height: var(--space-11);
 			align-items: center;
@@ -435,14 +363,13 @@
 
 	/* ===================== PRINT & A11Y ===================== */
 	@media print {
-		.cv-toc-track {
+		.cv-toc {
 			display: none !important;
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.cv-toc-link,
-		.cv-toc-fab {
+	@media (--reduced-motion) {
+		.cv-toc-link {
 			transition: none;
 		}
 	}

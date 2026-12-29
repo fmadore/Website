@@ -1,21 +1,23 @@
 <!--
 PublicationRecordRail — block one of the publication metadata rail.
 
-What identifies and opens the record: the cover plate, the "Record" ledger, and
-the access stack. Rendered into <RecordLayout>'s `railPrimary` snippet, so below
---lg it sits with the masthead, ahead of the document.
+What identifies the record: the cover plate, the "Record" ledger, and the
+selectable formatted reference under Cite. Rendered into <RecordLayout>'s
+`railPrimary` snippet, so below --lg it sits directly beneath the masthead
+and its action bar, ahead of the document.
+
+The interactive access and citation controls (Open publication, Copy
+reference, Download BibTeX) live in <PublicationActions> under the masthead
+byline so they stay above the fold without duplicating buttons here.
 
 The other half of the old <PublicationAside> — tags and key terms — is
 <PublicationIndexRail>, which belongs *after* the document it indexes.
 -->
 <script lang="ts">
-	import ExternalLink from '#lib/components/atoms/ExternalLink.svelte';
 	import { basePrefix } from '#lib/utils/paths.ts';
-	import { resolve } from '$app/paths';
 	import type { Publication } from '#lib/types/index.ts';
 	import RecordLedger, { type MetaRow } from '#lib/components/molecules/RecordLedger.svelte';
-	import { formatReferenceHtml, formatReferenceText } from '#lib/utils/citationFormatter.ts';
-	import { createCopyFeedback } from '#lib/utils/clipboard.svelte.ts';
+	import { formatReferenceHtml } from '#lib/utils/citationFormatter.ts';
 	import { resolveImagePath } from '#lib/utils/imageVariants.ts';
 	import RecordPlate from '#lib/components/molecules/RecordPlate.svelte';
 	import { numberRange } from '#lib/utils/numberRange.ts';
@@ -129,87 +131,32 @@ The other half of the old <PublicationAside> — tags and key terms — is
 		return rows;
 	});
 
-	// ── Access ─────────────────────────────────────────────────────────────────
-	// The curated address first: a `url` points at the version the author chose
-	// (a PDF, a repository copy). Failing that the DOI is the access route, not
-	// merely an identifier — three records carry one with no `url` beside it,
-	// and they used to print no access control at all.
-	const accessHref = $derived(
-		publication.url ?? (publication.doi ? `https://doi.org/${publication.doi}` : undefined)
-	);
-	const extraLinks = $derived(
-		(publication.additionalUrls ?? []).filter((link) => link.url && link.label)
-	);
-
 	// ── Cite ───────────────────────────────────────────────────────────────────
-	// The record page held every field of the citation and never printed the
-	// citation: a peer had to reassemble it from the ledger by hand, or take the
-	// BibTeX and read it. The reference is set here as real text — selectable,
-	// and the fallback if the clipboard is ever denied — with the copy control
-	// beside the export that was already here. The printed form keeps the
-	// italic a bibliography owes its host (or, for a book, its title); the
-	// clipboard takes the same reference flattened to text.
+	// The formatted reference is set here as real, selectable text — keeping
+	// the italics a bibliography owes its host (or, for a book, its title) and
+	// serving as the fallback if the clipboard is ever denied. The copy and
+	// BibTeX actions live directly under the masthead byline (<PublicationActions>)
+	// so they stay above the fold without duplicating controls in the rail.
 	const referenceHtml = $derived(formatReferenceHtml(publication, { doi: true }));
-	const reference = $derived(formatReferenceText(publication, { doi: true }));
-
-	const copyFeedback = createCopyFeedback();
-
-	const COPY_LABELS = {
-		idle: 'Copy reference',
-		copied: 'Reference copied',
-		failed: 'Copy failed. Select the text above.'
-	} as const;
-
-	function copyReference() {
-		void copyFeedback.copy(reference);
-	}
 </script>
 
 <RecordPlate src={coverSrc} alt={coverAlt} caption="Fig. 1. Cover." />
 
 <RecordLedger rows={metadataRows} />
 
-<!-- CTAs. The block is only printed when it has a control: the rail is a flex
-     column with its own gap, so an empty stack reads as a stray interval. -->
-{#if accessHref || extraLinks.length > 0}
-	<div class="rail-cta">
-		{#if accessHref}
-			<ExternalLink href={accessHref} class="btn btn-accent btn-block" glyph>
-				Open publication
-			</ExternalLink>
-		{/if}
-		{#each extraLinks as link (link.url)}
-			<ExternalLink href={link.url} class="btn btn-outline-secondary btn-block" glyph>
-				{link.label}
-			</ExternalLink>
-		{/each}
-	</div>
-{/if}
-
 <!-- ═══ CITE ═══
-     The record's own citation, printed and exportable. Separated from the
-     access stack above because "open it" and "cite it" are two errands, and the
-     second is the one this site exists to serve. -->
-<div class="cite-block">
+     The record's own formatted reference, selectable on screen and printed on
+     paper. Interactive copy/export actions live under the byline. -->
+<div class="cite-block" id="pub-cite">
 	<h2 class="rail-label">Cite</h2>
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- Safe: formatReferenceHtml escapes the data fields; the only markup is its own <em> -->
 	<p class="cite-reference">{@html referenceHtml}</p>
-	<div class="cite-actions">
-		<button
-			type="button"
-			onclick={copyReference}
-			aria-live="polite"
-			class="btn btn-outline-primary btn-block cursor-pointer"
-		>
-			{COPY_LABELS[copyFeedback.state]}
-		</button>
-		<!-- The prerendered record itself, so it downloads without JavaScript. -->
-		<a
-			href={resolve('/publications/[id].bib', { id: publication.id })}
-			download="{publication.id}.bib"
-			class="btn btn-outline-primary btn-block"
-		>
-			Download BibTeX
-		</a>
-	</div>
 </div>
+
+<style>
+	/* The action stack moved under the masthead byline, so the formatted
+	 * reference closes the Cite block without trailing margin. */
+	.cite-block .cite-reference:last-child {
+		margin-bottom: 0;
+	}
+</style>

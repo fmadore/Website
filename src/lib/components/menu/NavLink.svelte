@@ -43,21 +43,24 @@
 <!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 <style>
-	/* Nav link — the DATA voice: mono, letterspaced caps, muted ink. The
-	 * current section is pine with a persistent 2px accent underline. */
+	/* Nav link — the DATA voice: mono, letterspaced caps at the readable xs
+	 * tier (12–13px), muted ink. The current section is pine with a persistent
+	 * 2px accent underline. */
 	.nav-link {
 		font-family: var(--font-family-mono);
 		color: var(--color-text-soft);
 		text-decoration: none;
 		font-weight: var(--font-weight-semibold);
-		font-size: var(--font-size-2xs);
-		letter-spacing: var(--tracking-label);
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
 		text-transform: uppercase;
 		padding: var(--space-2) 0;
+		min-width: var(--space-6);
 		transition: color var(--duration-fast) var(--ease-out);
 		position: relative;
 		display: flex;
 		align-items: center;
+		justify-content: center;
 		gap: var(--space-1);
 		white-space: nowrap;
 	}
@@ -92,7 +95,7 @@
 
 	.dropdown-icon {
 		display: inline-block;
-		font-size: var(--font-size-2xs);
+		font-size: var(--font-size-xs);
 		line-height: 1;
 	}
 
@@ -100,6 +103,13 @@
 		outline: var(--focus-outline);
 		outline-offset: var(--focus-outline-offset);
 		border-radius: 0;
+	}
+
+	@media (--touch) {
+		.nav-link {
+			min-width: var(--space-11);
+			min-height: var(--space-11);
+		}
 	}
 
 	/* High contrast mode support */

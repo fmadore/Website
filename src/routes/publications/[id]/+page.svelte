@@ -9,6 +9,7 @@
 
 	import CitedBy from '#lib/components/publications/CitedBy.svelte';
 	import Reviews from '#lib/components/publications/Reviews.svelte';
+	import PublicationActions from '#lib/components/publications/PublicationActions.svelte';
 	import PublicationRecordRail from '#lib/components/publications/PublicationRecordRail.svelte';
 	import PublicationIndexRail, {
 		hasIndexApparatus
@@ -188,6 +189,10 @@
 	railSecondary={hasIndexApparatus(publication, data.keyTerms) ? indexRail : undefined}
 	related={relatedInProject.length > 0 ? relatedBlock : undefined}
 >
+	{#snippet actions()}
+		<PublicationActions {publication} />
+	{/snippet}
+
 	{#snippet railPrimary()}
 		<PublicationRecordRail {publication} {typeLabel} {projectUrl} />
 	{/snippet}

@@ -18,6 +18,12 @@ import { projectLinkText, projectStoreLinks, storeLinkIcon } from '#lib/utils/pr
 interface DhCopy {
 	blurb: string;
 	stats?: [string, string][];
+	/** Authentic archival/collection plate override (must exist in static/images). */
+	plateImageUrl?: string;
+	/** Concise descriptive alt for the plate (non-redundant with the card title). */
+	plateAlt?: string;
+	/** Focal point for object-fit: cover framing. */
+	platePosition?: string;
 }
 
 /**
@@ -33,7 +39,11 @@ const DH_COPY = {
 		stats: [
 			['20,944', 'Items'],
 			['6', 'Countries']
-		]
+		],
+		plateImageUrl: '/images/research/IWAC.webp',
+		plateAlt:
+			'Collage of West African press clippings, Islamic magazine covers and mosques from the Islam West Africa Collection, including the headline ‘L’Union islamique appelle les acteurs politiques au dialogue’.',
+		platePosition: '50% 45%'
 	},
 	amira: {
 		blurb:
@@ -41,14 +51,23 @@ const DH_COPY = {
 		stats: [
 			['3,800', 'Items'],
 			['90+', 'Projects']
-		]
+		],
+		plateAlt:
+			'Africa Multiple Interactive Research Atlas (AMIRA) interface listing 3,793 research items, 92 projects, 2,086 people and 686 organisations.',
+		platePosition: 'center top'
 	},
 	kalamu: {
 		blurb:
-			'Read scans and handwriting, transcribe interviews and analyse texts with AI, then check every result against its source.'
+			'Read scans and handwriting, transcribe interviews and analyse texts with AI, then check every result against its source.',
+		plateAlt:
+			'Editorial illustration of a newspaper, handwritten manuscript, cassette recorder and laptop feeding into a highlighted transcript.',
+		platePosition: 'left center'
 	},
 	'live-translation': {
-		blurb: 'Live captions and translations over meetings, video calls and slides.'
+		blurb: 'Live captions and translations over meetings, video calls and slides.',
+		plateAlt:
+			'Live Translation and Subtitles interface showing German-to-English captions over slides.',
+		platePosition: 'center'
 	}
 } satisfies Record<string, DhCopy>;
 
@@ -71,7 +90,9 @@ function dhCards(ids: DhCardId[]) {
 		return {
 			id,
 			title: project.title,
-			imageUrl: project.imageUrl,
+			imageUrl: copy.plateImageUrl ?? project.imageUrl,
+			imageAlt: copy.plateAlt ?? '',
+			imagePosition: copy.platePosition ?? 'top left',
 			// Where to install the app.
 			stores,
 			blurb: copy.blurb,

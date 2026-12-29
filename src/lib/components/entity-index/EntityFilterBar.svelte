@@ -18,18 +18,24 @@
 
 <script lang="ts" generics="TItem, K extends string">
 	// Filter bar of the entity-index pages (/publications, /conference-activity,
-	// the citations page): free-text search, type chips, the tally, language
-	// chips, the `More filters` disclosure and the sort row. Styled by
-	// entity-index.css (imported by the page). Page-specific controls (e.g. the
-	// map toggle) render through the `extraControls` snippet, between the facet
-	// toggle and the sort group.
+	// the citations page): free-text search, the tally, sort, export/page
+	// controls, and the facet disclosure. On desktop (--lg+) type, language and
+	// one-value toggle chips stay outside as quick controls while `More filters`
+	// toggles the additional facet grid. On mobile/tablet (--lg-down) type,
+	// language, toggle chips and the facet grid consolidate behind a single
+	// initially collapsed `Filters` disclosure placed right before the panel so
+	// visual and keyboard order stay aligned. Styled by entity-index.css.
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
 	import type { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
 	import { hasGridFilters } from '#lib/utils/entityFilterCore.ts';
+	import { createFacetCollapsible } from '#lib/utils/facetDisclosure.svelte.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 	import { FACET_GRID_ID } from './EntityFacetGrid.svelte';
 	import EntityFilterSummary from './EntityFilterSummary.svelte';
+
+	/** The quick-facets block held inside the mobile/tablet consolidated disclosure. */
+	const QUICK_FACETS_ID = 'entity-quick-facets';
 
 	interface Props {
 		filters: EntityFilterSystem<TItem, K>;
@@ -72,6 +78,7 @@
 	}: Props = $props();
 
 	const af = $derived(filters.activeFilters);
+	const compact = createFacetCollapsible();
 
 	// The bar draws the page's two bar facets: the primary row (types, opened by
 	// "All N") and the labelled secondary row (language), whatever their keys,
@@ -82,6 +89,8 @@
 	const toggles = $derived(
 		filters.dimensions.filter((d) => d.placement === 'bar-toggle' && d.options.length > 0)
 	);
+	const hasQuickFacets = $derived(Boolean(primary || secondary || toggles.length > 0));
+	const disclosedFilterCount = $derived(filters.activeFilterCount);
 
 	/* The types past the dimension's `limit` wait behind one chip: a phone spent
 	 * three of its rows on kinds of work with one entry each. A type that is set
@@ -97,118 +106,134 @@
 	);
 
 	/* The grid is closed by default at every width, so the list starts in the
-	 * first viewport. A filter on one of its facets (a `?tag=` deep link, Back
+	 * first viewport. A filter on a grid-only facet (a `?tag=` deep link, Back
 	 * to a filtered view, an agent's `show_publications`) opens it: an active
-	 * filter is never left behind a closed disclosure. Only the arrival of such
-	 * a filter opens it; a reader who then closes the grid keeps it closed, and
-	 * the tally still names what is set. */
+	 * grid-only filter is never left behind a closed disclosure. Year-bar
+	 * selection is excluded by `hasGridFilters` because `YearStrip` and the
+	 * tally already expose it, and any panel the user opened manually remains
+	 * under user control. */
 	const gridActive = $derived(hasGridFilters(af, filters.dimensions));
 	$effect(() => {
 		if (gridActive) untrack(() => (facetsOpen = true));
 	});
 </script>
 
-<section class="filter-bar" aria-label={ariaLabel}>
-	<div class="filter-bar-top">
-		<div class="pub-search">
-			<span class="pub-search-icon" aria-hidden="true">⌕</span>
-			<input
-				type="search"
-				class="pub-search-input"
-				placeholder={searchPlaceholder}
-				aria-label={searchAriaLabel}
-				bind:value={filters.searchTerm}
-			/>
-		</div>
-
-		<!-- The tally follows the search in the source, so on a phone it sits
-		     directly under the field being typed in, above the long type row and
-		     clear of the on-screen keyboard. From --lg the row's grid sets it
-		     under the search and the type chips together. -->
-		<EntityFilterSummary {filters} {totalEntries} {minYear} {maxYear} {typeLabels} {empty} />
-
-		<!-- Both facet rows are groups: their chips read "All 44", "English 24" on
-		     screen and must keep those as their accessible names (SC 2.5.3), so
-		     the thing being filtered is named on the container instead of being
-		     smuggled into each chip's `aria-label`. -->
-		{#if primary}
-			{const key = $derived(primary.key)}
-			<div class="chip-row type-chips" role="group" aria-label={primary.label}>
-				<!-- "All" prints what clearing this row returns, not the corpus total:
-				     under another active facet the two differ, and the chip would be
-				     asserting a count clicking it does not produce. Same rule below
-				     for the language row. -->
-				<button
-					type="button"
-					class={['chip', { 'chip--selected': af[key].length === 0 }]}
-					aria-pressed={af[key].length === 0}
-					data-count={filters.totals[key]}
-					onclick={() => filters.setValues(key, [])}
-				>
-					All <span class="chip-count">{filters.totals[key]}</span>
-				</button>
-				{#each primaryOptions as type (type)}
-					<button
-						type="button"
-						class={['chip', { 'chip--selected': af[key].includes(type) }]}
-						aria-pressed={af[key].includes(type)}
-						data-count={filters.counts[key][type] ?? 0}
-						onclick={() => filters.toggle(key, type)}
-						title={typesetQuotes(typeLabels[type] ?? type)}
-					>
-						{typesetQuotes(typeChipLabels[type] ?? typeLabels[type] ?? type)}
-						<span class="chip-count">{filters.counts[key][type] ?? 0}</span>
-					</button>
-				{/each}
-				{#if primaryCut.length > 0}
-					<button
-						type="button"
-						class="facet-toggle"
-						aria-expanded={allTypes}
-						onclick={() => (allTypes = !allTypes)}
-					>
-						{allTypes ? 'Fewer' : `${primaryCut.length} more`}
-						<span aria-hidden="true">{allTypes ? '▴' : '▾'}</span>
-					</button>
-				{/if}
-			</div>
-		{/if}
+{#snippet searchField()}
+	<div class="pub-search">
+		<span class="pub-search-icon" aria-hidden="true">⌕</span>
+		<input
+			type="search"
+			class="pub-search-input"
+			placeholder={searchPlaceholder}
+			aria-label={searchAriaLabel}
+			bind:value={filters.searchTerm}
+		/>
 	</div>
+{/snippet}
 
-	<div class="filter-bar-bottom">
-		<!-- Language is a facet like type and tags, so it is drawn like them: the
-		     same chips, not its own row of underlined options. The visible label
-		     keeps it apart from the type row above, which also opens on "All N". -->
-		{#if secondary}
-			{const key = $derived(secondary.key)}
-			<div class="chip-row language-chips" role="group" aria-label={secondary.label}>
-				<span class="filter-group-label">{secondary.label}:</span>
+<!-- Both facet rows are groups: their chips read "All 44", "English 24" on
+     screen and must keep those as their accessible names (SC 2.5.3), so the
+     thing being filtered is named on the container instead of being smuggled
+     into each chip's `aria-label`. -->
+{#snippet primaryChips()}
+	{#if primary}
+		{const key = $derived(primary.key)}
+		<div class="chip-row type-chips" role="group" aria-label={primary.label}>
+			<!-- "All" prints what clearing this row returns, not the corpus total:
+			     under another active facet the two differ, and the chip would be
+			     asserting a count clicking it does not produce. Same rule below
+			     for the language row. -->
+			<button
+				type="button"
+				class={['chip', { 'chip--selected': af[key].length === 0 }]}
+				aria-pressed={af[key].length === 0}
+				data-count={filters.totals[key]}
+				onclick={() => filters.setValues(key, [])}
+			>
+				All <span class="chip-count">{filters.totals[key]}</span>
+			</button>
+			{#each primaryOptions as type (type)}
 				<button
 					type="button"
-					class={['chip', { 'chip--selected': af[key].length === 0 }]}
-					aria-pressed={af[key].length === 0}
-					data-count={filters.totals[key]}
-					onclick={() => filters.setValues(key, [])}
+					class={['chip', { 'chip--selected': af[key].includes(type) }]}
+					aria-pressed={af[key].includes(type)}
+					data-count={filters.counts[key][type] ?? 0}
+					onclick={() => filters.toggle(key, type)}
+					title={typesetQuotes(typeLabels[type] ?? type)}
 				>
-					All <span class="chip-count">{filters.totals[key]}</span>
+					{typesetQuotes(typeChipLabels[type] ?? typeLabels[type] ?? type)}
+					<span class="chip-count">{filters.counts[key][type] ?? 0}</span>
 				</button>
-				{#each secondary.options as lang (lang)}
-					<button
-						type="button"
-						class={['chip', { 'chip--selected': af[key].includes(lang) }]}
-						aria-pressed={af[key].includes(lang)}
-						data-count={filters.counts[key][lang] ?? 0}
-						onclick={() => filters.toggle(key, lang)}
-					>
-						{lang}
-						<span class="chip-count">{filters.counts[key][lang] ?? 0}</span>
-					</button>
-				{/each}
-			</div>
-		{/if}
+			{/each}
+			{#if primaryCut.length > 0}
+				<button
+					type="button"
+					class="facet-toggle"
+					aria-expanded={allTypes}
+					onclick={() => (allTypes = !allTypes)}
+				>
+					{allTypes ? 'Fewer' : `${primaryCut.length} more`}
+					<span aria-hidden="true">{allTypes ? '▴' : '▾'}</span>
+				</button>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
 
-		{#each toggles as dimension (dimension.key)}
-			{const key = $derived(dimension.key)}
+{#snippet secondaryChips(inlineLabel: boolean)}
+	{#if secondary}
+		{const key = $derived(secondary.key)}
+		<div class="chip-row language-chips" role="group" aria-label={secondary.label}>
+			{#if inlineLabel}
+				<span class="filter-group-label">{secondary.label}:</span>
+			{/if}
+			<button
+				type="button"
+				class={['chip', { 'chip--selected': af[key].length === 0 }]}
+				aria-pressed={af[key].length === 0}
+				data-count={filters.totals[key]}
+				onclick={() => filters.setValues(key, [])}
+			>
+				All <span class="chip-count">{filters.totals[key]}</span>
+			</button>
+			{#each secondary.options as lang (lang)}
+				<button
+					type="button"
+					class={['chip', { 'chip--selected': af[key].includes(lang) }]}
+					aria-pressed={af[key].includes(lang)}
+					data-count={filters.counts[key][lang] ?? 0}
+					onclick={() => filters.toggle(key, lang)}
+				>
+					{lang}
+					<span class="chip-count">{filters.counts[key][lang] ?? 0}</span>
+				</button>
+			{/each}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet toggleFacets(showHeading: boolean)}
+	{#each toggles as dimension (dimension.key)}
+		{const key = $derived(dimension.key)}
+		{#if showHeading}
+			<div class="filter-disclosure-group">
+				<h2 class="facet-label">{dimension.label}</h2>
+				<div class="chip-row toggle-chips" role="group" aria-label={dimension.label}>
+					{#each dimension.options as value (value)}
+						<button
+							type="button"
+							class={['chip', { 'chip--selected': af[key].includes(value) }]}
+							aria-pressed={af[key].includes(value)}
+							data-count={filters.counts[key][value] ?? 0}
+							onclick={() => filters.toggle(key, value)}
+						>
+							{filters.valueLabel(key, value)}
+							<span class="chip-count">{filters.counts[key][value] ?? 0}</span>
+						</button>
+					{/each}
+				</div>
+			</div>
+		{:else}
 			<div class="chip-row toggle-chips" role="group" aria-label={dimension.label}>
 				{#each dimension.options as value (value)}
 					<button
@@ -223,36 +248,114 @@
 					</button>
 				{/each}
 			</div>
-		{/each}
+		{/if}
+	{/each}
+{/snippet}
 
-		<div class="filter-bar-controls">
+{#snippet sortControl()}
+	<div class="sort-control" role="group" aria-label={sortAriaLabel}>
+		<span class="filter-group-label">Sort:</span>
+		{#each sortOptions as option, i (option.value)}
+			{#if i > 0}<span class="sort-sep" aria-hidden="true">·</span>{/if}
 			<button
 				type="button"
-				class="facet-toggle"
-				aria-expanded={facetsOpen}
-				aria-controls={FACET_GRID_ID}
-				onclick={() => (facetsOpen = !facetsOpen)}
+				class={['sort-opt', { 'sort-opt--active': activeSort === option.value }]}
+				aria-pressed={activeSort === option.value}
+				onclick={() => (activeSort = option.value)}
 			>
-				More filters <span aria-hidden="true">{facetsOpen ? '▴' : '▾'}</span>
+				{option.label}
+				{#if option.glyph}<span aria-hidden="true">{option.glyph}</span>{/if}
 			</button>
-			{@render extraControls?.()}
-			<div class="sort-control" role="group" aria-label={sortAriaLabel}>
-				<span class="filter-group-label">Sort:</span>
-				{#each sortOptions as option, i (option.value)}
-					{#if i > 0}<span class="sort-sep" aria-hidden="true">·</span>{/if}
-					<button
-						type="button"
-						class={['sort-opt', { 'sort-opt--active': activeSort === option.value }]}
-						aria-pressed={activeSort === option.value}
-						onclick={() => (activeSort = option.value)}
-					>
-						{option.label}
-						{#if option.glyph}<span aria-hidden="true">{option.glyph}</span>{/if}
-					</button>
-				{/each}
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet disclosureToggle()}
+	<button
+		type="button"
+		class="facet-toggle"
+		aria-expanded={facetsOpen}
+		aria-controls={compact.current && hasQuickFacets
+			? `${QUICK_FACETS_ID} ${FACET_GRID_ID}`
+			: FACET_GRID_ID}
+		onclick={() => (facetsOpen = !facetsOpen)}
+	>
+		{#if compact.current}
+			Filters
+			{#if disclosedFilterCount > 0}
+				<span class="facet-toggle-count">{disclosedFilterCount}</span>
+			{/if}
+		{:else}
+			More filters
+		{/if}
+		<span aria-hidden="true">{facetsOpen ? '▴' : '▾'}</span>
+	</button>
+{/snippet}
+
+<section class={['filter-bar', { 'filter-bar--open': facetsOpen }]} aria-label={ariaLabel}>
+	{#if compact.current}
+		<div class="filter-bar-top">
+			{@render searchField()}
+			<EntityFilterSummary {filters} {totalEntries} {minYear} {maxYear} {typeLabels} {empty} />
+		</div>
+
+		<div class="filter-bar-bottom">
+			<div class="filter-bar-controls filter-bar-controls--compact">
+				{@render sortControl()}
+				<div class="filter-bar-actions">
+					{@render extraControls?.()}
+					{@render disclosureToggle()}
+				</div>
 			</div>
 		</div>
-	</div>
+
+		{#if hasQuickFacets}
+			<div
+				id={QUICK_FACETS_ID}
+				class={['filter-disclosure-facets', { 'filter-disclosure-facets--open': facetsOpen }]}
+			>
+				{#if primary}
+					<div class="filter-disclosure-group filter-disclosure-group--wide">
+						<h2 class="facet-label">{primary.label}</h2>
+						{@render primaryChips()}
+					</div>
+				{/if}
+				{#if secondary}
+					<div class="filter-disclosure-group">
+						<h2 class="facet-label">{secondary.label}</h2>
+						{@render secondaryChips(false)}
+					</div>
+				{/if}
+				{@render toggleFacets(true)}
+			</div>
+		{/if}
+	{:else}
+		<div class="filter-bar-top">
+			{@render searchField()}
+
+			<!-- The tally follows the search in the source, so on a phone it sits
+			     directly under the field being typed in, above the long type row and
+			     clear of the on-screen keyboard. From --lg the row's grid sets it
+			     under the search and the type chips together. -->
+			<EntityFilterSummary {filters} {totalEntries} {minYear} {maxYear} {typeLabels} {empty} />
+
+			{@render primaryChips()}
+		</div>
+
+		<div class="filter-bar-bottom">
+			<!-- Language is a facet like type and tags, so it is drawn like them: the
+			     same chips, not its own row of underlined options. The visible label
+			     keeps it apart from the type row above, which also opens on "All N". -->
+			{@render secondaryChips(true)}
+			{@render toggleFacets(false)}
+
+			<div class="filter-bar-controls">
+				{@render disclosureToggle()}
+				{@render extraControls?.()}
+				{@render sortControl()}
+			</div>
+		</div>
+	{/if}
 </section>
 
 <style>
@@ -262,7 +365,8 @@
 	@media print {
 		.pub-search,
 		.type-chips,
-		.filter-bar-bottom {
+		.filter-bar-bottom,
+		.filter-disclosure-facets {
 			display: none;
 		}
 

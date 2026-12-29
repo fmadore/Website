@@ -11,7 +11,8 @@
 	import Pagination from '#lib/components/molecules/Pagination.svelte';
 	import { usePagination } from '#lib/utils/pagination.svelte.ts';
 	import { allDhProjectSummaries as allDhProjects } from '#lib/data/digital-humanities/summaries.ts';
-	import { buildSrcset, plateSetWhole } from '#lib/utils/imageVariants.ts';
+	import { buildSrcset, imageDimensions, plateSetWhole } from '#lib/utils/imageVariants.ts';
+	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 	import { formatProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { BUILT_AT } from '#lib/utils/buildDate.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
@@ -26,13 +27,64 @@
 	const PER_PAGE = 8;
 
 	/**
-	 * The dossier plate is the reading column's own width until --lg, then a
-	 * little over half of it; the catalogue entry plates never exceed 176px.
-	 * Every source here is 1280px wide with 400/800 variants committed, which
-	 * nothing on this page was using.
+	 * Responsive sizes for the flagship archival plate, its paired companion
+	 * plates, and the catalogue entry plates (112px on phones, 216px from --md).
 	 */
-	const DOSSIER_PLATE_SIZES = '(max-width: 1023px) 100vw, (max-width: 1279px) 50vw, 642px';
-	const ENTRY_PLATE_SIZES = '(max-width: 768px) 96px, 176px';
+	const DOSSIER_PLATE_SIZES =
+		'(max-width: 1023px) calc(100vw - 2rem), (max-width: 1279px) 48vw, 576px';
+	const DOSSIER_COMPANION_SIZES =
+		'(max-width: 1023px) calc(50vw - 1.25rem), (max-width: 1279px) 24vw, 284px';
+	const ENTRY_PLATE_SIZES = '(max-width: 767px) 112px, 216px';
+
+	// Focal positions tuned per screenshot/plate so titles, counts, archival
+	// clippings and visualisations stay readable in the 16:9 catalogue frame.
+	const ENTRY_PLATE_FOCUS: Readonly<Record<string, string>> = {
+		amira: 'center top',
+		'burkina-faso-digital-exhibits': 'left top',
+		'global-heshmat': '28% 55%',
+		'iwac-ai-pipelines': 'left top',
+		kalamu: 'left center',
+		'live-translation': 'center',
+		remoboko: 'center 35%',
+		'zmo-visualisations': 'left 60%'
+	};
+
+	// Descriptive alt text for archival and visual plates that add primary-source
+	// detail beyond the project title; plain interface screenshots stay empty.
+	const ENTRY_PLATE_ALT: Readonly<Record<string, string>> = {
+		amira:
+			'Africa Multiple Interactive Research Atlas (AMIRA) interface listing 3,793 research items, 92 projects, 2,086 people and 686 organisations.',
+		'burkina-faso-digital-exhibits':
+			'1981 L’Observateur newspaper clipping on hajj pilgrims from Ouagadougou beside the exhibit entry on the National Pilgrimage Commission.',
+		'islam-burkina-faso-collection':
+			'Banner collage of Burkinabe Islamic periodicals including La Preuve, Le CERFIste and An-Nasr beside the Grand Mosque.',
+		'iwac-ai-pipelines':
+			'AI-NER-Validator annotating a French Ivorian newspaper article on Ramadan with extracted subjects and periodicals.',
+		kalamu:
+			'Editorial illustration of a newspaper, handwritten manuscript, cassette recorder and laptop feeding into a highlighted transcript.'
+	};
+
+	interface DossierPlate {
+		src: string;
+		srcset: string | undefined;
+		width: number | undefined;
+		height: number | undefined;
+		alt: string;
+		position: string;
+	}
+
+	function makeDossierPlate(path: string, alt: string, position = 'left top'): DossierPlate {
+		const src = assetHref(path);
+		const size = imageDimensions(src);
+		return {
+			src,
+			srcset: buildSrcset(src),
+			width: size?.width,
+			height: size?.height,
+			alt,
+			position
+		};
+	}
 
 	// The active skill filter is carried in the URL (?skill=…) so any filtered
 	// view is bookmarkable/shareable. Only read searchParams in the browser.
@@ -80,7 +132,11 @@
 			// the two groups still says which records are software.
 			applicationLine: project.application ? applicationLine(project.application) : undefined,
 			imageUrl,
-			imageSrcset: buildSrcset(imageUrl)
+			imageSrcset: buildSrcset(imageUrl),
+			imageSize: imageDimensions(imageUrl),
+			imageFocus: ENTRY_PLATE_FOCUS[project.id],
+			imageAlt: ENTRY_PLATE_ALT[project.id] ?? '',
+			plateWhole: plateSetWhole(imageUrl, '16 / 9')
 		};
 	});
 
@@ -127,6 +183,50 @@
 	const leadProject = featuredProjects[0];
 	const otherFeatured = featuredProjects.slice(1);
 	const shouldShowFeatured = $derived(!selectedSkill && Boolean(leadProject));
+
+	// When IWAC leads the page, foreground its West African press collage and
+	// pair it with two verified IWAC plates — the 1981 L’Observateur hajj
+	// exhibit and the live bilingual collection interface — rather than a single
+	// homepage screenshot.
+	const leadVisual = (() => {
+		if (!leadProject) return undefined;
+		if (leadProject.id === 'iwac') {
+			return {
+				primary: makeDossierPlate(
+					'/images/research/IWAC.webp',
+					'Collage of West African press clippings, Islamic magazine covers and mosques from the Islam West Africa Collection, including the headline ‘L’Union islamique appelle les acteurs politiques au dialogue’.',
+					'50% 45%'
+				),
+				companions: [
+					makeDossierPlate(
+						'/images/digital-humanities/burkina-faso-digital-exhibits.webp',
+						'1981 L’Observateur newspaper clipping on hajj pilgrims from Ouagadougou in the IWAC digital exhibit.',
+						'10% top'
+					),
+					makeDossierPlate(
+						'/images/digital-humanities/IWAC.webp',
+						'Islam West Africa Collection home interface listing 20,944 items, 5,073 index entries, 86 newspapers and 6 countries.',
+						'left top'
+					)
+				],
+				caption:
+					'Fig. 1. West African press clippings and Islamic periodicals in IWAC, paired with the 1981 L’Observateur hajj exhibit and the live collection interface.'
+			};
+		}
+		return {
+			primary: {
+				src: leadProject.imageUrl,
+				srcset: leadProject.imageSrcset,
+				width: leadProject.imageSize?.width,
+				height: leadProject.imageSize?.height,
+				alt: leadProject.imageAlt,
+				position: leadProject.imageFocus ?? 'left top'
+			},
+			companions: [] as DossierPlate[],
+			caption: undefined
+		};
+	})();
+	const leadSkills = leadProject?.skills.slice(0, 8) ?? [];
 
 	// Software & applications: the standalone apps, given their own section
 	// after the flagship so they are not paged away at the end of the
@@ -218,31 +318,50 @@
 	<!-- FEATURED — one broadsheet dossier for the flagship, ledger entries for
 		     any further featured project. The section head is what says this work
 		     leads, so no entry carries a badge saying it. -->
-	{#if shouldShowFeatured && leadProject}
+	{#if shouldShowFeatured && leadProject && leadVisual}
 		<section class="section section--flush" aria-labelledby="dh-featured-heading">
 			<div class="section-head">
 				<h2 class="section-title" id="dh-featured-heading">Featured</h2>
 			</div>
 
-			<article class="dossier">
-				<!-- The plate is a second route to a page the headline and the
-					     action below already link. It stays clickable for the mouse
-					     and leaves the tab order and the accessibility tree, so the
-					     destination is announced once rather than three times. -->
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
-				<a class="dossier-plate-link" href={leadProject.href} tabindex="-1" aria-hidden="true">
+			<article class={['dossier', { 'dossier--paired': leadVisual.companions.length > 0 }]}>
+				<figure class="dossier-figure">
 					<img
 						class="plate dossier-plate"
-						src={leadProject.imageUrl}
-						srcset={leadProject.imageSrcset}
-						sizes={leadProject.imageSrcset ? DOSSIER_PLATE_SIZES : undefined}
-						alt=""
-						width="1280"
-						height="720"
-						loading="lazy"
+						style:object-position={leadVisual.primary.position}
+						src={leadVisual.primary.src}
+						srcset={leadVisual.primary.srcset}
+						sizes={leadVisual.primary.srcset ? DOSSIER_PLATE_SIZES : undefined}
+						alt={leadVisual.primary.alt}
+						width={leadVisual.primary.width}
+						height={leadVisual.primary.height}
+						loading="eager"
+						fetchpriority="high"
 						decoding="async"
+						{@attach plateFallback}
 					/>
-				</a>
+					{#if leadVisual.companions.length > 0}
+						<div class="dossier-companions">
+							{#each leadVisual.companions as companion (companion.src)}
+								<img
+									class="plate dossier-companion"
+									style:object-position={companion.position}
+									src={companion.src}
+									srcset={companion.srcset}
+									sizes={companion.srcset ? DOSSIER_COMPANION_SIZES : undefined}
+									alt={companion.alt}
+									width={companion.width}
+									height={companion.height}
+									loading="lazy"
+									decoding="async"
+								/>
+							{/each}
+						</div>
+					{/if}
+					{#if leadVisual.caption}
+						<figcaption class="plate-caption">{leadVisual.caption}</figcaption>
+					{/if}
+				</figure>
 
 				<div class="dossier-body">
 					<p class="eyebrow dossier-dateline">{leadProject.period}</p>
@@ -251,6 +370,18 @@
 						<a class="link-animated" href={leadProject.href}>{leadProject.title}</a>
 					</h3>
 					<p class="dossier-desc">{leadProject.shortDescription}</p>
+					{#if leadSkills.length > 0}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- skill filter URLs -->
+						<p class="apparatus-line dossier-methods">
+							{#each leadSkills as skill, i (skill)}
+								{#if i > 0}
+									<span class="apparatus-line-sep" aria-hidden="true">·</span>
+								{/if}
+								<a class="no-underline" rel="nofollow" href={skillHref(skill)}>{skill}</a>
+							{/each}
+						</p>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{/if}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved route -->
 					<a class="ledger-action" href={leadProject.href}>
 						View project<span aria-hidden="true">&nbsp;→</span>
@@ -397,16 +528,14 @@ own methods close the entry as apparatus.
 		<div class="dh-entry-body">
 			{#if project.imageUrl}
 				<img
-					class={[
-						'plate dh-entry-plate',
-						{ 'dh-entry-plate--whole': plateSetWhole(project.imageUrl, '16 / 9') }
-					]}
+					class={['plate dh-entry-plate', { 'dh-entry-plate--whole': project.plateWhole }]}
+					style:object-position={project.plateWhole ? undefined : project.imageFocus}
 					src={project.imageUrl}
 					srcset={project.imageSrcset}
 					sizes={project.imageSrcset ? ENTRY_PLATE_SIZES : undefined}
-					alt=""
-					width="176"
-					height="99"
+					alt={project.imageAlt}
+					width={project.imageSize?.width}
+					height={project.imageSize?.height}
 					loading="lazy"
 					decoding="async"
 				/>
@@ -460,17 +589,6 @@ own methods close the entry as apparatus.
 		min-width: 0;
 	}
 
-	/* The longest introduction of the section pages, and the only hero with no
-	 * strip beside it: from --lg it fills the rail in two columns, as the home
-	 * page's About does, instead of running ten lines down half of it. */
-	@media (--lg) {
-		.dh-hero-lede .standfirst {
-			max-width: none;
-			columns: 2;
-			column-gap: var(--space-3xl);
-		}
-	}
-
 	.dh-hero-eyebrow {
 		margin-bottom: var(--space-sm);
 	}
@@ -483,18 +601,39 @@ own methods close the entry as apparatus.
 		align-items: start;
 	}
 
-	.dossier-plate-link {
-		display: block;
+	.dossier-figure {
+		display: grid;
+		gap: var(--space-xs);
+		margin: 0;
+	}
+
+	.dossier-figure .plate-caption {
+		margin-top: 0;
+	}
+
+	.dossier-figure:global(.plate--missing) .dossier-companions {
+		display: none;
 	}
 
 	.dossier-plate {
 		width: 100%;
-		/* Sources run 1280×695 to 1280×826 — crop to one ratio rather than
-		 * letting the lead plate's height jump with whichever record leads. */
 		aspect-ratio: 16 / 9;
 		height: auto;
 		object-fit: cover;
 		object-position: left top;
+	}
+
+	.dossier-companions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-xs);
+	}
+
+	.dossier-companion {
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		height: auto;
+		object-fit: cover;
 	}
 
 	.dossier-dateline {
@@ -520,6 +659,19 @@ own methods close the entry as apparatus.
 		color: var(--color-text-soft);
 		margin: 0 0 var(--space-md);
 		max-width: var(--measure-prose);
+	}
+
+	.dossier-methods {
+		margin-bottom: var(--space-md);
+		max-width: var(--measure-prose);
+	}
+
+	/* Raise the dossier and filter-clear actions to 12–13px (--font-size-xs) on
+	 * matching compact caps tracking. */
+	.dossier-body .ledger-action,
+	.filter-note .mono-action {
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
 	}
 
 	/* Entries under the dossier open a second block inside the same section, so
@@ -600,10 +752,10 @@ own methods close the entry as apparatus.
 
 	.dh-entry-plate {
 		flex: none;
-		width: 96px;
-		/* Echo the dossier plate; sources are not all 16:9, so crop. They are
-		 * screenshots, titled at the top left, so the crop takes the other two
-		 * edges: from the centre it read "frica Multiple Interactive". */
+		width: 112px;
+		/* Echo the dossier plate; sources are not all 16:9, so crop. Most are
+		 * screenshots titled at the top left, while ENTRY_PLATE_FOCUS adjusts
+		 * framing where counts, clippings or artwork sit elsewhere. */
 		aspect-ratio: 16 / 9;
 		height: auto;
 		object-fit: cover;
@@ -632,22 +784,59 @@ own methods close the entry as apparatus.
 		font-weight: var(--font-weight-bold);
 	}
 
+	/* Tighten the long project index intro on phones via typography so the
+	 * featured dossier appears earlier while keeping every word intact. */
+	@media (--sm-down) {
+		.dh-hero {
+			margin-bottom: var(--space-xl);
+		}
+
+		.dh-hero-lede .index-title {
+			font-size: var(--font-size-3xl);
+			margin-bottom: var(--space-sm);
+		}
+
+		.dh-hero-lede .standfirst {
+			font-size: var(--font-size-base);
+			line-height: var(--line-height-snug);
+		}
+	}
+
 	@media (--md) {
 		.dh-entry-plate {
-			width: 176px;
+			width: 13.5rem;
 		}
 	}
 
 	/* Broadsheet: plate left, headline column right. Not before --lg: half a
 	 * tablet is narrower than the headline's longest word. */
 	@media (--lg) {
+		/* The longest introduction of the section pages, and the only hero with no
+		 * strip beside it: from --lg it fills the rail in two columns, as the home
+		 * page's About does, instead of running ten lines down half of it. */
+		.dh-hero-lede .standfirst {
+			max-width: none;
+			columns: 2;
+			column-gap: var(--space-3xl);
+		}
+
 		.dossier {
 			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 			gap: var(--space-2xl);
 		}
 
+		.dossier--paired {
+			grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+		}
+
 		.dossier-title {
 			font-size: var(--font-size-4xl);
+		}
+	}
+
+	@media print {
+		.dossier {
+			break-inside: avoid;
 		}
 	}
 </style>

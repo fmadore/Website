@@ -265,42 +265,46 @@
 .bib-action {
 	/* A line of type, not a flex box: the mark, the word and the arrow share its
 	 * baseline. 24px tall, the WCAG 2.5.8 floor on every pointer: the mono caps
-	 * are 16px, and the actions passed only on the spacing exception until the
-	 * cite control reserved the width of its "Copied ✓" state and its box came to
-	 * abut the DOI link's, at which point axe flagged both. */
+	 * are stepped to xs (12–13px) on the compact caps tracking with a crisp
+	 * underline so interactive actions separate cleanly from quiet metadata. */
 	display: inline-block;
 	line-height: var(--space-6);
 	font-family: var(--font-family-mono);
-	font-size: var(--font-size-2xs);
+	font-size: var(--font-size-xs);
 	font-weight: var(--font-weight-semibold);
-	letter-spacing: var(--tracking-label);
+	letter-spacing: var(--tracking-caps);
 	text-transform: uppercase;
 	color: var(--color-text-soft);
-	text-decoration: none;
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+	text-decoration-thickness: var(--border-width-thin);
+	text-underline-offset: 0.25em;
 	white-space: nowrap;
-	transition: color var(--duration-fast) var(--ease-out);
+	transition:
+		color var(--duration-fast) var(--ease-out),
+		text-decoration-color var(--duration-fast) var(--ease-out),
+		text-decoration-thickness var(--duration-fast) var(--ease-out);
 }
 
-.bib-action:hover {
+.bib-action:hover,
+.bib-action:focus-visible {
 	color: var(--color-accent);
+	text-decoration-color: var(--color-accent);
+	text-decoration-thickness: var(--border-width-medium);
 }
 
-/* Touch targets — "Cite" and its siblings are 16px-tall mono text actions on a
- * phone. Padding on coarse pointers only; the pointer layout is untouched. */
-@media (--touch) {
-	.bib-action {
-		min-height: 44px;
-		padding-block: var(--space-2-5);
-	}
+.bib-action:focus-visible {
+	outline: var(--focus-outline);
+	outline-offset: var(--focus-outline-offset);
 }
 
 /* The scholarly-infrastructure mark (DOI, open access, publisher) before an
  * action label: an inline SVG glyph in currentColor, so it takes the accent on
- * hover with the text. Sized a step above the mono caps so the mark reads at
- * 2xs. Height only — several of these glyphs are narrow (the open-access lock
- * is a 1:2 viewBox), and forcing a square box would pad them with dead space
- * that then reads as a wider gap. It is set in the label's line, centred on its
- * capitals, and brings its own space. */
+ * hover with the text. Sized a step above the mono caps so the mark reads
+ * cleanly beside xs labels. Height only — several of these glyphs are narrow
+ * (the open-access lock is a 1:2 viewBox), and forcing a square box would pad
+ * them with dead space that then reads as a wider gap. It is set in the
+ * label's line, centred on its capitals, and brings its own space. */
 .bib-action-icon {
 	width: auto;
 	height: 1.25em;
@@ -311,10 +315,13 @@
 /* The primary action (open access, DOI, slides) leads on ink alone. */
 .bib-action--primary {
 	color: var(--color-text-emphasis);
+	text-decoration-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
 }
 
-.bib-action--primary:hover {
+.bib-action--primary:hover,
+.bib-action--primary:focus-visible {
 	color: var(--color-accent);
+	text-decoration-color: var(--color-accent);
 }
 
 /* The cite control — a button, because it produces the citation rather than
@@ -322,19 +329,41 @@
  * never resizes the action track and reflows the entry beside it, and it is
  * right-aligned inside that reserved box so the column edge stays true.
  *
- * The longest state is `Copy failed` (88.0px), not `Copied`: at 7.5em (83.3px)
- * a denied clipboard widened the track and reflowed the row by 4.7px — the
- * exact reflow this reservation exists to prevent. */
+ * The longest state is `Copy failed` (11 chars; ~7.3em at compact caps
+ * tracking), so 8em holds it without widening the track or reflowing the row. */
 .bib-cite {
 	min-width: 8em;
 	justify-content: flex-end;
 	text-align: right;
 }
 
+/* Text decoration on <button> does not propagate into Button's inline-block
+ * `.btn-text`, so the underline lives on `.btn-text` itself — hugging the
+ * label rather than spanning the reserved width. */
+.bib-action.bib-cite {
+	text-decoration: none;
+}
+
 /* The button centres its label in a box of its own; inside this reserved width
- * that set the word 28px short of the column edge. */
+ * that set the word short of the column edge. */
 .bib-action.bib-cite .btn-content {
 	justify-content: inherit;
+}
+
+.bib-action.bib-cite .btn-text {
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+	text-decoration-thickness: var(--border-width-thin);
+	text-underline-offset: 0.25em;
+	transition:
+		text-decoration-color var(--duration-fast) var(--ease-out),
+		text-decoration-thickness var(--duration-fast) var(--ease-out);
+}
+
+.bib-action.bib-cite:hover .btn-text,
+.bib-action.bib-cite:focus-visible .btn-text {
+	text-decoration-color: var(--color-accent);
+	text-decoration-thickness: var(--border-width-medium);
 }
 
 /* Confirmed: pine for the one thing that just happened, and only for as long as
@@ -343,12 +372,30 @@
 	color: var(--color-accent);
 }
 
+.bib-action.bib-cite.bib-cite--confirmed .btn-text {
+	text-decoration-color: var(--color-accent);
+}
+
 /* Failed: emphasis ink, not pine — pine is the success signal on this control,
  * and the two states cannot share it. Not --color-danger either: a denied
  * clipboard permission is not the reader's mistake (see the state-note idiom in
  * ink-signal.css). Apparatus, not alarm. */
 .bib-cite--failed {
 	color: var(--color-text-emphasis);
+}
+
+.bib-action.bib-cite.bib-cite--failed .btn-text {
+	text-decoration-color: var(--color-text-emphasis);
+}
+
+/* Touch targets — "Cite" and its siblings stay 44px tall on coarse pointers;
+ * the pointer layout is untouched. Declared after all base `.bib-action*`
+ * rules so source order decides. */
+@media (--touch) {
+	.bib-action {
+		min-height: 44px;
+		padding-block: var(--space-2-5);
+	}
 }
 
 .bib-cited {
@@ -440,7 +487,7 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		justify-content: flex-start;
-		gap: var(--space-2) var(--space-3);
+		gap: var(--space-2) var(--space-4);
 		margin-top: var(--space-2);
 	}
 
@@ -489,7 +536,8 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.bib-title-link,
-	.bib-action {
+	.bib-action,
+	.bib-action.bib-cite .btn-text {
 		transition: none;
 	}
 }

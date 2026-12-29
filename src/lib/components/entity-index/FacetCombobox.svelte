@@ -279,8 +279,9 @@
 	}
 
 	.facet-combobox-input {
-		flex: 1;
+		flex: 1 1 0;
 		min-width: 0;
+		width: 100%;
 		/* WCAG 2.5.8 asks 24px; a coarse pointer gets the 44px guideline below. */
 		min-height: 24px;
 		padding: 0;
@@ -410,6 +411,31 @@
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
 		color: var(--color-text-light);
+	}
+
+	@media (--lg-down) {
+		.facet-combobox-input,
+		.facet-combobox-count,
+		.facet-combobox-empty {
+			font-size: var(--font-size-xs);
+		}
+
+		.facet-combobox-input,
+		.facet-combobox-empty {
+			letter-spacing: var(--tracking-caps);
+		}
+	}
+
+	@media (--sm-down) {
+		.facet-combobox-input {
+			font-size: max(1rem, var(--font-size-sm));
+			letter-spacing: var(--tracking-figures);
+			text-transform: none;
+		}
+
+		.facet-combobox-input::placeholder {
+			text-transform: none;
+		}
 	}
 
 	@media (--touch) {

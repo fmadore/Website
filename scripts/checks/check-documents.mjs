@@ -60,17 +60,21 @@ const PAGES = [
 	{
 		path: '/publications',
 		container: 'main',
-		baseline: { shell: 26898, css: 17069, density: 3.86, structuredData: 1012 },
-		ceiling: { shell: 28000, density: 4.0, structuredData: 1300 }
+		// Shell and CSS re-measured on 2026-12-29 after adding the mobile filter
+		// and nav disclosures and mobile legibility CSS, keeping ~4% shell headroom.
+		baseline: { shell: 28480, css: 18015, density: 3.86, structuredData: 1012 },
+		ceiling: { shell: 29600, density: 4.0, structuredData: 1300 }
 	},
 	{
 		path: '/conference-activity',
 		container: 'main',
 		// The JSON-LD carries one Event per organised workshop. Density re-measured
 		// on 2026-12-25: the talks added since had brought it to 2.68, and a row now
-		// says how its plate is set (whole, on paper, or none).
-		baseline: { shell: 27166, css: 17314, density: 2.713, structuredData: 1841 },
-		ceiling: { shell: 28300, density: 2.8, structuredData: 2300 }
+		// says how its plate is set (whole, on paper, or none). Shell and CSS
+		// re-measured on 2026-12-29 after adding the mobile filter and nav
+		// disclosures and mobile legibility CSS, keeping ~4% shell headroom.
+		baseline: { shell: 28782, css: 18254, density: 2.713, structuredData: 1841 },
+		ceiling: { shell: 29900, density: 2.8, structuredData: 2300 }
 	},
 	{
 		path: '/publications/visualisations',

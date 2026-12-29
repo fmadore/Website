@@ -19,12 +19,21 @@ test('mobile navigation is usable without horizontal overflow', async ({ page, i
 	// narrow window alone proves nothing about them. Pin the emulation first —
 	// a device profile that stopped reporting a coarse pointer would silently
 	// turn every assertion below into a check of the desktop layout — then
-	// measure one chip: 44px tall, its label centred in the box rather than
-	// sitting on the top edge (the defect baseline alignment produced).
+	// open the collapsed filters disclosure and measure one chip: 44px tall, its
+	// label centred in the box rather than sitting on the top edge (the defect
+	// baseline alignment produced).
 	await page.goto('/publications');
 	await ready(page);
 	expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-	const chip = page.getByRole('group', { name: 'Type' }).getByRole('button').first();
+	const filtersToggle = page.getByRole('button', { name: 'Filters', exact: true });
+	const typeGroup = page.getByRole('group', { name: 'Type' });
+	await expect(filtersToggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(typeGroup).toBeHidden();
+	await filtersToggle.click();
+	await expect(filtersToggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(typeGroup).toBeVisible();
+	const chip = typeGroup.getByRole('button').first();
+	await expect(chip).toBeVisible();
 	await expect(chip).toHaveCSS('min-height', '44px');
 	const centring = await chip.evaluate((el) => {
 		const box = el.getBoundingClientRect();
@@ -78,6 +87,83 @@ test('the masthead fits the narrowest phone, and a desktop zoomed to 400%', asyn
 			`no sideways scroll at ${width}px`
 		).toBeLessThanOrEqual(width);
 	}
+});
+
+test('publications keeps the first Cite control on the opening 390×844 screen', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Covered by the mobile Chromium project');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/publications');
+	await ready(page);
+
+	const firstCite = page
+		.locator('ol.bib-list > li')
+		.first()
+		.getByRole('button', { name: 'Cite', exact: true });
+	await expect(firstCite).toBeVisible();
+	await expect(firstCite).toBeInViewport({ ratio: 1 });
+});
+
+test('publication record shows Copy reference under the byline on a 390×844 phone', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Covered by the mobile Chromium project');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/publications/religious-activism-campuses');
+	await ready(page);
+
+	const masthead = page.locator('article .record-header');
+	const byline = masthead.locator('.record-byline');
+	const copyButton = masthead.getByRole('button', { name: 'Copy reference', exact: true });
+	await expect(byline).toBeVisible();
+	await expect(copyButton).toBeVisible();
+	await expect(copyButton).toBeInViewport({ ratio: 1 });
+
+	const bylineBox = (await byline.boundingBox())!;
+	const copyBox = (await copyButton.boundingBox())!;
+	expect(copyBox.y, 'Copy reference sits below the byline').toBeGreaterThanOrEqual(
+		bylineBox.y + bylineBox.height
+	);
+});
+
+test('home page shows phone shortcuts and places About before Selected publications', async ({
+	page,
+	isMobile
+}) => {
+	if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	await ready(page);
+
+	const shortcuts = page.getByRole('navigation', { name: 'Key sections' });
+	if (isMobile) {
+		await expect(shortcuts).toBeVisible();
+		await expect(shortcuts).toBeInViewport({ ratio: 1 });
+		for (const name of ['Publications', 'CV', 'Research']) {
+			await expect(shortcuts.getByRole('link', { name, exact: true })).toBeVisible();
+		}
+	} else {
+		await expect(shortcuts).toBeHidden();
+	}
+
+	const about = page.getByRole('heading', { level: 2, name: 'About', exact: true });
+	const selectedPublications = page.getByRole('heading', {
+		level: 2,
+		name: 'Selected publications',
+		exact: true
+	});
+	await expect(about).toBeVisible();
+	await expect(selectedPublications).toBeVisible();
+	const headings = await page
+		.locator('main h2')
+		.evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim()));
+	expect(headings.indexOf('About')).toBeGreaterThanOrEqual(0);
+	expect(headings.indexOf('About')).toBeLessThan(headings.indexOf('Selected publications'));
+	const aboutBox = (await about.boundingBox())!;
+	const pubBox = (await selectedPublications.boundingBox())!;
+	expect(aboutBox.y, 'About precedes Selected publications').toBeLessThan(pubBox.y);
 });
 
 test('the timeline keeps its key and its record card on a phone screen', async ({

@@ -130,11 +130,11 @@
 					{@render children()}
 				</div>
 			{/key}
+			<BackToTop />
 		</div>
 	</main>
 
 	<Footer />
-	<BackToTop />
 	<PWAUpdatePrompt />
 </div>
 

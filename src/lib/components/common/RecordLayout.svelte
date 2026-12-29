@@ -99,6 +99,11 @@ Usage:
 		deck?: Snippet;
 		/** Trailing byline clause, printed after a full stop (e.g. "Preface by X"). */
 		bylineSuffix?: string;
+		/**
+		 * Primary record actions placed directly under the masthead byline
+		 * (left column on desktop, above the cover plate on narrow screens).
+		 */
+		actions?: Snippet;
 		/** Breadcrumb trail, as route paths, feeding the breadcrumb JSON-LD. */
 		breadcrumbItems: BreadcrumbTrailItem[];
 		/** Script id for the entity JSON-LD (e.g. 'communication-json-ld'). */
@@ -130,6 +135,7 @@ Usage:
 		bylineLead = 'by',
 		bylineSuffix,
 		deck,
+		actions,
 		breadcrumbItems,
 		jsonLdScriptId,
 		jsonLdString,
@@ -151,7 +157,7 @@ Usage:
 <JsonLd id={BREADCRUMB_SCRIPT_ID} json={breadcrumbJsonLd} />
 <JsonLd id={jsonLdScriptId} json={jsonLdString} />
 
-<div class="py-8">
+<div class="record-shell py-8">
 	<!-- Breadcrumb — mono, muted. Deliberate editorial variant of the shared
 		     <Breadcrumb> molecule: a back-link ("← Publications") and nothing
 		     else, so it reads as document chrome on the record. It used to carry
@@ -234,6 +240,12 @@ Usage:
 			{/if}
 
 			{@render deck?.()}
+
+			{#if actions}
+				<div class="record-actions">
+					{@render actions()}
+				</div>
+			{/if}
 		</header>
 
 		<!-- ═══ MAIN COLUMN ═══ -->
@@ -517,37 +529,27 @@ Usage:
 		white-space: nowrap;
 	}
 
-	/* Length steps the title down the heading scale. At the display size the
-	   median record title set six lines at 1440 and the longest thirteen — the
-	   whole first screen, with the Cite block 1300px down. Over ~90 characters
-	   the title takes the h2 step, over ~150 the h3 step (`titleLength`). It
-	   stays Archivo at its masthead weight: what marks it as the masthead is the
-	   face and the position, not the size. */
+	/* Length steps the title down in size, width and weight. At the wide heavy
+	   display cut a 120–200 character bibliographic title turns the masthead
+	   into a slab of headline that pushes both actions and cover out of view.
+	   Long titles (91–150 chars) step down between h2 and h3 on a calmer width
+	   and weight; very long titles (>150 chars) take h3 at near-natural Archivo
+	   width. Every tier stays Archivo at the masthead — hierarchy comes from
+	   position, face and weight above the document, not raw bulk. */
 	.record-title[data-length='long'] {
-		font-size: var(--font-size-heading-2);
-		line-height: 1.05;
+		font-variation-settings: 'wdth' 106;
+		font-size: calc((var(--font-size-heading-2) + var(--font-size-heading-3)) / 2);
+		font-weight: 740;
+		letter-spacing: var(--tracking-display-sm);
+		line-height: 1.06;
 	}
 
 	.record-title[data-length='xlong'] {
+		font-variation-settings: 'wdth' 102;
 		font-size: var(--font-size-heading-3);
-		line-height: 1.08;
-	}
-
-	/* --font-size-4xl barely scales down (clamp floor ~47px), which a long
-	   bibliographic title turns into a screen and a half of headline before the
-	   plate. One step down in the narrow column, and one more for a long title;
-	   no further, since the section heads sit at --font-size-2xl and the
-	   masthead must stay above them. Declared after the length steps: same
-	   specificity for the bare title, so this wins by source order. */
-	@media (--md-down) {
-		.record-title {
-			font-size: var(--font-size-heading-2);
-		}
-
-		.record-title[data-length='long'],
-		.record-title[data-length='xlong'] {
-			font-size: var(--font-size-heading-3);
-		}
+		font-weight: 720;
+		letter-spacing: var(--tracking-display-sm);
+		line-height: 1.1;
 	}
 
 	/* Citation dateline — the data voice, set as written rather than in caps: a
@@ -603,6 +605,85 @@ Usage:
 		max-width: var(--measure-standfirst);
 	}
 
+	/* Primary record actions under the byline — left-aligned in the reading
+	   column on desktop, and immediately above the cover plate on narrow
+	   screens. */
+	.record-actions {
+		margin-top: var(--space-lg);
+	}
+
+	/* Narrower columns step the title down responsibly — width, weight and size
+	   together — so long bibliographic titles stay readable and leave room for
+	   the byline and primary actions in the first viewport. Declared after all
+	   base masthead rules so source order decides. */
+	@media (--md-down) {
+		.record-title {
+			font-variation-settings: var(--font-variation-headline);
+			font-size: var(--font-size-heading-2);
+			font-weight: 780;
+		}
+
+		.record-title[data-length='long'] {
+			font-variation-settings: 'wdth' 104;
+			font-size: var(--font-size-heading-3);
+			font-weight: 730;
+			line-height: 1.08;
+		}
+
+		.record-title[data-length='xlong'] {
+			font-variation-settings: 'wdth' 100;
+			font-size: calc((var(--font-size-heading-3) + var(--font-size-heading-4)) / 2);
+			font-weight: 700;
+			line-height: 1.12;
+		}
+	}
+
+	@media (--sm-down) {
+		.record-shell {
+			padding-top: var(--space-5);
+		}
+
+		.record-breadcrumb {
+			margin-bottom: var(--space-md);
+		}
+
+		.record-grid {
+			gap: var(--space-xl);
+		}
+
+		.record-title {
+			font-size: var(--font-size-heading-3);
+			line-height: 1.05;
+		}
+
+		.record-title[data-length='long'] {
+			font-variation-settings: 'wdth' 102;
+			font-size: calc((var(--font-size-heading-3) + var(--font-size-heading-4)) / 2);
+			font-weight: 720;
+			line-height: 1.1;
+		}
+
+		.record-title[data-length='xlong'] {
+			font-variation-settings: 'wdth' 100;
+			font-size: var(--font-size-heading-4);
+			font-weight: 700;
+			line-height: 1.12;
+		}
+
+		.record-dateline {
+			margin-top: var(--space-sm);
+		}
+
+		.record-byline {
+			font-size: var(--font-size-lg);
+			margin-top: var(--space-sm);
+		}
+
+		.record-actions {
+			margin-top: var(--space-md);
+		}
+	}
+
 	/* ── Paper ──────────────────────────────────────────────────────────────
 	   A printed record is a catalogue card followed by its document: title and
 	   dateline, then the plate beside the Record ledger, then the abstract. The
@@ -611,7 +692,8 @@ Usage:
 	   full column width, could not fit under it) and broke the ledger across a
 	   page. The back-link is a control and does not print (the Paper Rule). */
 	@media print {
-		.record-breadcrumb {
+		.record-breadcrumb,
+		.record-actions {
 			display: none;
 		}
 

@@ -213,4 +213,11 @@
 	.nav-item:first-child :global(.dropdown-menu) {
 		left: 0;
 	}
+
+	/* Later dropdowns align to the trigger's right edge so a long entry never
+	 * crosses the viewport edge at 1280px. */
+	.nav-item:nth-last-child(-n + 3) :global(.dropdown-menu) {
+		left: auto;
+		right: 0;
+	}
 </style>

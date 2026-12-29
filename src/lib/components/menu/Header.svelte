@@ -323,7 +323,8 @@
 	.desktop-controls {
 		display: none;
 		align-items: center;
-		gap: var(--space-6);
+		gap: var(--space-5);
+		min-width: 0;
 	}
 
 	.header-tools,
@@ -351,6 +352,7 @@
 
 	@media (--xl) {
 		.header-inner {
+			gap: var(--space-4);
 			min-height: calc(var(--space-16) + var(--space-2));
 		}
 

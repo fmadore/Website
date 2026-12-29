@@ -51,6 +51,12 @@
 		margin-bottom: var(--space-md);
 	}
 
+	/* Raise the section action to 12–13px (--font-size-xs) on matching caps tracking. */
+	.feed-head .ledger-action {
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
+	}
+
 	.feed-list {
 		display: grid;
 		grid-template-columns: 1fr;
@@ -97,7 +103,7 @@
 		text-decoration: underline;
 		text-decoration-color: transparent;
 		text-underline-offset: 0.2em;
-		transition: text-decoration-color 150ms ease;
+		transition: text-decoration-color var(--duration-fast) var(--ease-out);
 	}
 
 	.feed-item:hover .feed-title {

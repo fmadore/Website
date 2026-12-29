@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import type { SiteNavItem } from '#lib/data/navigation.ts';
 	import ThemeToggle from '#lib/components/menu/ThemeToggle.svelte';
 	import MobileNavItem from '#lib/components/menu/MobileNavItem.svelte';
@@ -18,18 +19,33 @@
 	let containerEl: HTMLDivElement | null = $state(null);
 	let closeButtonEl: HTMLButtonElement | null = $state(null);
 	let previouslyFocused: HTMLElement | null = null;
+	// Submenus start collapsed so all seven top-level sections appear together
+	// without scrolling; readers expand child lists individually on demand.
+	const expandedPaths = new SvelteSet<string>();
 
-	// Move focus into the menu when it opens and restore it to the element
-	// that triggered opening (the hamburger) when it closes.
+	function toggleSection(path: string) {
+		if (expandedPaths.has(path)) {
+			expandedPaths.delete(path);
+		} else {
+			expandedPaths.add(path);
+		}
+	}
+
+	// Move focus into the menu when it opens, restore it to the trigger when it
+	// closes, and reset expanded submenus so the next open shows the compact
+	// top-level index again.
 	$effect(() => {
 		if (isActive) {
 			previouslyFocused = document.activeElement as HTMLElement | null;
 			tick().then(() => {
 				closeButtonEl?.focus();
 			});
-		} else if (previouslyFocused) {
-			previouslyFocused.focus?.();
-			previouslyFocused = null;
+		} else {
+			untrack(() => expandedPaths.clear());
+			if (previouslyFocused) {
+				previouslyFocused.focus?.();
+				previouslyFocused = null;
+			}
 		}
 	});
 
@@ -39,7 +55,7 @@
 			containerEl.querySelectorAll<HTMLElement>(
 				'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 			)
-		).filter((el) => !el.hasAttribute('aria-hidden'));
+		).filter((el) => !el.hasAttribute('aria-hidden') && !el.closest('[hidden]'));
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
@@ -93,6 +109,7 @@
 
 				<!-- Close button -->
 				<button
+					type="button"
 					class="mobile-close-button"
 					onclick={onCloseMenu}
 					aria-label="Close navigation menu"
@@ -108,7 +125,12 @@
 
 		<ul class="mobile-nav-list">
 			{#each navItems as item (item.path)}
-				<MobileNavItem {item} onnavigate={onCloseMenu} />
+				<MobileNavItem
+					{item}
+					expanded={expandedPaths.has(item.path)}
+					ontoggle={() => toggleSection(item.path)}
+					onnavigate={onCloseMenu}
+				/>
 			{/each}
 		</ul>
 	</nav>
@@ -217,6 +239,7 @@
 	.mobile-nav-controls {
 		display: flex;
 		align-items: center;
+		gap: var(--space-1);
 		margin-right: calc(-1 * var(--space-2));
 	}
 
@@ -295,13 +318,13 @@
 		border-radius: 0;
 	}
 
-	/* Data-voice kicker labelling the contents — mono caps, quiet ink. */
+	/* Data-voice kicker labelling the contents — readable mono caps, quiet ink. */
 	.mobile-nav-eyebrow {
 		display: block;
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-2xs);
+		font-size: var(--font-size-xs);
 		font-weight: var(--font-weight-bold);
-		letter-spacing: var(--tracking-eyebrow);
+		letter-spacing: var(--tracking-caps);
 		text-transform: uppercase;
 		color: var(--color-text-light);
 		padding: var(--space-4) 0 var(--space-2);

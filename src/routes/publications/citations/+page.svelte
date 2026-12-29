@@ -178,9 +178,8 @@
 
 	const typeLabels: Record<string, string> = CITING_WORK_KIND_LABELS;
 
-	function apparatus(passage: CitationPassage): string[] {
+	function passageNotes(passage: CitationPassage): string[] {
 		return [
-			passage.page ? `p. ${passage.page}` : '',
 			passage.citedAs ?? '',
 			passage.inNote ? 'in a note' : '',
 			passage.checkedBy === 'reader' ? 'read from print' : ''
@@ -275,33 +274,50 @@
 								<p class="citation-source">{work.source}</p>
 							{/if}
 
-							{#each groups as group (group)}
-								<p class="citation-cites">
-									{#each group.publications as pub, i (pub.id)}
-										<span class="citation-cited">
-											{i === 0 ? 'Cites' : ' and'}
-											<a
-												href={resolve('/publications/[id]', { id: pub.id })}
-												data-sveltekit-preload-code="tap"
-											>
-												<cite>{pub.title}</cite>
-											</a>
-										</span>
-									{/each}
-								</p>
-								{#each group.passages as passage, i (i)}
-									<figure class="citation-passage">
-										<blockquote class="citation-quote" lang={work.lang}>
-											<p>{passage.text}</p>
-										</blockquote>
-										{#if apparatus(passage).length > 0}
-											<figcaption class="apparatus-line">
-												{apparatus(passage).join(' · ')}
-											</figcaption>
-										{/if}
-									</figure>
+							<div class="citation-groups">
+								{#each groups as group (group)}
+									<div class="citation-group">
+										<p class="citation-cites">
+											{#each group.publications as pub, i (pub.id)}
+												<span class="citation-cited">
+													<span class={{ 'citation-cites-lead--first': i === 0 }}>
+														{i === 0 ? 'Cites' : 'and'}
+													</span>
+													<a
+														href={resolve('/publications/[id]', { id: pub.id })}
+														data-sveltekit-preload-code="tap"
+													>
+														<cite>{pub.title}</cite>
+													</a>
+												</span>
+											{/each}
+										</p>
+										<div class="citation-passages">
+											{#each group.passages as passage, i (i)}
+												{const notes = $derived(passageNotes(passage))}
+												<figure class="citation-passage">
+													<blockquote class="citation-quote" lang={work.lang}>
+														<p>{passage.text}</p>
+													</blockquote>
+													{#if passage.page || notes.length > 0}
+														<figcaption class="citation-apparatus">
+															{#if passage.page}
+																<span class="citation-page">p.&nbsp;{passage.page}</span>
+															{/if}
+															{#each notes as note, noteIndex (note + noteIndex)}
+																{#if passage.page || noteIndex > 0}
+																	<span class="citation-apparatus-sep" aria-hidden="true">·</span>
+																{/if}
+																<span>{note}</span>
+															{/each}
+														</figcaption>
+													{/if}
+												</figure>
+											{/each}
+										</div>
+									</div>
 								{/each}
-							{/each}
+							</div>
 						</div>
 
 						<span class="ledger-meta citation-meta">
@@ -452,14 +468,38 @@
 		color: var(--color-text-light);
 	}
 
-	/* Which of my publications the passages below cite: a serif line, each
-	 * title a link to its record. */
+	/* Cited title groups and their quotations: hairline-separated from the
+	 * citing work above, stacked on narrow screens and paired side by side on
+	 * large screens so the wide ledger body is put to work. */
+	.citation-groups {
+		margin-top: var(--space-md);
+		border-top: var(--rule-hairline) solid var(--color-hairline);
+	}
+
+	.citation-group {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-sm);
+		padding: var(--space-md) 0;
+	}
+
+	.citation-group:last-child {
+		padding-bottom: 0;
+	}
+
+	.citation-group + .citation-group {
+		border-top: var(--rule-hairline) solid var(--color-hairline);
+	}
+
+	/* Which of my publications the passages beside/below cite: italic serif
+	 * titles, each a link to its record, opened by a mono kicker. */
 	.citation-cites {
-		margin: var(--space-md) 0 0;
-		max-width: var(--measure-prose);
+		margin: 0;
 		font-family: var(--font-family-serif);
 		font-size: var(--font-size-sm);
+		line-height: var(--line-height-normal);
 		color: var(--color-text-light);
+		min-width: 0;
 	}
 
 	/* A passage can cite several, whose titles run long and hold commas of
@@ -468,28 +508,74 @@
 		display: block;
 	}
 
+	.citation-cited + .citation-cited {
+		margin-top: var(--space-1-5);
+	}
+
+	.citation-cites-lead--first {
+		display: block;
+		margin-bottom: var(--space-1);
+		font-family: var(--font-family-mono);
+		font-size: var(--font-size-2xs);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		color: var(--color-text-light);
+	}
+
 	.citation-cites a {
 		color: var(--color-text-emphasis);
 		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 		text-decoration-thickness: var(--border-width-thin);
 		text-underline-offset: 0.2em;
+		transition:
+			color var(--duration-fast) var(--ease-out),
+			text-decoration-color var(--duration-fast) var(--ease-out),
+			text-decoration-thickness var(--duration-fast) var(--ease-out);
 	}
 
-	.citation-cites a:hover {
+	.citation-cites a:hover,
+	.citation-cites a:focus-visible {
 		color: var(--color-accent);
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-medium);
+	}
+
+	.citation-cites a:focus-visible {
+		outline: var(--focus-outline);
+		outline-offset: var(--focus-outline-offset);
+	}
+
+	.citation-cites cite {
+		font-style: italic;
+	}
+
+	.citation-passages {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-md);
+		min-width: 0;
 	}
 
 	.citation-passage {
-		margin: var(--space-xs) 0 0;
+		margin: 0;
 		max-width: var(--measure-prose);
 	}
 
-	/* The quotation keeps the base blockquote's serif italic, without its
-	 * indent (the ledger column already sets it apart) and at body size, since
-	 * a row can carry several. */
+	.citation-passage + .citation-passage {
+		padding-top: var(--space-md);
+		border-top: var(--rule-hairline) solid var(--color-hairline);
+	}
+
+	/* Upright readable Newsreader: cancels the global italic blockquote so
+	 * quoted sentences read cleanly against the italic work titles. */
 	.citation-quote {
-		margin: 0 0 var(--space-1);
+		margin: 0 0 var(--space-2);
+		font-family: var(--font-family-serif);
+		font-style: normal;
 		font-size: var(--font-size-base);
+		line-height: var(--line-height-relaxed);
 		color: var(--color-text);
 	}
 
@@ -497,10 +583,53 @@
 		margin: 0;
 	}
 
+	.citation-apparatus {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-1) var(--space-2);
+		margin: 0;
+		font-family: var(--font-family-mono);
+		font-size: var(--font-size-xs);
+		font-weight: var(--font-weight-medium);
+		letter-spacing: var(--tracking-figures);
+		line-height: var(--line-height-snug);
+		color: var(--color-text-light);
+	}
+
+	.citation-page {
+		font-weight: var(--font-weight-semibold);
+		color: var(--color-text-emphasis);
+	}
+
+	.citation-apparatus-sep {
+		color: var(--color-text-muted);
+	}
+
 	.citation-meta {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
+	}
+
+	.citation-meta :global(.ledger-action) {
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+		text-decoration-thickness: var(--border-width-thin);
+		text-underline-offset: 0.25em;
+		transition:
+			color var(--duration-fast) var(--ease-out),
+			text-decoration-color var(--duration-fast) var(--ease-out),
+			text-decoration-thickness var(--duration-fast) var(--ease-out);
+	}
+
+	.citation-meta :global(.ledger-action:hover),
+	.citation-meta :global(.ledger-action:focus-visible) {
+		color: var(--color-accent);
+		text-decoration-color: var(--color-accent);
+		text-decoration-thickness: var(--border-width-medium);
 	}
 
 	.citation-kind {
@@ -547,6 +676,47 @@
 		.coverage-figures {
 			align-items: flex-end;
 			text-align: right;
+		}
+	}
+
+	@media (--lg) {
+		.citation-group {
+			grid-template-columns: minmax(13rem, 0.42fr) minmax(0, 1fr);
+			column-gap: var(--space-md);
+			align-items: start;
+		}
+
+		.citation-passages {
+			padding-inline-start: var(--space-md);
+			border-inline-start: var(--rule-hairline) solid var(--color-hairline);
+		}
+	}
+
+	@media (--xl) {
+		.citation-group {
+			column-gap: var(--space-lg);
+		}
+
+		.citation-passages {
+			padding-inline-start: var(--space-lg);
+		}
+	}
+
+	@media print {
+		.citation-group,
+		.citation-passage {
+			break-inside: avoid;
+		}
+
+		.citation-meta :global(.ledger-action) {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.citation-cites a,
+		.citation-meta :global(.ledger-action) {
+			transition: none;
 		}
 	}
 </style>

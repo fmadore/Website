@@ -8,7 +8,8 @@
 	import { pageTitle } from '#lib/utils/siteHelpers.ts';
 	import { createSectionBreadcrumbs } from '#lib/utils/jsonLdSchemas.ts';
 	import { allResearchProjects } from '#lib/data/research/index.ts';
-	import { buildSrcset } from '#lib/utils/imageVariants.ts';
+	import { buildSrcset, imageDimensions, plateSetWhole } from '#lib/utils/imageVariants.ts';
+	import { plateFallback } from '#lib/attachments/plateFallback.ts';
 	import { formatProjectPeriod, parseProjectPeriod } from '#lib/utils/projectPeriod.ts';
 	import { typesetQuotes } from '#lib/utils/typesetQuotes.ts';
 
@@ -19,6 +20,16 @@
 
 	// Breadcrumbs for this section
 	const breadcrumbs = createSectionBreadcrumbs('Research', '/research');
+
+	// Focal points tuned per source photograph/collage so ledger plates keep
+	// newspaper headlines, architectural landmarks and people legible in 16:10.
+	const ENTRY_PLATE_FOCUS: Readonly<Record<string, string>> = {
+		'dh-ai-african-studies': '50% 45%',
+		'digital-research-environment': '15% 18%',
+		'religious-activism-campuses-togo-benin': '50% 42%',
+		'muslim-minorities-southern-cities-benin-togo': '62% 35%',
+		'youth-womens-islamic-activism-cote-divoire-burkina-faso': '50% 75%'
+	};
 
 	// Research projects, shared with the detail pages, /llms.txt and
 	// /api/research.json — this page renders the records, it does not own them.
@@ -44,7 +55,13 @@
 			current: p.current,
 			shortDescription: typesetQuotes(p.shortDescription),
 			imageUrl,
-			imageSrcset: buildSrcset(imageUrl)
+			imageSrcset: buildSrcset(imageUrl),
+			imageSize: imageDimensions(imageUrl),
+			imageAlt: typesetQuotes(p.imageAlt),
+			figCaption: p.figCaption ? typesetQuotes(p.figCaption) : undefined,
+			imageFocus: ENTRY_PLATE_FOCUS[p.id],
+			regions: p.regions ?? [],
+			sourceLanguages: p.sourceLanguages ?? []
 		};
 	});
 
@@ -56,6 +73,22 @@
 	const leadProject = currentProjects[0];
 	const otherCurrentProjects = currentProjects.slice(1);
 	const pastProjects = researchProjects.filter((p) => !p.current);
+
+	// A square or tall archival collage (such as Islam's 'Peripheries', 1280×1280)
+	// would lose nearly half its printed documents to a 16:9 crop, so set it at
+	// its natural aspect ratio with its authored figure caption.
+	const leadPlateNatural = leadProject ? plateSetWhole(leadProject.imageUrl, '16 / 9') : false;
+	const leadFigCaption = leadProject?.figCaption
+		? `Fig. 1. ${leadProject.figCaption}${/[.!?…]$/.test(leadProject.figCaption.trim()) ? '' : '.'}`
+		: undefined;
+	const leadApparatus = leadProject
+		? [
+				...leadProject.regions,
+				...(leadProject.sourceLanguages.length > 0
+					? [`${leadProject.sourceLanguages.length} source languages`]
+					: [])
+			]
+		: [];
 
 	// Project-period timeline (Gantt-style): one horizontal bar per project,
 	// positioned and sized to its span across the full research axis — the
@@ -87,10 +120,13 @@
 		return { title: project.title, current: !!project.current, left, width };
 	});
 
-	// The dossier plate is the reading column's own width until --lg, then a
-	// little over half of it; the ledger entry plates never exceed 176px.
-	const DOSSIER_PLATE_SIZES = '(max-width: 1023px) 100vw, (max-width: 1279px) 50vw, 642px';
-	const ENTRY_PLATE_SIZES = '(max-width: 768px) 96px, 176px';
+	// The dossier plate is the reading column's own width until --lg, then either
+	// a 24–26rem archival square or a little over half the rail; the ledger entry
+	// plates never exceed 216px.
+	const DOSSIER_PLATE_SIZES = leadPlateNatural
+		? '(max-width: 1023px) calc(100vw - 2rem), (max-width: 1279px) 24rem, 26rem'
+		: '(max-width: 1023px) calc(100vw - 2rem), (max-width: 1279px) 50vw, 642px';
+	const ENTRY_PLATE_SIZES = '(max-width: 767px) 112px, 216px';
 </script>
 
 <SEO
@@ -162,30 +198,25 @@
 				</h2>
 			</div>
 
-			<article class="dossier">
-				<!-- The plate is a second route to a page the headline and the
-					     action below already link. It stays clickable for the mouse
-					     and is taken out of the accessibility tree and the tab order,
-					     so the destination is announced once, not three times. -->
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
-				<a
-					class="dossier-plate-link"
-					href={resolvePath(`/research/${leadProject.id}`)}
-					tabindex="-1"
-					aria-hidden="true"
-				>
+			<article class={['dossier', { 'dossier--archival': leadPlateNatural }]}>
+				<figure class="dossier-figure">
 					<img
-						class="plate dossier-plate"
+						class={['plate dossier-plate', { 'dossier-plate--natural': leadPlateNatural }]}
 						src={leadProject.imageUrl}
 						srcset={leadProject.imageSrcset}
 						sizes={leadProject.imageSrcset ? DOSSIER_PLATE_SIZES : undefined}
-						alt=""
-						width="1280"
-						height="720"
-						loading="lazy"
+						alt={leadProject.imageAlt}
+						width={leadProject.imageSize?.width}
+						height={leadProject.imageSize?.height}
+						loading="eager"
+						fetchpriority="high"
 						decoding="async"
+						{@attach plateFallback}
 					/>
-				</a>
+					{#if leadFigCaption}
+						<figcaption class="plate-caption">{leadFigCaption}</figcaption>
+					{/if}
+				</figure>
 
 				<div class="dossier-body">
 					<p class="eyebrow dossier-dateline">
@@ -201,6 +232,16 @@
 						</a>
 					</h3>
 					<p class="dossier-desc">{leadProject.shortDescription}</p>
+					{#if leadApparatus.length > 0}
+						<p class="apparatus-line dossier-apparatus">
+							{#each leadApparatus as fact, i (fact)}
+								{#if i > 0}
+									<span class="apparatus-line-sep" aria-hidden="true">·</span>
+								{/if}
+								<span>{fact}</span>
+							{/each}
+						</p>
+					{/if}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pre-resolved via resolvePath -->
 					<a class="ledger-action" href={resolvePath(`/research/${leadProject.id}`)}>
 						View project<span aria-hidden="true">&nbsp;→</span>
@@ -249,12 +290,13 @@
 		<span class="entry-body">
 			<img
 				class="plate entry-plate"
+				style:object-position={project.imageFocus}
 				src={project.imageUrl}
 				srcset={project.imageSrcset}
 				sizes={project.imageSrcset ? ENTRY_PLATE_SIZES : undefined}
 				alt=""
-				width="176"
-				height="99"
+				width={project.imageSize?.width}
+				height={project.imageSize?.height}
 				loading="lazy"
 				decoding="async"
 			/>
@@ -288,14 +330,6 @@
 		margin-bottom: 0;
 	}
 
-	@media (--md) {
-		.research-lede {
-			grid-template-columns: minmax(0, 1fr) 320px;
-			gap: var(--space-2xl);
-			align-items: end;
-		}
-	}
-
 	/* ---- The lead dossier — plate + headline for the flagship project ---- */
 	.dossier {
 		display: grid;
@@ -304,16 +338,22 @@
 		align-items: start;
 	}
 
-	.dossier-plate-link {
-		display: block;
+	.dossier-figure {
+		margin: 0;
 	}
 
 	.dossier-plate {
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		height: auto;
-		/* Sources aren't all 16:9 (one is square) — crop instead of stretching. */
 		object-fit: cover;
+	}
+
+	/* Keep square/tall archival collages whole so printed mastheads and columns
+	 * remain legible rather than losing nearly half their height to 16:9. */
+	.dossier-plate--natural {
+		aspect-ratio: auto;
+		object-fit: contain;
 	}
 
 	/* Same shape as the masthead eyebrow on the project's own page: period,
@@ -350,6 +390,16 @@
 		max-width: var(--measure-prose);
 	}
 
+	.dossier-apparatus {
+		margin-bottom: var(--space-md);
+	}
+
+	/* Raise the dossier action to 12–13px (--font-size-xs) on matching caps tracking. */
+	.dossier-body .ledger-action {
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
+	}
+
 	/* ---- Ledger entries ---- */
 	/* The rows under the dossier open a second block inside the same section, so
 	   they need the interval the section rule gives the dossier above them. */
@@ -379,9 +429,10 @@
 
 	.entry-plate {
 		flex: none;
-		width: 96px;
-		/* Echo the dossier plate; sources aren't all 16:9, so crop. */
-		aspect-ratio: 16 / 9;
+		width: 112px;
+		/* 16:10 holds both 4:3 fieldwork photographs and 16:9 press collages with
+		 * minimal cropping; individual focal points come from ENTRY_PLATE_FOCUS. */
+		aspect-ratio: 16 / 10;
 		height: auto;
 		object-fit: cover;
 	}
@@ -404,9 +455,34 @@
 		outline-offset: var(--focus-outline-inset);
 	}
 
+	/* Tighten the project index intro on phones via typography so current work
+	 * starts earlier without trimming a word of the prose. */
+	@media (--sm-down) {
+		.research-lede {
+			gap: var(--space-md);
+			margin-bottom: var(--space-xl);
+		}
+
+		.research-lede :global(.page-intro) {
+			font-size: var(--font-size-base);
+			line-height: var(--line-height-snug);
+		}
+
+		.research-lede .periods {
+			--period-track-h: 10px;
+			--period-gap: var(--space-1-5);
+		}
+	}
+
 	@media (--md) {
+		.research-lede {
+			grid-template-columns: minmax(0, 1fr) 320px;
+			gap: var(--space-2xl);
+			align-items: end;
+		}
+
 		.entry-plate {
-			width: 176px;
+			width: 13.5rem;
 		}
 	}
 
@@ -418,14 +494,30 @@
 			gap: var(--space-2xl);
 		}
 
+		.dossier--archival {
+			grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+		}
+
 		.dossier-title {
 			font-size: var(--font-size-4xl);
+		}
+	}
+
+	@media (--xl) {
+		.dossier--archival {
+			grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.ledger-entry {
 			transition: none;
+		}
+	}
+
+	@media print {
+		.dossier {
+			break-inside: avoid;
 		}
 	}
 </style>

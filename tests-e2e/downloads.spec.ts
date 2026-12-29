@@ -166,10 +166,50 @@ test('clipboard denial reports failure and leaves the reference selectable', asy
 		});
 		document.execCommand = () => false;
 	});
+
+	const selectText = (locator: ReturnType<typeof page.locator>) =>
+		locator.evaluate((el) => {
+			if (getComputedStyle(el).userSelect === 'none') return '';
+			const selection = window.getSelection();
+			selection?.removeAllRanges();
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			selection?.addRange(range);
+			return selection?.toString() ?? '';
+		});
+
 	await page.goto('/publications/beninese-imam-election-2022');
 	await ready(page);
 	await page.getByRole('button', { name: 'Copy reference', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Copy failed', exact: true })).toBeVisible();
+	await expect(page.locator('.pub-actions [role="status"]')).toHaveText(
+		'Copy failed. Select the formatted reference under Cite below.'
+	);
+	const fallback = page.locator('.pub-actions-fallback');
+	await expect(fallback).toBeVisible();
+	const citeLink = fallback.getByRole('link', { name: 'Cite', exact: true });
+	await expect(citeLink).toHaveAttribute('href', '#pub-cite');
+	await citeLink.click();
+	await expect(page).toHaveURL(/#pub-cite$/);
+
+	const citeBlock = page.locator('#pub-cite');
+	await expect(citeBlock.getByRole('heading', { name: 'Cite', exact: true })).toBeVisible();
+	const pubReference = citeBlock.locator('.cite-reference');
+	await expect(pubReference).toBeVisible();
+	const selectedPub = await selectText(pubReference);
+	expect(selectedPub).toContain('Madore');
+	expect(selectedPub).toContain('Islamic Africa');
+	expect(selectedPub).toContain('10.1163/21540993-01202004');
+
+	await page.goto('/communications/responsible-ai-access-mcp-server-2026');
+	await ready(page);
+	await page.getByRole('button', { name: 'Copy reference', exact: true }).click();
 	await expect(
-		page.getByRole('button', { name: 'Copy failed. Select the text above.' })
+		page.getByRole('button', { name: 'Copy failed. Select the text above.', exact: true })
 	).toBeVisible();
+	const talkReference = page.locator('.cite-block .cite-reference');
+	await expect(talkReference).toBeVisible();
+	const selectedTalk = await selectText(talkReference);
+	expect(selectedTalk).toContain('Madore');
+	expect(selectedTalk).toContain('Responsible AI Access to Research Repositories');
 });

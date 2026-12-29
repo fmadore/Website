@@ -113,7 +113,7 @@
 	/* Leaves the site — the same ↗ the ledger actions and the footer use. */
 	.external-mark {
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-2xs);
+		font-size: var(--font-size-xs);
 		color: var(--color-text-light);
 	}
 
@@ -126,6 +126,14 @@
 	 * and the absent shadow are already what the base rule draws. */
 	:global(html.dark) .dropdown-menu {
 		background: var(--color-surface-alt);
+	}
+
+	@media (--touch) {
+		:global(.dropdown-item) {
+			display: flex;
+			align-items: center;
+			min-height: var(--space-11);
+		}
 	}
 
 	/* Touch device optimizations */

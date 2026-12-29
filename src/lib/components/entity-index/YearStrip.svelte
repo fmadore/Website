@@ -3,12 +3,13 @@
 	 * The year-bar strip of an index hero: entries per year as ink bars, the
 	 * running year in pine, its first and last year printed under the ends.
 	 *
-	 * A bar is also a shortcut: pressing it narrows the list to that year, and
-	 * pressing it again gives the years back. The strip then draws the filter it
-	 * set, the years outside the range in the faint ink. It stays out of the
-	 * accessibility tree and the tab order, because `More filters` holds the same
-	 * control as a labelled slider and the tally names what is set; twenty extra
-	 * tab stops before the search box would cost a keyboard more than they give.
+	 * A bar is also a shortcut: pressing it narrows the list to that year without
+	 * opening `More filters`, and pressing it again gives the years back. The
+	 * strip then draws the filter it set, the years outside the range in the
+	 * faint ink. It stays out of the accessibility tree and the tab order,
+	 * because the filters disclosure holds the same control as a labelled slider
+	 * and the tally names what is set; twenty extra tab stops before the search
+	 * box would cost a keyboard more than they give.
 	 */
 	import type { EntityFilterSystem } from '#lib/utils/entityFilterSystem.svelte.ts';
 	import { currentBarYear, type YearBar } from '#lib/utils/entityFilterCore.ts';
@@ -34,7 +35,7 @@
 </script>
 
 <div class="index-hero-bars" aria-hidden="true">
-	<div class="year-bars" style="--year-bars-h: 88px;">
+	<div class="year-bars">
 		{#each bars as bar (bar.year)}
 			<button
 				type="button"
@@ -56,7 +57,7 @@
 	</div>
 	<div class="year-bars-legend">
 		<span>{bars[0]?.year}</span>
-		<span>Entries by year</span>
+		<span>Filter by year</span>
 		<span>{bars.at(-1)?.year}</span>
 	</div>
 </div>

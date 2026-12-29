@@ -58,7 +58,7 @@
 		<div class="output-grid" style="--years: {record.years.length}">
 			<a class="output-total" href={resolve('/publications')}>
 				<span class="output-n">{record.publications}</span>
-				<span class="output-label">Publications <span aria-hidden="true">→</span></span>
+				<span class="output-label">Publications<span aria-hidden="true">&nbsp;→</span></span>
 			</a>
 			<div class="output-bars output-bars--up" aria-hidden="true">
 				{#each record.years as row (row.year)}
@@ -89,7 +89,7 @@
 
 			<a class="output-total output-total--down" href={resolve('/conference-activity')}>
 				<span class="output-n">{record.talks}</span>
-				<span class="output-label">Talks <span aria-hidden="true">→</span></span>
+				<span class="output-label">Talks<span aria-hidden="true">&nbsp;→</span></span>
 			</a>
 			<div class="output-bars output-bars--down" aria-hidden="true">
 				{#each record.years as row (row.year)}
@@ -171,9 +171,9 @@
 		margin-top: var(--space-2xs);
 		font-family: var(--font-family-mono);
 		font-size: var(--font-size-xs);
-		letter-spacing: var(--tracking-label);
+		letter-spacing: var(--tracking-caps);
 		text-transform: uppercase;
-		transition: color 150ms ease;
+		transition: color var(--duration-fast) var(--ease-out);
 	}
 
 	.output-bars,

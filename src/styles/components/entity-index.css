@@ -18,7 +18,7 @@
 /* ═══ INDEX HERO ═══ */
 .index-hero {
 	display: grid;
-	grid-template-columns: 1fr;
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--space-lg);
 	padding-top: var(--rule-gap);
 }
@@ -52,9 +52,24 @@
 
 /* Year-bar strip — real per-year output as ink bars, newest in pine. */
 .index-hero-bars {
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
+}
+
+.index-hero-bars .year-bars {
+	--year-bars-h: 56px;
+}
+
+@media (--lg) {
+	.index-hero-bars .year-bars {
+		--year-bars-h: 88px;
+	}
+}
+
+.index-hero-bars .year-bars-legend {
+	gap: var(--space-2);
 }
 
 /* Each bar stands in a hit area the full height of the strip, so a year with
@@ -94,12 +109,14 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-md);
+	min-width: 0;
 }
 
 .filter-bar-top {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-md);
+	min-width: 0;
 }
 
 /* From --lg the search and the type chips share a row and the tally runs
@@ -135,6 +152,7 @@
 	align-items: center;
 	gap: var(--space-2);
 	flex: 0 0 auto;
+	width: 100%;
 	min-width: 0;
 	/* As tall as the chips it shares a row with: 32px around the 24px input. */
 	padding: calc(var(--space-1) - var(--border-width-thin)) var(--space-3);
@@ -148,6 +166,7 @@
 }
 
 .pub-search-icon {
+	flex: 0 0 auto;
 	font-family: var(--font-family-mono);
 	font-size: var(--font-size-base);
 	color: var(--color-text-light);
@@ -155,8 +174,9 @@
 }
 
 .pub-search-input {
-	flex: 1;
+	flex: 1 1 0;
 	min-width: 0;
+	width: 100%;
 	/* WCAG 2.5.8 requires ≥24px; a coarse pointer gets the 44px guideline
 	 * (see the note in ink-signal.css on keying this to input method). */
 	min-height: 24px;
@@ -245,11 +265,16 @@
 	color: var(--color-text-light);
 }
 
+.entity-index .chip {
+	max-width: 100%;
+}
+
 .filter-bar-controls {
 	display: flex;
 	align-items: baseline;
 	gap: var(--space-lg);
 	flex-wrap: wrap;
+	min-width: 0;
 }
 
 /* The far edge is theirs only while the bar is a row; stacked, they start
@@ -260,19 +285,100 @@
 	}
 }
 
-/* `More filters` is `.facet-toggle` (ink-signal.css), shared with the
- * /activities aside: ink at rest, pine under the pointer or on focus. There it
- * exists only below --lg; in the filter bar it is shown at every width,
- * because the facet grid is closed by default at every width (the list starts
- * in the first viewport). */
+/* Mobile/tablet compact controls bar: Sort on the left, Export + consolidated
+ * Filters disclosure on the right, so Filters sits directly before the panel
+ * it opens in both visual and keyboard order. */
+.filter-bar-controls--compact {
+	width: 100%;
+	margin-left: 0;
+	justify-content: space-between;
+	gap: var(--space-2) var(--space-md);
+}
+
+/* Guarantee the 24px WCAG 2.5.8 target floor on narrow non-touch viewports
+ * where horizontal gaps tighten; zero specificity so `--touch` raises these to
+ * 44px cleanly below. */
+:where(.filter-bar-controls--compact) :where(button, a) {
+	min-height: var(--space-6);
+}
+
+.filter-bar-actions {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: var(--space-2) var(--space-md);
+	min-width: 0;
+}
+
+/* `More filters` / `Filters` is `.facet-toggle` (ink-signal.css), shared with
+ * the /activities aside: ink at rest, pine under the pointer or on focus.
+ * Shown at every width because the facet grid is closed by default at every
+ * width (the list starts in the first viewport). */
 .filter-bar .facet-toggle {
 	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+}
+
+.facet-toggle-count {
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-text-muted);
+}
+
+.facet-toggle:hover .facet-toggle-count,
+.facet-toggle:focus-visible .facet-toggle-count {
+	color: inherit;
+}
+
+/* Before hydration on mobile/tablet (`compact.current` is false during SSR),
+ * hide the desktop quick-facet rows while the disclosure is closed so first
+ * paint matches the collapsed mobile layout with zero layout shift. */
+@media (--lg-down) {
+	.filter-bar:not(.filter-bar--open) > .filter-bar-top > .type-chips,
+	.filter-bar:not(.filter-bar--open) > .filter-bar-bottom > .language-chips,
+	.filter-bar:not(.filter-bar--open) > .filter-bar-bottom > .toggle-chips {
+		display: none;
+	}
+}
+
+/* Consolidated quick facets (Type, Language, Open access / With slides) inside
+ * the mobile/tablet disclosure: styled with `.facet-label` heads so they flow
+ * directly into `.facet-grid` as one panel. */
+.filter-disclosure-facets {
+	display: none;
+	padding-top: var(--space-md);
+	border-top: var(--rule-hairline) solid var(--color-hairline);
+	min-width: 0;
+}
+
+.filter-disclosure-facets--open {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.filter-disclosure-group {
+	min-width: 0;
+}
+
+@media (--md) and (--lg-down) {
+	.filter-disclosure-facets--open {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-lg) var(--space-2xl);
+	}
+
+	.filter-disclosure-group--wide {
+		grid-column: 1 / -1;
+	}
 }
 
 .sort-control {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: baseline;
 	gap: var(--space-2);
+	min-width: 0;
 	font-family: var(--font-family-mono);
 	font-size: var(--font-size-2xs);
 	letter-spacing: var(--tracking-label);
@@ -315,44 +421,11 @@
 	border-bottom-color: var(--color-accent);
 }
 
-/* Touch targets — the filter controls are baseline-aligned text affordances
- * with no hit padding, which measures 16-20px tall on a phone. Coarse pointers
- * get real padding (and therefore real spacing between neighbours); the
- * pointer layout is untouched, so desk density is preserved. See the note in
- * ink-signal.css for why this is keyed to input method, not viewport width. */
-@media (--touch) {
-	.filter-bar-controls {
-		align-items: center;
-		row-gap: var(--space-2);
-	}
-
-	.pub-search {
-		padding-block: 0;
-	}
-
-	.pub-search-input {
-		min-height: 44px;
-	}
-
-	/* The bottom padding is short of the rest by the underline's own weight, so
-	 * the active indicator stays tight to the label rather than drifting to the
-	 * bottom of the new padded box and ceasing to read as an underline. */
-	.sort-opt {
-		padding: var(--space-2-5) var(--space-2) calc(var(--space-2-5) - var(--space-0-5));
-		min-height: 44px;
-		min-width: 44px;
-		border-bottom-width: var(--border-width-medium);
-	}
-}
-
-.sort-sep {
-	color: var(--color-text-muted);
-}
-
 /* ═══ FACET GRID ═══ */
-/* Closed behind `More filters` at every width: laid out, it put the first
- * entry 1,121px down a 900px desktop screen. The filter bar opens it when one
- * of its facets is set, so an active filter is never hidden. */
+/* Closed behind `More filters` (desktop) / `Filters` (mobile/tablet) at every
+ * width: laid out, it put the first entry 1,121px down a 900px desktop screen.
+ * The filter bar opens it when one of its grid-only facets is set, so an active
+ * grid filter is never hidden. */
 .facet-grid {
 	display: none;
 	margin-top: var(--space-lg);
@@ -367,28 +440,48 @@
 
 .facet-grid--open {
 	display: grid;
-	grid-template-columns: 1fr;
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--space-lg);
 }
 
 @media (--md) {
 	.facet-grid--open {
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-lg) var(--space-2xl);
+	}
+}
+
+@media (--lg-down) {
+	/* On mobile/tablet the quick facets at the foot of .filter-bar flow straight
+	 * into .facet-grid as one consolidated disclosure panel. */
+	.filter-bar--open + .facet-grid--open {
+		margin-top: var(--space-md);
+		padding-top: 0;
+		border-top: none;
+	}
+}
+
+@media (--md) and (--lg-down) {
+	.filter-bar--open + .facet-grid--open {
+		margin-top: var(--space-lg);
 	}
 }
 
 @media (--lg) {
 	.facet-grid--open {
-		grid-template-columns: 1.2fr 1fr 1fr 1.3fr;
+		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
 		gap: var(--space-2xl);
 	}
 
 	/* An index with no tags has a column fewer, and its first facet is a list of
 	 * titles (the works cited), which takes the room. */
 	.facet-grid--open:not(:has(> .facet-col:nth-child(4))) {
-		grid-template-columns: 2fr 1fr 1fr;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
 	}
+}
+
+.sort-sep {
+	color: var(--color-text-muted);
 }
 
 .facet-col {
@@ -441,14 +534,9 @@
 
 /* The facet ledger is a control family too: at rest its rows measure 23px on a
  * 23px pitch, and adjacent rows share an edge, so the SC 2.5.8 spacing exception
- * cannot rescue them. The grid is behind `More filters`, so the extra leading
- * costs the reader nothing. */
-@media (--touch) {
-	.facet-row {
-		padding: var(--space-2-5) 0;
-		min-height: 44px;
-	}
-}
+ * cannot rescue them. The grid is behind the disclosure, so the extra leading
+ * costs the reader nothing. Touch floor is declared in the consolidated
+ * `--touch` block below. */
 
 .facet-row:hover {
 	color: var(--color-text-emphasis);
@@ -551,6 +639,8 @@
 	flex-wrap: wrap;
 	align-items: baseline;
 	gap: var(--space-2);
+	min-width: 0;
+	overflow-wrap: break-word;
 	margin: 0;
 }
 
@@ -628,9 +718,196 @@
 	padding-top: var(--rule-gap);
 }
 
+/* ═══ MOBILE / TABLET LEGIBILITY & COMPACT RHYTHM ═══ */
+/* Below --lg, step mono controls up from 2xs (10–11px) to xs (12–13px) on the
+ * compact caps tracking, keeping labels legible on handheld screens without
+ * disturbing desktop's single-line bar. */
+@media (--lg-down) {
+	.pub-search-input {
+		font-size: var(--font-size-xs);
+		letter-spacing: var(--tracking-caps);
+	}
+
+	.entity-index .filter-group-label,
+	.entity-index .sort-control,
+	.entity-index .sort-opt,
+	.entity-index .facet-toggle,
+	.entity-index .filter-bar-controls :is(button, a),
+	.entity-index .chip,
+	.entity-index .mono-action,
+	.entity-index .facet-summary,
+	.entity-index .filter-note-label,
+	.entity-index .filter-note-value,
+	.entity-index .facet-label,
+	.entity-index .facet-count,
+	.entity-index .facet-years-bound,
+	.entity-index .facet-years-readout,
+	.index-hero-bars .year-bars-legend {
+		font-size: var(--font-size-xs);
+	}
+
+	.entity-index .filter-group-label,
+	.entity-index .sort-control,
+	.entity-index .sort-opt,
+	.entity-index .facet-toggle,
+	.entity-index .filter-bar-controls :is(button, a),
+	.entity-index .mono-action,
+	.entity-index .facet-summary,
+	.entity-index .filter-note-label,
+	.entity-index .filter-note-value {
+		letter-spacing: var(--tracking-caps);
+	}
+}
+
+/* Compact vertical rhythm and 16px search text on phones so the first entry's
+ * title and Cite control stay visible in the opening 390×844 viewport. */
 @media (--sm-down) {
 	.entity-index {
-		padding: var(--space-6) 0 var(--space-12);
+		padding: var(--space-2) 0 var(--space-12);
+	}
+
+	.index-hero {
+		gap: var(--space-2);
+	}
+
+	.index-eyebrow {
+		margin-bottom: var(--space-1);
+	}
+
+	.entity-index .index-title {
+		margin-bottom: var(--space-1-5);
+	}
+
+	.entity-index .index-hero .standfirst {
+		font-size: var(--font-size-base);
+		line-height: var(--line-height-snug);
+	}
+
+	.index-hero-bars .year-bars {
+		--year-bars-h: 44px;
+	}
+
+	.index-hero-bars .year-bars-legend {
+		margin-top: var(--space-1);
+	}
+
+	.filter-bar {
+		margin-top: var(--space-sm);
+		gap: var(--space-2);
+	}
+
+	.filter-bar-top {
+		gap: var(--space-2);
+	}
+
+	.pub-search-input {
+		/* 16px floor prevents iOS Safari auto-zoom on focus while keeping search
+		 * comfortable to type in on narrow screens. */
+		font-size: max(1rem, var(--font-size-sm));
+		letter-spacing: var(--tracking-figures);
+		text-transform: none;
+	}
+
+	.pub-search-input::placeholder {
+		text-transform: none;
+	}
+
+	/* The search field's 1px box edge already bounds the top of the tally on
+	 * phones, so dropping the redundant hairline saves vertical space. */
+	.entity-index .facet-summary {
+		padding-top: 0;
+		border-top: 0;
+	}
+
+	.filter-bar-bottom {
+		gap: var(--space-2);
+		padding-top: var(--space-1-5);
+	}
+
+	.facet-grid--open {
+		gap: var(--space-md);
+	}
+
+	.facet-grid + * {
+		margin-top: var(--space-sm);
+	}
+}
+
+/* Narrowest phones (320–374px): tighten horizontal gutters so sort options,
+ * actions and year bars fit cleanly without horizontal overflow. */
+@media (--2xs-down) {
+	.pub-search {
+		padding-inline: var(--space-2);
+	}
+
+	.filter-bar-controls--compact,
+	.filter-bar-actions {
+		column-gap: var(--space-3);
+	}
+
+	.sort-control {
+		gap: var(--space-1);
+	}
+
+	.index-hero-bars .year-bars {
+		gap: var(--space-0-5);
+	}
+
+	.year-bar-hit,
+	.index-hero-bars .year-bar {
+		min-width: 2px;
+	}
+}
+
+/* Touch targets — keyed to input method (`--touch`), never viewport width
+ * (DESIGN.md § The Touch Floor Rule). Placed after the responsive blocks so no
+ * earlier rule of equal specificity undoes the 44px floor. */
+@media (--touch) {
+	.filter-bar-controls,
+	.filter-bar-actions {
+		align-items: center;
+		row-gap: var(--space-1);
+	}
+
+	.pub-search {
+		padding-block: 0;
+	}
+
+	.pub-search-input {
+		min-height: 44px;
+	}
+
+	/* Cancel ink-signal.css's negative left margin inside the entity-index bar
+	 * so adjacent actions (Download BibTeX / Map / Filters / N more) never
+	 * overlap or protrude past the 320px rail edge. */
+	.entity-index .facet-toggle {
+		min-height: 44px;
+		min-width: 44px;
+		margin-left: 0;
+		padding: var(--space-2-5) var(--space-1-5);
+		align-items: center;
+		justify-content: center;
+	}
+
+	.entity-index .mono-action {
+		min-height: 44px;
+		min-width: 44px;
+	}
+
+	/* The bottom padding is short of the rest by the underline's own weight, so
+	 * the active indicator stays tight to the label rather than drifting to the
+	 * bottom of the new padded box and ceasing to read as an underline. */
+	.entity-index .sort-opt {
+		justify-content: center;
+		padding: var(--space-2-5) var(--space-1-5) calc(var(--space-2-5) - var(--space-0-5));
+		min-height: 44px;
+		min-width: 44px;
+		border-bottom-width: var(--border-width-medium);
+	}
+
+	.entity-index .facet-row {
+		padding: var(--space-2-5) 0;
+		min-height: 44px;
 	}
 }
 

@@ -137,9 +137,7 @@
 	.site-footer {
 		background: var(--color-footer-bg);
 		color: var(--color-footer-text);
-		/* The back-to-top button rests in the foot of the window. The last line
-		 * stands clear above it: at --space-10 the button lay on the type credit
-		 * for good on a 1280px screen and on a narrow phone. */
+		/* Generous endpaper breathing room beneath the colophon signature strip. */
 		padding: var(--space-12) 0 var(--space-16);
 		position: relative;
 		border-top: var(--rule-masthead) solid var(--color-footer-bg);

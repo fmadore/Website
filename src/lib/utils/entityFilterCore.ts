@@ -206,19 +206,21 @@ export const inGrid = (dimension: { placement: FacetPlacement }): boolean =>
 	dimension.placement === 'grid-list' || dimension.placement === 'grid-chips';
 
 /**
- * Whether any facet inside the `More filters` grid, or the year range, is set.
+ * Whether any facet that lives solely inside the `More filters` grid is set.
  * The grid is closed by default, so a filter on one of its facets (a deep
- * link, Back to a filtered view) is what opens it: an active filter is never
- * left behind a closed disclosure.
+ * link, Back to a filtered view) is what opens it: an active grid-only filter
+ * is never left behind a closed disclosure.
+ *
+ * `yearRange` is deliberately excluded: every index with a year filter renders
+ * the interactive `YearStrip` in its hero and names the active range in
+ * `EntityFilterSummary`, so clicking a year bar (including after clearing) or
+ * following a `?year_min=` link never pops open the full facet grid.
  */
 export function hasGridFilters<K extends string>(
 	filters: EntityIndexFilters<K>,
 	dimensions: readonly { key: K; placement: FacetPlacement }[]
 ): boolean {
-	return (
-		!!filters.yearRange ||
-		dimensions.some((dimension) => inGrid(dimension) && filters[dimension.key].length > 0)
-	);
+	return dimensions.some((dimension) => inGrid(dimension) && filters[dimension.key].length > 0);
 }
 
 /** One facet's part of the "Filtered by" line: its heading and its values. */

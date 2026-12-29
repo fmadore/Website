@@ -579,18 +579,18 @@ describe('the search as an external predicate', () => {
 });
 
 describe('hasGridFilters', () => {
-	it('is set by a grid facet or a year range, never by the bar’s type or language', () => {
+	it('is set only by grid facets, never by bar facets or year range', () => {
 		expect(hasGridFilters(emptyFilters(), dimensions)).toBe(false);
 		expect(
 			hasGridFilters({ ...emptyFilters(), types: ['book'], languages: ['French'] }, dimensions)
+		).toBe(false);
+		expect(
+			hasGridFilters({ ...emptyFilters(), yearRange: { min: 2015, max: 2020 } }, dimensions)
 		).toBe(false);
 		expect(hasGridFilters({ ...emptyFilters(), tags: ['Islam'] }, dimensions)).toBe(true);
 		expect(hasGridFilters({ ...emptyFilters(), countries: ['Togo'] }, dimensions)).toBe(true);
 		expect(hasGridFilters({ ...emptyFilters(), authors: ['Bob'] }, dimensions)).toBe(true);
 		expect(hasGridFilters({ ...emptyFilters(), projects: ['P1'] }, dimensions)).toBe(true);
-		expect(
-			hasGridFilters({ ...emptyFilters(), yearRange: { min: 2015, max: 2020 } }, dimensions)
-		).toBe(true);
 	});
 });
 

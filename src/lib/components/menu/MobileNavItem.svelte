@@ -1,7 +1,7 @@
 <script lang="ts">
-	// One entry of the mobile menu contents — the mono section label plus its
-	// optional sub-index of record titles. Split out of MobileMenu.svelte, which
-	// keeps the container and the masthead strip.
+	// One entry of the mobile menu contents — the mono section label plus a
+	// separate disclosure control for its optional sub-index of record titles.
+	// Split out of MobileMenu.svelte, which keeps the container and masthead.
 	import type { SiteNavItem } from '#lib/data/navigation.ts';
 	import {
 		isNavItemCurrent,
@@ -12,9 +12,13 @@
 
 	let {
 		item,
+		expanded = false,
+		ontoggle,
 		onnavigate
 	}: {
 		item: SiteNavItem;
+		expanded?: boolean;
+		ontoggle?: () => void;
 		onnavigate: () => void;
 	} = $props();
 
@@ -36,22 +40,48 @@
 	// beneath it, or falls under one of its `match` prefixes (`navMatch.ts`,
 	// shared with NavItemWithDropdown).
 	const current = $derived(isNavItemCurrent(item, currentPath));
+	const hasDropdown = $derived(!!item.dropdown?.length);
+	const submenuId = $derived(
+		`mobile-submenu-${normalize(item.path)
+			.replace(/[^a-z0-9]+/gi, '-')
+			.replace(/^-+|-+$/g, '')}`
+	);
 </script>
 
 <li class="mobile-nav-item">
-	<!-- eslint-disable svelte/no-navigation-without-resolve -- path pre-resolved in navigation data -->
-	<a
-		href={item.path}
-		class={['mobile-nav-link', { current }]}
-		aria-current={current ? 'page' : undefined}
-		onclick={onnavigate}
-	>
-		{typesetQuotes(item.name)}
-	</a>
-	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	<div class="mobile-nav-row">
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- path pre-resolved in navigation data -->
+		<a
+			href={item.path}
+			class={['mobile-nav-link', { current }]}
+			aria-current={current ? 'page' : undefined}
+			onclick={onnavigate}
+		>
+			{typesetQuotes(item.name)}
+		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
-	{#if item.dropdown}
-		<ul class="mobile-dropdown">
+		{#if hasDropdown}
+			<button
+				type="button"
+				class={['btn-bare mobile-nav-toggle', { expanded }]}
+				aria-expanded={expanded}
+				aria-controls={submenuId}
+				aria-label={expanded ? `Collapse ${item.name} submenu` : `Expand ${item.name} submenu`}
+				onclick={ontoggle}
+			>
+				<span class="mobile-nav-toggle-glyph" aria-hidden="true">▾</span>
+			</button>
+		{/if}
+	</div>
+
+	{#if hasDropdown && item.dropdown}
+		<ul
+			id={submenuId}
+			class="mobile-dropdown"
+			aria-label={`${item.name} submenu`}
+			hidden={!expanded}
+		>
 			{#each item.dropdown as subItem (subItem.path)}
 				{const subCurrent = $derived(isSubCurrent(subItem.path))}
 				{const isExternal = $derived(subItem.path.startsWith('http'))}
@@ -85,16 +115,26 @@
 		border-bottom: var(--rule-hairline) solid var(--color-hairline);
 	}
 
+	/* Top-level row pairs the direct section link with an optional 44px+
+	 * disclosure button so readers can either navigate immediately or expand
+	 * the child list. */
+	.mobile-nav-row {
+		display: flex;
+		align-items: stretch;
+	}
+
 	/*
 	 * Nav entries — the DATA voice: Spline Sans Mono, uppercase, letterspaced,
 	 * muted ink. Matches the desktop NavLink. The current section is pine
 	 * with a persistent square-cut accent marker on the left.
 	 */
 	.mobile-nav-link {
+		flex: 1;
+		min-width: 0;
 		display: grid;
 		place-items: center start;
 		min-height: 3rem;
-		padding: var(--space-3) 0 var(--space-3) var(--space-4);
+		padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
 		color: var(--color-text-soft);
 		text-decoration: none;
 		font-family: var(--font-family-mono);
@@ -144,6 +184,39 @@
 		border-radius: 0;
 	}
 
+	/* Separate expand/collapse control — 44px minimum touch target, hairline
+	 * divider from the section link, colour-only state change. */
+	.mobile-nav-toggle {
+		flex-shrink: 0;
+		width: var(--space-11);
+		min-height: var(--space-11);
+		border-left: var(--rule-hairline) solid var(--color-hairline);
+		color: var(--color-text-soft);
+		transition: color var(--duration-fast) var(--ease-out);
+	}
+
+	.mobile-nav-toggle:hover,
+	.mobile-nav-toggle:focus-visible,
+	.mobile-nav-toggle.expanded {
+		color: var(--color-accent);
+	}
+
+	.mobile-nav-toggle:focus-visible {
+		outline: var(--focus-outline);
+		outline-offset: var(--focus-outline-inset);
+		border-radius: 0;
+	}
+
+	.mobile-nav-toggle-glyph {
+		display: inline-block;
+		font-size: var(--font-size-sm);
+		line-height: 1;
+	}
+
+	.mobile-nav-toggle.expanded .mobile-nav-toggle-glyph {
+		transform: rotate(var(--rotate-180));
+	}
+
 	/*
 	 * Sub-menu — indented under the parent with a hanging hairline. The entries
 	 * are record titles (research projects, a collection, a workshop), so they
@@ -155,6 +228,11 @@
 		list-style: none;
 		padding: 0 0 var(--space-3) var(--space-4);
 		margin: 0;
+		border-top: var(--rule-hairline) solid var(--color-hairline);
+	}
+
+	.mobile-dropdown[hidden] {
+		display: none;
 	}
 
 	.mobile-dropdown-item {
@@ -188,7 +266,7 @@
 	/* Leaves the site — the same ↗ the desktop dropdown and the footer use. */
 	.external-mark {
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-2xs);
+		font-size: var(--font-size-xs);
 	}
 
 	/* Hanging index tick — a short accent rule at the indent, on hover/current.
@@ -235,6 +313,10 @@
 			transform: translateY(-50%) scaleY(0);
 		}
 
+		.mobile-nav-toggle:hover:not(.expanded) {
+			color: var(--color-text-soft);
+		}
+
 		.mobile-dropdown-link:hover:not(.current) {
 			color: var(--color-text-light);
 		}
@@ -243,7 +325,8 @@
 			background-color: var(--color-border);
 		}
 
-		.mobile-nav-link:active {
+		.mobile-nav-link:active,
+		.mobile-nav-toggle:active {
 			color: var(--color-accent);
 		}
 
@@ -265,6 +348,7 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.mobile-nav-link,
+		.mobile-nav-toggle,
 		.mobile-dropdown-link {
 			transition: color var(--duration-instant) linear;
 		}

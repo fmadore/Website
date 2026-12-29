@@ -481,3 +481,236 @@ test('a tag with no match left can still be switched off where it was set', asyn
 	await chip.click();
 	await expect(page).toHaveURL(/\/activities\?q=zzzzqqxx$/);
 });
+
+for (const path of ['/publications', '/conference-activity', '/publications/citations'] as const) {
+	test(`${path}: year-bar selection keeps More filters collapsed even after clearing`, async ({
+		page
+	}) => {
+		await page.goto(path);
+		await ready(page);
+
+		const legend = page.locator('.index-hero-bars .year-bars-legend');
+		await expect(legend).toContainText('Filter by year');
+		await expect(legend).not.toContainText('Entries by year');
+
+		const toggle = page.getByRole('button', { name: /^More filters/ });
+		const grid = page.getByRole('region', { name: 'More filters' });
+		const firstBar = page.locator('.year-bar-hit:not(:disabled)').first();
+		const lastBar = page.locator('.year-bar-hit:not(:disabled)').last();
+
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(grid).toBeHidden();
+
+		// Selecting a year bar narrows the list and updates the summary without opening More filters.
+		await firstBar.click();
+		await expect(page).toHaveURL(/year_min=\d{4}&year_max=\d{4}/);
+		await expect(page.locator('.facet-summary-active')).toContainText(/Years:/i);
+		await expect(page.locator('.facet-summary-stat')).toContainText('1 filter active');
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(grid).toBeHidden();
+
+		// Clearing and selecting a year bar again must still keep More filters closed.
+		await page.getByRole('button', { name: /Clear all/ }).click();
+		await expect(page).toHaveURL(new RegExp(`${path}$`));
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+		await lastBar.click();
+		await expect(page).toHaveURL(/year_min=\d{4}&year_max=\d{4}/);
+		await expect(page.locator('.facet-summary-active')).toContainText(/Years:/i);
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(grid).toBeHidden();
+
+		// Toggling the same bar off and picking another keeps More filters closed too.
+		await lastBar.click();
+		await expect(page).toHaveURL(new RegExp(`${path}$`));
+		await firstBar.click();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(grid).toBeHidden();
+
+		// A manually opened panel remains user-controlled across clears and year-bar clicks.
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect(grid).toBeVisible();
+		await page.getByRole('button', { name: /Clear all/ }).click();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect(grid).toBeVisible();
+		await lastBar.click();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect(grid).toBeVisible();
+	});
+}
+
+test('a year deep link applies the filter and summary without opening More filters', async ({
+	page
+}) => {
+	await page.goto('/publications?year_min=2020&year_max=2020');
+	await ready(page);
+
+	const toggle = page.getByRole('button', { name: /^More filters/ });
+	const grid = page.getByRole('region', { name: 'More filters' });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(grid).toBeHidden();
+	await expect(page.locator('.facet-summary-active')).toContainText(/Years:\s*2020/i);
+	await expect(page.locator('.facet-summary-stat')).toContainText('1 filter active');
+	await expect(page.locator('.year-bar-hit[title^="2019:"]')).toHaveClass(/--outside/);
+
+	await toggle.click();
+	await expect(grid).toBeVisible();
+	await expect(page.getByRole('slider', { name: 'Earliest year' })).toHaveAttribute(
+		'aria-valuenow',
+		'2020'
+	);
+	await expect(page.getByRole('slider', { name: 'Latest year' })).toHaveAttribute(
+		'aria-valuenow',
+		'2020'
+	);
+});
+
+test('mobile and tablet consolidate filters behind an initially collapsed disclosure in logical tab order', async ({
+	page
+}) => {
+	for (const viewport of [
+		{ width: 768, height: 1024 },
+		{ width: 390, height: 844 }
+	]) {
+		await page.setViewportSize(viewport);
+		await page.goto('/publications');
+		await ready(page);
+
+		// Search, tally, sort, export and the consolidated disclosure stay outside.
+		await expect(page.getByRole('searchbox', { name: 'Filter publications' })).toBeVisible();
+		await expect(page.locator('.facet-summary-stat')).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Sort publications' })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Download BibTeX/ })).toBeVisible();
+
+		const toggle = page.getByRole('button', { name: /^Filters/ });
+		await expect(toggle).toBeVisible();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(page.locator('#entity-quick-facets')).toBeHidden();
+		await expect(page.getByRole('region', { name: 'More filters' })).toBeHidden();
+
+		// Opening via keyboard reveals Type, Language, Access and additional facets
+		// directly after the toggle in DOM and tab order.
+		await toggle.focus();
+		await page.keyboard.press('Enter');
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect(page.locator('#entity-quick-facets')).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Type', exact: true })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Language', exact: true })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Access', exact: true })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'More filters' })).toBeVisible();
+
+		await page.keyboard.press('Tab');
+		const focusedInQuickFacets = await page.evaluate(
+			() => !!document.activeElement?.closest('#entity-quick-facets .type-chips')
+		);
+		expect(focusedInQuickFacets, `Tab after Filters enters Type chips at ${viewport.width}px`).toBe(
+			true
+		);
+
+		// Selecting consolidated facets updates the external summary and toggle count.
+		await page.getByRole('button', { name: /^Books/ }).click();
+		await page.getByRole('button', { name: /^Open access/ }).click();
+		await expect(page.locator('.facet-summary-active')).toContainText(/Type: Book\b/i);
+		await expect(page.locator('.facet-summary-active')).toContainText(/Access: Open access/i);
+
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(toggle).toHaveText(/Filters\s+2/);
+		await expect(page.locator('#entity-quick-facets')).toBeHidden();
+		await expect(page.getByRole('button', { name: /Clear all/ })).toBeVisible();
+
+		await page.getByRole('button', { name: /Clear all/ }).click();
+		await expect(page).toHaveURL(/\/publications$/);
+		await expect(toggle).toHaveText(/^Filters/);
+		await expect(toggle).not.toHaveText(/\d/);
+	}
+});
+
+test.describe('phone layout, legibility, touch targets, and 320px reflow', () => {
+	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+	test('390x844 publications index keeps first title and Cite visible with legible controls and 44px targets', async ({
+		page
+	}) => {
+		await page.goto('/publications');
+		await ready(page);
+
+		expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+
+		// Compact chart with interactive label.
+		await expect(page.locator('.index-hero-bars .year-bars-legend')).toContainText(
+			'Filter by year'
+		);
+		const chartBox = (await page.locator('.index-hero-bars .year-bars').boundingBox())!;
+		expect(chartBox.height).toBeLessThanOrEqual(48);
+
+		// Search text is at least 16px to prevent mobile zoom and meets the 44px touch floor.
+		const search = page.getByRole('searchbox', { name: 'Filter publications' });
+		const searchMetrics = await search.evaluate((el) => ({
+			fontSize: parseFloat(getComputedStyle(el).fontSize),
+			height: el.getBoundingClientRect().height
+		}));
+		expect(searchMetrics.fontSize).toBeGreaterThanOrEqual(16);
+		expect(searchMetrics.height).toBeGreaterThanOrEqual(43.5);
+
+		// Controls sit in the 12-13px band and meet the 44px touch floor.
+		for (const control of [
+			page.getByRole('button', { name: /^Filters/ }),
+			page.getByRole('link', { name: /Download BibTeX/ }),
+			page.getByRole('button', { name: /^Date/ }),
+			page.getByRole('button', { name: 'A–Z' }),
+			page.getByRole('button', { name: /^Cited/ })
+		]) {
+			const metrics = await control.evaluate((el) => ({
+				fontSize: parseFloat(getComputedStyle(el).fontSize),
+				width: el.getBoundingClientRect().width,
+				height: el.getBoundingClientRect().height
+			}));
+			expect(metrics.fontSize).toBeGreaterThanOrEqual(12);
+			expect(metrics.fontSize).toBeLessThanOrEqual(13.5);
+			expect(metrics.width).toBeGreaterThanOrEqual(43.5);
+			expect(metrics.height).toBeGreaterThanOrEqual(43.5);
+		}
+
+		// First actual publication title and Cite button fit inside the initial 390x844 viewport.
+		const firstItem = page.locator(bibItems).first();
+		const titleBox = (await firstItem.locator('.bib-title-link').boundingBox())!;
+		const citeBox = (await firstItem.locator('.bib-cite').boundingBox())!;
+		expect(titleBox.y).toBeGreaterThanOrEqual(0);
+		expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(844);
+		expect(citeBox.y).toBeGreaterThanOrEqual(0);
+		expect(citeBox.y + citeBox.height).toBeLessThanOrEqual(844);
+		expect(citeBox.height).toBeGreaterThanOrEqual(43.5);
+
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(overflow).toBeLessThanOrEqual(1);
+	});
+
+	test('narrow 320px viewports avoid horizontal overflow collapsed and expanded', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 568 });
+
+		for (const path of ['/publications', '/conference-activity', '/publications/citations']) {
+			await page.goto(path);
+			await ready(page);
+
+			const collapsedOverflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(collapsedOverflow, `${path} collapsed at 320px`).toBeLessThanOrEqual(1);
+
+			const toggle = page.getByRole('button', { name: /^Filters/ });
+			await toggle.click();
+			await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+			const expandedOverflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(expandedOverflow, `${path} expanded at 320px`).toBeLessThanOrEqual(1);
+		}
+	});
+});

@@ -60,18 +60,16 @@
 		gap: var(--space-4);
 	}
 
-	/* The masthead nav waits for --xl because that is where it fits: the seven
-	 * mono labels plus the wordmark and the toggle measure 1105px of content
-	 * on one line, so the row needs a 1180px viewport (2px short at 1170) and
-	 * overflows a 1024px one by 105px. The 13" laptop keeps the panel until
-	 * the label set itself gets shorter. */
+	/* The masthead nav waits for --xl (1280px), where the seven readable xs
+	 * mono labels (12–13px), wordmark and tools fit cleanly on one line with
+	 * clear separation and zero collisions (including 44px touch targets). */
 	@media (--xl) {
 		.desktop-nav {
 			display: block;
 		}
 
 		.nav-list {
-			gap: var(--space-6); /* Wider spacing on larger screens */
+			gap: var(--space-4);
 		}
 	}
 
