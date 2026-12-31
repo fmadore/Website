@@ -62,8 +62,8 @@ export const publicationSummaries: PublicationSummary[] = [
 			"Frédérick Madore"
 		],
 		"date": "Forthcoming",
-		"dateISO": "2026",
-		"year": 2026,
+		"dateISO": "2027",
+		"year": 2027,
 		"journal": "African Studies Review",
 		"publisher": "Cambridge University Press",
 		"publisherLocation": "United Kingdom",
@@ -93,8 +93,8 @@ export const publicationSummaries: PublicationSummary[] = [
 			"Frédérick Madore"
 		],
 		"date": "Forthcoming",
-		"dateISO": "2026",
-		"year": 2026,
+		"dateISO": "2027",
+		"year": 2027,
 		"book": "Vie associative et pratiques organisationnelles en Afrique de l'Ouest : saisir les associations par leur architecture bureaucratique",
 		"editors": "André Chappatte, Bourahima Diomandé",
 		"placeOfPublication": "Paris",
@@ -2352,8 +2352,8 @@ export const publicationSummaries: PublicationSummary[] = [
 			"Frédérick Madore"
 		],
 		"date": "Forthcoming",
-		"dateISO": "2026",
-		"year": 2026,
+		"dateISO": "2027",
+		"year": 2027,
 		"journal": "Journal of West African History",
 		"publisher": "Michigan State University Press",
 		"publisherLocation": "United States",
