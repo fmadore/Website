@@ -187,8 +187,8 @@ describe('generatePublicationsRSSFeed', () => {
 		expect(xml.indexOf('/publications/forthcoming<')).toBeLessThan(
 			xml.indexOf('/publications/out<')
 		);
-		expect(xml).not.toContain('2027');
-		expect(xml).toContain(`<pubDate>${built.toUTCString()}</pubDate>`);
+		const dates = [...xml.matchAll(/<pubDate>([^<]+)<\/pubDate>/g)].map((m) => m[1]);
+		expect(dates).toEqual([built.toUTCString(), 'Tue, 01 Apr 2025 00:00:00 GMT']);
 	});
 
 	it('titles the channel as the publications feed', () => {
